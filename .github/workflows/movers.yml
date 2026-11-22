@@ -1,0 +1,23 @@
+# © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE.
+name: Market movers (Discord)
+# Daily (started by sync.yml at 19:xx Rome): Mauro posts the biggest 24-hour price changes on Marchutan (scripts/discord/movers.py).
+on:
+  workflow_dispatch: {}
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: _data
+          sparse-checkout: |
+            data/s/12305/summary.json
+            data/s/12305/h
+          sparse-checkout-cone-mode: false
+      - name: Post
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: python3 scripts/discord/movers.py _data/data

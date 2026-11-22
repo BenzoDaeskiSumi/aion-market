@@ -6,7 +6,11 @@ name: Andamento prezzi (Discord)
 on:
   schedule:
     - cron: '23 12 * * 3'    # Wednesday 13:23 Rome (winter): after the reset and the usual 07-12 maintenance (left out of the numbers)
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      post: {description: 'Post on Discord (no = only refresh data/patterns.json for the site)', default: 'yes'}
+permissions:
+  contents: write      # commits data/patterns.json (per-item 'when to buy' for the site's item detail)
 jobs:
   post:
     runs-on: ubuntu-latest
@@ -31,7 +35,14 @@ jobs:
         run: |
           python scripts/price_patterns.py out _data/data
           python scripts/discord/prezzi_render.py out
+      - name: Per-item patterns for the site (data/patterns.json on main)
+        run: |
+          cp out/patterns.json data/patterns.json
+          git config user.name 'github-actions'; git config user.email 'github-actions@users.noreply.github.com'
+          git add data/patterns.json
+          git diff --cached --quiet || (git commit -qm "Weekly price patterns per item" && (git push -q || (git pull -q --rebase && git push -q)))
       - name: Post on Discord
+        if: github.event_name != 'workflow_dispatch' || inputs.post != 'no'
         env:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
         run: python scripts/discord/ita_prezzi.py out

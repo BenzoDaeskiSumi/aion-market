@@ -183,6 +183,45 @@ function toggleFav(item) {
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('.fav[data-fav]'); if (!b) return; e.stopPropagation(); e.preventDefault(); toggleFav(b.dataset.fav); }, true);
 
+/* ---------- when to buy: data/patterns.json, written every Wednesday by scripts/price_patterns.py (22 Nov 2026) ---------- */
+let PATTERNS = null, patLoad = null;
+const DAY_AB = {'Mercoledì': 'Mer.', 'Giovedì': 'Gio.', 'Venerdì': 'Ven.', 'Sabato': 'Sab.', 'Domenica': 'Dom.', 'Lunedì': 'Lun.', 'Martedì': 'Mar.'};
+function drawWhen(r) {
+  const el = document.getElementById('when'); if (!el) return;
+  el.hidden = true; el.replaceChildren();
+  if (!r) return;
+  if (!PATTERNS) {
+    patLoad = patLoad || fetch('data/patterns.json').then((x) => (x.ok ? x.json() : {items: {}})).catch(() => ({items: {}})).then((j) => { PATTERNS = j; });
+    patLoad.then(() => { if (picked === r.item && VIEW !== 'craft' && VIEW !== 'db' && VIEW !== 'char') drawWhen(r); });
+    return;
+  }
+  const p = PATTERNS.items && PATTERNS.items[r.item]; if (!p) return;
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const pct = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString(LOCALE, {maximumFractionDigits: 0}) + '%';
+  const when = (cell, cls) => { const b = mk('b', cls); b.append(mk('span', null, cell[0]), ' ', mk('span', null, cell[1]), ' ', mk('span', 'pct', pct(cell[2]))); return b; };
+  const best = mk('div', 'when-best');
+  const a = mk('div', null, 'Più conveniente'); a.appendChild(when(p.buy, 'up'));
+  const z = mk('div', null, 'Più caro'); z.appendChild(when(p.sell, 'down'));
+  best.append(a, z);
+  // grid: days across (game week, from the Wednesday reset), time bands down
+  const t = mk('table', 'when-grid'); const hr = t.insertRow(); hr.appendChild(mk('th'));
+  PATTERNS.days.forEach((d) => { const th = mk('th', null, DAY_AB[d] || d); th.title = d; hr.appendChild(th); });
+  const mx = Math.max(3, ...p.b.flat().filter((v) => v != null).map(Math.abs));
+  PATTERNS.bands.forEach((band, bi) => {
+    const row = t.insertRow(); row.appendChild(mk('th', null, band));
+    p.b.forEach((dayRow, di) => {
+      const v = dayRow[bi], td = row.insertCell();
+      if (v == null) { td.className = 'na'; td.title = PATTERNS.days[di] + ' ' + band; return; }
+      td.style.setProperty('--a', Math.round(Math.min(1, Math.abs(v) / mx) * 70) + '%');
+      td.className = v < 0 ? 'lo' : v > 0 ? 'hi' : '';
+      td.title = `${PATTERNS.days[di]} ${band}: ${pct(v)}`;
+    });
+  });
+  const note = mk('p', 'when-n', `Rispetto alla media della settimana, sulle ultime ${PATTERNS.weeks} settimane di tutti i server asmodiani EU. Si aggiorna ogni mercoledì.`);
+  el.append(mk('h3', null, 'Quando conviene comprare'), best, t, note);
+  el.hidden = false;
+}
+
 /* ---------- details + chart ---------- */
 function drawChart() {
   const cd = document.getElementById('craftdetail'), help = document.querySelector('.aside .help');
@@ -215,6 +254,7 @@ function drawChart() {
     if (k === 'Posizione nel mese' && r.rpos != null) { const bar = document.createElement('span'); bar.className = 'range'; bar.style.setProperty('--v', Math.round(r.rpos * 100) + '%'); bar.title = `${fmtK(r.lo30)} – ${fmtK(r.hi30)}`; b.appendChild(bar);
       const lh = document.createElement('small'); lh.className = 'rlh'; lh.textContent = `${fmtC(r.lo30)} – ${fmtC(r.hi30)}`; b.appendChild(lh); }
     d.appendChild(b); return d; }));
+  drawWhen(r);
   const hist = itemHist(picked);
   if (!hist) { document.getElementById('hist-note').textContent = 'Caricamento…'; return; }
   const all = hist.filter((x) => x.v > 0);

@@ -46,3 +46,13 @@ jobs:
             n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow prezzi.yml --limit 5 --json createdAt -q "[.[] | select(.createdAt >= \"$since\")] | length")
             [ "${n:-0}" = 0 ] && gh workflow run prezzi.yml -R "$GITHUB_REPOSITORY" --ref main && echo "started Andamento prezzi" || echo "already ran this week ($n)"
           fi
+      - name: Every evening from 19:00 Rome, start 'Market movers' once (Mauro's daily rises/drops post)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          h=$(TZ=Europe/Rome date +%H)
+          if [ "$h" -ge 19 ]; then
+            since=$(TZ=Europe/Rome date -d 'today 18:00' -u +%FT%TZ)
+            n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow movers.yml --limit 5 --json createdAt -q "[.[] | select(.createdAt >= \"$since\")] | length")
+            [ "${n:-0}" = 0 ] && gh workflow run movers.yml -R "$GITHUB_REPOSITORY" --ref main && echo "started Market movers" || echo "movers already posted today ($n)"
+          fi

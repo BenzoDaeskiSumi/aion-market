@@ -27,6 +27,14 @@ Overview for a new model: docs/HANDOFF.md (architecture, how-to, Mauro, rules). 
 - 21 Nov: aion2.exchange answered many 503s, runs hit the 45-min timeout (nothing saved, watchdog fired). sync.py now: /health failures keep waiting,
   no crafts.json calls any more, time budget BUDGET = 33 min from start (remaining servers are skipped until the next run; Marchutan is among the first).
 
+## Market movers + when to buy (22 Nov 2026, the user asked)
+- scripts/discord/movers.py (workflow movers.yml, started once a day from 19:00 Rome by sync.yml): Mauro posts the 8 biggest rises and drops of the last 24 h on
+  Marchutan (consumables + materials only; >= 5 listings, confidence alta/media, both prices within 2.5x of the 7-day mean 'a7' so troll listings stay out;
+  'then' = median price 18-30 h ago from h/<slug>.json) in MarchutanEU #🌐・market-site (English) and the Italian community #🌐・market (Italian), with a link button.
+- price_patterns.py also writes out/patterns.json (per item: 7 days x 4 bands % vs the week's mean, buy/sell cell, server-weeks); prezzi.yml commits it to main as
+  data/patterns.json (dispatch with post=no to refresh it without posting on Discord). Item detail on both sites: '#when' panel 'Quando conviene comprare'
+  (drawWhen in js/market.js: best/worst cell + 7x4 heatmap, green = cheaper; EN/ES/FR entries + one EN_RE/ES_RE/FR_RE pattern); italia hides it on Elyos servers.
+
 ## Copyright (13 Nov 2026, the user asked, after someone copied Gettulio's Ludra list)
 - Everything we made is '© 2026 BenzoDaeskiSumi, all rights reserved': LICENSE (IT+EN, proprietary, third-party data/libs excluded) on main and italia-site,
   a one-line header comment on every authored .js/.mjs/.py/.css/.html/workflow (keep it on new files), visible line in the site footers (i18n 'Tutti i diritti riservati'),

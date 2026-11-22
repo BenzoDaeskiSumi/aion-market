@@ -127,7 +127,7 @@ def main():
                       'price': float(np.median([u['price'] for u in us if u['price']])) if any(u['price'] for u in us) else None,
                       'buy_day': DAYS[lo[0]], 'buy_band': BANDS[lo[1]][0], 'buy_pct': float(b[lo]),
                       'sell_day': DAYS[hi[0]], 'sell_band': BANDS[hi[1]][0], 'sell_pct': float(b[hi]),
-                      'swing': float((1 + b[hi]) / (1 + b[lo]) - 1), 'day': profiles(us)['day'].tolist()})
+                      'swing': float((1 + b[hi]) / (1 + b[lo]) - 1), 'day': profiles(us)['day'].tolist(), 'band': b.tolist()})
     items.sort(key=lambda x: -x['swing'])
 
     os.makedirs(OUT, exist_ok=True)
@@ -143,6 +143,12 @@ def main():
                'top': items[:12]}
     json.dump(summary, open(os.path.join(OUT, 'andamento.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1, default=float)
     write_xlsx(os.path.join(OUT, 'aion2_andamento_prezzi.xlsx'), summary, allp, groups, cats, srv, items)
+    # per item, for the site's item detail ('Quando conviene comprare', 22 Nov 2026): day x band % vs the week's mean, best and worst cell
+    r1 = lambda v: None if v is None or not math.isfinite(v) else round(v * 100, 1)
+    pat = {'generated': now.isoformat(), 'weeks': WEEKS, 'servers': len(srv), 'days': DAYS, 'bands': [b[0] for b in BANDS],
+           'items': {x['item']: {'b': [[r1(v) for v in row] for row in x['band']], 'buy': [x['buy_day'], x['buy_band'], r1(x['buy_pct'])],
+                                 'sell': [x['sell_day'], x['sell_band'], r1(x['sell_pct'])], 'sw': x['server_weeks']} for x in items}}
+    json.dump(pat, open(os.path.join(OUT, 'patterns.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('done:', len(units), 'item x server,', len(items), 'items with advice')
 
 

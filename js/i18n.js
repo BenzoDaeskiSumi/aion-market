@@ -6,6 +6,28 @@ const LANG = (() => { try { const l = localStorage.getItem('aion-lang'); return 
 const LOCALE = {it: 'it-IT', en: 'en-GB', es: 'es-ES', fr: 'fr-FR'}[LANG];
 document.documentElement.lang = LANG;
 const EN = {
+  // item detail: when to buy (22 Nov 2026)
+  "Quando conviene comprare": "When to buy",
+  "Più conveniente": "Cheapest",
+  "Più caro": "Most expensive",
+  "Mer.": "Wed",
+  "Gio.": "Thu",
+  "Ven.": "Fri",
+  "Sab.": "Sat",
+  "Dom.": "Sun",
+  "Lun.": "Mon",
+  "Mar.": "Tue",
+  "Mercoledì": "Wednesday",
+  "Giovedì": "Thursday",
+  "Venerdì": "Friday",
+  "Sabato": "Saturday",
+  "Domenica": "Sunday",
+  "Lunedì": "Monday",
+  "Martedì": "Tuesday",
+  "notte": "night",
+  "mattina": "morning",
+  "pomeriggio": "afternoon",
+  "sera": "evening",
   // home page (index.html)
   "Scrivi almeno 2 lettere del nome qui sopra per cercare un personaggio di Marchutan.": "Type at least 2 letters of the name above to search a Marchutan character.",
   "Cerca un personaggio e cliccalo per vedere Gear Score, Combat Power, equipaggiamento e Daevanion.": "Search a character and click it to see Gear Score, Combat Power, equipment and Daevanion.",
@@ -274,6 +296,7 @@ const EN = {
 const RLABEL = {'nelle ultime 24 ore': 'in the last 24 hours', 'negli ultimi 7 giorni': 'in the last 7 days', 'negli ultimi 30 giorni': 'in the last 30 days', 'negli ultimi 90 giorni': 'in the last 90 days'};
 const rl = (x) => RLABEL[x] || x;
 const EN_RE = [
+  [/^Rispetto alla media della settimana, sulle ultime (\d+) settimane di tutti i server asmodiani EU\. Si aggiorna ogni mercoledì\.$/, 'Compared with each week\'s average, over the last $1 weeks of every EU Asmodian server. Updated every Wednesday.'],
   [/^Hai già il (\d+)%$/, 'You already have $1%'], [/^Ne hai (\d+), ne mancano (\d+)$/, 'You have $1, $2 missing'],
   [/^Prezzi: (.+)$/, "Prices: $1"],
   [/^media (.+)$/, "avg $1"],
@@ -308,6 +331,28 @@ const EN_RE = [
     .replace(/Ricette: aion2\.exchange \(dai file del gioco\)\./, 'Recipes: aion2.exchange (from the game files).')],
 ];
 const ES = {
+  // item detail: when to buy (22 Nov 2026)
+  "Quando conviene comprare": "Cuándo conviene comprar",
+  "Più conveniente": "Más barato",
+  "Più caro": "Más caro",
+  "Mer.": "Mié",
+  "Gio.": "Jue",
+  "Ven.": "Vie",
+  "Sab.": "Sáb",
+  "Dom.": "Dom",
+  "Lun.": "Lun",
+  "Mar.": "Mar",
+  "Mercoledì": "Miércoles",
+  "Giovedì": "Jueves",
+  "Venerdì": "Viernes",
+  "Sabato": "Sábado",
+  "Domenica": "Domingo",
+  "Lunedì": "Lunes",
+  "Martedì": "Martes",
+  "notte": "madrugada",
+  "mattina": "mañana",
+  "pomeriggio": "tarde",
+  "sera": "noche",
   // home page (index.html)
   "Scrivi almeno 2 lettere del nome qui sopra per cercare un personaggio di Marchutan.": "Escribe al menos 2 letras del nombre arriba para buscar un personaje de Marchutan.",
   "Cerca un personaggio e cliccalo per vedere Gear Score, Combat Power, equipaggiamento e Daevanion.": "Busca un personaje y haz clic para ver Gear Score, Combat Power, equipo y Daevanion.",
@@ -566,6 +611,7 @@ const ES = {
 const RLABEL_ES = {'nelle ultime 24 ore': 'en las últimas 24 horas', 'negli ultimi 7 giorni': 'en los últimos 7 días', 'negli ultimi 30 giorni': 'en los últimos 30 días', 'negli ultimi 90 giorni': 'en los últimos 90 días'};
 const rlEs = (x) => RLABEL_ES[x] || x;
 const ES_RE = [
+  [/^Rispetto alla media della settimana, sulle ultime (\d+) settimane di tutti i server asmodiani EU\. Si aggiorna ogni mercoledì\.$/, 'Comparado con la media de cada semana, en las últimas $1 semanas de todos los servidores asmodianos de la UE. Se actualiza cada miércoles.'],
   [/^Hai già il (\d+)%$/, 'Ya tienes el $1%'], [/^Ne hai (\d+), ne mancano (\d+)$/, 'Tienes $1, faltan $2'],
   [/^Prezzi: (.+)$/, "Precios: $1"],
   [/^media (.+)$/, "media $1"],
@@ -601,6 +647,28 @@ const ES_RE = [
 ];
 
 const FR = {
+  // item detail: when to buy (22 Nov 2026)
+  "Quando conviene comprare": "Quand acheter",
+  "Più conveniente": "Le moins cher",
+  "Più caro": "Le plus cher",
+  "Mer.": "Mer",
+  "Gio.": "Jeu",
+  "Ven.": "Ven",
+  "Sab.": "Sam",
+  "Dom.": "Dim",
+  "Lun.": "Lun",
+  "Mar.": "Mar",
+  "Mercoledì": "Mercredi",
+  "Giovedì": "Jeudi",
+  "Venerdì": "Vendredi",
+  "Sabato": "Samedi",
+  "Domenica": "Dimanche",
+  "Lunedì": "Lundi",
+  "Martedì": "Mardi",
+  "notte": "nuit",
+  "mattina": "matin",
+  "pomeriggio": "après-midi",
+  "sera": "soir",
   // home page (index.html)
   "Scrivi almeno 2 lettere del nome qui sopra per cercare un personaggio di Marchutan.": "Tapez au moins 2 lettres du nom ci-dessus pour chercher un personnage de Marchutan.",
   "Cerca un personaggio e cliccalo per vedere Gear Score, Combat Power, equipaggiamento e Daevanion.": "Cherchez un personnage et cliquez dessus pour voir Gear Score, Combat Power, équipement et Daevanion.",
@@ -860,6 +928,7 @@ const FR = {
 const RLABEL_FR = {'nelle ultime 24 ore': 'sur les dernières 24 heures', 'negli ultimi 7 giorni': 'sur les 7 derniers jours', 'negli ultimi 30 giorni': 'sur les 30 derniers jours', 'negli ultimi 90 giorni': 'sur les 90 derniers jours'};
 const rlFr = (x) => RLABEL_FR[x] || x;
 const FR_RE = [
+  [/^Rispetto alla media della settimana, sulle ultime (\d+) settimane di tutti i server asmodiani EU\. Si aggiorna ogni mercoledì\.$/, 'Par rapport à la moyenne de chaque semaine, sur les $1 dernières semaines de tous les serveurs asmodiens d\'Europe. Mis à jour chaque mercredi.'],
   [/^Hai già il (\d+)%$/, 'Tu as déjà $1 %'], [/^Ne hai (\d+), ne mancano (\d+)$/, 'Tu en as $1, il en manque $2'],
   [/^Prezzi: (.+)$/, "Prix : $1"],
   [/^media (.+)$/, "moy. $1"],
