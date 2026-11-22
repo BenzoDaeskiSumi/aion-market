@@ -552,16 +552,33 @@ async function hit(req, env) {
 }
 async function stats(env) {
   const [srv, days] = [await servers(env), []];
-  for (let k = 0; k < 7; k++) {
+  for (let k = 0; k < 30; k++) {
     const day = new Date(Date.now() - k * 864e5).toISOString().slice(0, 10);
     days.push([day, JSON.parse(await env.USERS.get(`st:${day}`) || 'null')]);
   }
-  const tot = {v: 0, m: 0, l: {}, s: {}};
-  for (const [, st] of days) if (st) { tot.v += st.v; tot.m += st.m; for (const k in st.l) tot.l[k] = (tot.l[k] || 0) + st.l[k]; for (const k in st.s) tot.s[k] = (tot.s[k] || 0) + st.s[k]; }
+  const sum = (list) => {
+    const t = {v: 0, m: 0, l: {}, s: {}};
+    for (const [, st] of list) if (st) { t.v += st.v; t.m += st.m; for (const k in st.l) t.l[k] = (t.l[k] || 0) + st.l[k]; for (const k in st.s) t.s[k] = (t.s[k] || 0) + st.s[k]; }
+    return t;
+  };
+  const w = days.slice(0, 7), tot = sum(w), m30 = sum(days);
   const top = (o, name) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${name(k)} ${n}`).join(' · ') || '—';
-  const lines = days.map(([d, st]) => `\`${d.slice(8)}/${d.slice(5, 7)}\` ${'▇'.repeat(Math.min(20, Math.ceil((st?.v || 0) / Math.max(1, ...days.map(([, x]) => x?.v || 0)) * 20)))} ${st?.v || 0}`);
-  return oops(`📊 **Visite al sito, ultimi 7 giorni: ${tot.v}** (da telefono ${tot.v ? Math.round(tot.m / tot.v * 100) : 0}%)\n${lines.join('\n')}\n` +
-    `Lingue: ${top(tot.l, (k) => k.toUpperCase())}\nServer: ${top(tot.s, (k) => (k === 'altro' ? 'altro' : serverName(srv, +k)))}\n-# Conteggio anonimo: niente cookie, nessun dato personale.`);
+  const bar = (n, max) => '▇'.repeat(Math.min(16, Math.ceil(n / Math.max(1, max) * 16)));
+  const dd = (d) => `${d.slice(8)}/${d.slice(5, 7)}`;
+  const mx = Math.max(...w.map(([, x]) => x?.v || 0));
+  const lines = w.map(([d, st]) => `\`${dd(d)}\` ${bar(st?.v || 0, mx)} ${st?.v || 0}`);
+  let out = `📊 **Visite al Market (i due siti)**\nUltimi 7 giorni: **${tot.v}** · ultimi 30: **${m30.v}** · da telefono ${tot.v ? Math.round(tot.m / tot.v * 100) : 0}%\n${lines.join('\n')}\n` +
+    `Lingue: ${top(tot.l, (k) => k.toUpperCase())}\nServer: ${top(tot.s, (k) => (k === 'altro' ? 'altro' : serverName(srv, +k)))}\n` +
+    `-# Una visita = una sessione del browser che apre il Market. Niente cookie, nessun dato personale.`;
+  const cf = JSON.parse(await env.USERS.get('cf:stats') || 'null');
+  if (cf?.days?.length) {
+    const d = cf.days.slice(-7).reverse(), u7 = d.reduce((a, x) => a + x[1], 0), p7 = d.reduce((a, x) => a + x[2], 0);
+    const u30 = cf.days.reduce((a, x) => a + x[1], 0), p30 = cf.days.reduce((a, x) => a + x[2], 0), mu = Math.max(...d.map((x) => x[1]));
+    out += `\n\n☁️ **Cloudflare · aion2italia.com** (tutto il sito, home compresa)\nUltimi 7 giorni: **${u7}** visitatori unici · ${p7} pagine viste\n` +
+      `Ultimi 30: ${u30} visitatori unici · ${p30} pagine viste\n` + d.map((x) => `\`${dd(x[0])}\` ${bar(x[1], mu)} ${x[1]} unici · ${x[2]} pagine`).join('\n') +
+      `\n-# Conteggio di Cloudflare: include anche bot e crawler; i giorni sono in ora UTC. Aggiornato <t:${cf.t}:R>.`;
+  } else out += `\n\n-# Dati Cloudflare non ancora disponibili: al token serve il permesso Zone → Analytics → Read.`;
+  return oops(out.slice(0, 2000));
 }
 
 // ---------- characters: the official AION 2 character pages (aion2.plaync.com, global EU) ----------

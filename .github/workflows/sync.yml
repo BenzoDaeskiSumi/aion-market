@@ -36,6 +36,12 @@ jobs:
           git add -A
           git commit -qm "Dati del Market $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f origin fresh:data
+      - name: Cloudflare visit numbers of aion2italia.com for Mauro's /statistiche (needs Analytics Read on the token)
+        continue-on-error: true
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 scripts/cf_stats.py
       - name: Wednesday after maintenance, start 'Andamento prezzi' once (GitHub's schedule for it is not reliable)
         env:
           GH_TOKEN: ${{ github.token }}
