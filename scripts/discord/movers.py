@@ -1,6 +1,6 @@
 # © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE.
 """Daily market movers (22 Nov 2026, the user asked): the 8 biggest rises and drops of the last 24 hours on Marchutan,
-posted by Mauro in the Italian community's #🌐・market (MarchutanEU's market channels were removed on 22 Nov 2026, the user asked).
+posted by Mauro in the Italian community's #🔔・avvisi-prezzi (MarchutanEU's market channels were removed on 22 Nov 2026, the user asked).
 Reads the data branch (data/s/12305/summary.json + h/<slug>.json). Run: python3 scripts/discord/movers.py <data_dir>"""
 import json, os, re, sys, time, urllib.request, urllib.error
 
@@ -8,7 +8,7 @@ DATA = sys.argv[1] if len(sys.argv) > 1 else 'data'
 SID, N = 12305, 8
 TOKEN = os.environ.get('DISCORD_TOKEN')
 TARGETS = [  # guild, channel name suffix, language, site link
-    ('1553398446524731435', '・market', 'it', 'https://aion2italia.com/market.html'),
+    ('1553398446524731435', '・avvisi-prezzi', 'it', 'https://aion2italia.com/market.html'),
 ]
 CATS = {'Potions', 'Food', 'Scroll', 'Candy', 'Manastone/Soulstone', 'Theostone', 'Wings', 'Duration Ticket', 'Chest', 'Consumable Miscellaneous',
         'Gathering Material', 'Crafting Material', 'Special Material', 'Substance Morph Material', 'Miscellaneous'}   # gear markets are too thin (troll listings)

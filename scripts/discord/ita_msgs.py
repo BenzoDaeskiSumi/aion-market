@@ -177,11 +177,11 @@ k = hashlib.sha256(os.environ['VERIFY_TOKEN'].encode()).hexdigest()[:16]
 time.sleep(2)
 print('alberto setup', urllib.request.urlopen(urllib.request.Request(f'https://ita-verifica.aion2-market.workers.dev/setup?k={k}', headers={'User-Agent': 'Mozilla/5.0'}), timeout=120).read().decode()[:300])
 
-# ---------------- Mauro's price alerts -> #comandi-bot (its old channel was on the deleted Legione server) ----------------
+# ---------------- Mauro's price alerts -> #avvisi-prezzi (22 Nov 2026; was #comandi-bot) ----------------
 CF, ACC = os.environ['CF_TOKEN'], os.environ['CF_ACCOUNT']
 cfh = {'Authorization': f'Bearer {CF}'}
 ns = json.loads(urllib.request.urlopen(urllib.request.Request(f'https://api.cloudflare.com/client/v4/accounts/{ACC}/storage/kv/namespaces?per_page=100', headers=cfh)).read())['result']
 nid = next(n['id'] for n in ns if n['title'] == 'aion-market-bot-users')
 urllib.request.urlopen(urllib.request.Request(f'https://api.cloudflare.com/client/v4/accounts/{ACC}/storage/kv/namespaces/{nid}/values/' + urllib.parse.quote('cfg:alert_channel', safe=''),
-    method='PUT', data=ch('・comandi-bot')['id'].encode(), headers={**cfh, 'Content-Type': 'text/plain'}))
-print('mauro alerts -> comandi-bot')
+    method='PUT', data=ch('・avvisi-prezzi')['id'].encode(), headers={**cfh, 'Content-Type': 'text/plain'}))
+print('mauro alerts -> avvisi-prezzi')

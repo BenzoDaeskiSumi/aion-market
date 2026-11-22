@@ -110,6 +110,7 @@ CATS = [
     ('『💰 𝐌𝐀𝐑𝐊𝐄𝐓』', 'members', [
         (0, '🌐・market', 'Il sito Aion 2 Market Italia: prezzi di ogni server, storico, crafting · aion2italia.com', 'readonly'),
         (0, '📊・andamento-prezzi', 'Quando conviene comprare e vendere: prezzi per giorno e ora, aggiornati ogni settimana.', 'readonly'),
+        (0, '🔔・avvisi-prezzi', 'Avvisi di prezzo (/alert e dal sito) e, ogni sera, chi sale e chi scende sul Market di Marchutan.', 'readonly'),   # 22 Nov 2026
         (0, '🤖・comandi-bot', 'Usa qui i comandi dei bot (/item, /craft, /character…).', None),
     ]),
     ('『🛡️ 𝐋𝐄𝐆𝐈𝐎𝐍𝐈』', 'members', [
