@@ -499,7 +499,6 @@ function aiuto(env) {
     '**Prices**',
     '`/item <item>` — lowest price, average, sales, trend and signal. Under the card: 📋/📈 card and charts, ⭐ favourite, 🔔 alert, 🔨 craft cost.',
     '`/deals [buy|sell]` — the best deals right now on materials and consumables: to buy and resell, or to sell now.',
-    '-# On MarchutanEU `/item`, `/deals`, `/craft`, `/alert` and `/server` are a perk for server boosters 💎.',
     '`/craft <item>` — what crafting it costs right now, ingredient by ingredient, and whether it beats buying it.',
     '`/character <name>` — character card (EU servers): Combat Power, gear, Daevanion. Official NCSOFT data.',
     '`/compare <name1> <name2>` — two characters side by side.',
@@ -1060,7 +1059,7 @@ function boostersEmbed(now) {
   const rows = Object.entries(now).sort((a, b) => Date.parse(a[1]) - Date.parse(b[1]));
   return {color: 0xf47fff, title: `💎 Current boosters (${rows.length})`, description: rows.length
     ? rows.map(([u, t], k) => `**${k + 1}.** <@${u}> · since <t:${Math.floor(Date.parse(t) / 1000)}:D>`).join('\n').slice(0, 4000) : 'Nobody is boosting right now.',
-    footer: {text: 'Updated automatically · boost the server to unlock the 💎 bot perks'}};
+    footer: {text: 'Updated automatically · thank you for boosting the server 💎'}};
 }
 async function pickCounts(env, members) {
   if (Math.floor(Date.now() / 900e3) % 4) return;
@@ -2210,18 +2209,17 @@ async function watchDigest(env) {
   }
 }
 
-// 1 Nov 2026 (the user asked): on MarchutanEU the market commands are a perk for server boosters (member.premium_since);
-// free for everyone: /favorites, /character, /help (and the role / verify features). Admins and moderators are let through to help and test.
-const BOOST_CMDS = new Set(['info', 'affari', 'craft', 'avviso', 'server', 'price-history', 'shopping', 'watch']);
-const BOOST_BTNS = /^(al|cr|alm):/;
-function boostOnly(i) {
-  if (i.guild_id !== MEU || i.member?.premium_since) return null;
-  const pm = BigInt(i.member?.permissions || 0);
-  if (pm & 8n || pm & 32n || pm & 0x10000000n || pm & 0x2000n || pm & (1n << 40n)) return null;
-  const locked = (i.type === 2 && BOOST_CMDS.has(i.data?.name)) || ((i.type === 3 || i.type === 5) && BOOST_BTNS.test(i.data?.custom_id || ''));
-  if (!locked) return null;
-  return oops('💎 This is a perk for **server boosters**: boost the server to unlock `/item`, `/deals`, `/craft`, `/alert`, `/server`, `/price-history`, `/shopping` and `/watch`.\n' +
-    'Free for everyone: `/favorites`, `/character`, `/compare`, `/whois`, `/top`, `/help`.');
+// 22 Nov 2026 (the user asked): NO market tools on MarchutanEU any more (they were a booster perk from 1 Nov). Market commands and card buttons
+// answer that they are not available there; /character, /compare, /whois, /top, /help, verify and roles keep working. The commands are global,
+// so they still show in the list: the server admins can hide them in Server Settings -> Integrations -> Mauro.
+const MARKET_CMDS = new Set(['info', 'prezzo', 'affari', 'craft', 'avviso', 'server', 'preferiti', 'price-history', 'shopping', 'watch']);
+const MARKET_BTNS = /^(al|cr|alm|pv|fav|fa):/;
+function marketOff(i) {
+  if (i.guild_id !== MEU) return null;
+  const off = ((i.type === 2 || i.type === 4) && MARKET_CMDS.has(i.data?.name)) || ((i.type === 3 || i.type === 5) && MARKET_BTNS.test(i.data?.custom_id || ''));
+  if (!off) return null;
+  if (i.type === 4) return Response.json({type: 8, data: {choices: []}});
+  return oops('The market tools are not available on this server.');
 }
 const MAPPED = new Set(['info', 'craft', 'server', ...Object.values(CMD_IT)]);
 function toItalianNames(d) {
@@ -2235,7 +2233,7 @@ function toItalianNames(d) {
 export default {
   // 11 Nov: the Legione server was wiped to become an Italian community: its cron tasks (timers, calls, raid/Ludra reminders, legion sweep,
   // weekly report) are off until the new server is built (they would re-create the deleted channels).
-  async scheduled(event, env, ctx) { ctx.waitUntil(Promise.allSettled([checkAlerts(env).catch((e) => putErr(env, 'alert_err', String(e?.message || e).slice(0, 300))), checkStale(env).catch(() => {}), artChallenge(env).catch((e) => putErr(env, 'art_err', String(e?.stack || e).slice(0, 300))), verifyClean(env).catch(() => {}), gsSweep(env).catch((e) => putErr(env, 'gs_err', String(e?.stack || e).slice(0, 300))), watchDigest(env).catch((e) => putErr(env, 'watch_err', String(e?.message || e).slice(0, 300))), exposedBulk(env).catch((e) => putErr(env, 'exposed_err', String(e?.message || e).slice(0, 300)))])); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(Promise.allSettled([checkAlerts(env).catch((e) => putErr(env, 'alert_err', String(e?.message || e).slice(0, 300))), checkStale(env).catch(() => {}), artChallenge(env).catch((e) => putErr(env, 'art_err', String(e?.stack || e).slice(0, 300))), verifyClean(env).catch(() => {}), gsSweep(env).catch((e) => putErr(env, 'gs_err', String(e?.stack || e).slice(0, 300))), exposedBulk(env).catch((e) => putErr(env, 'exposed_err', String(e?.message || e).slice(0, 300)))])); },
   async fetch(req, env, ctx) {
     if (new URL(req.url).pathname === '/hit') return hit(req, env);
     if (/^\/join(\/cb)?$/.test(new URL(req.url).pathname)) return join(req, env);
@@ -2280,8 +2278,8 @@ export default {
         const vc = JSON.parse(await env.USERS.get('vcfg:' + MEU) || 'null');
         if (vc?.ch && i.channel_id === vc.ch) return oops('Only `/verify` works in this channel. Pick your character and attach a screenshot.');
       }
-      const boostWall = boostOnly(i);
-      if (boostWall) return boostWall;
+      const mOff = marketOff(i);
+      if (mOff) return mOff;
       if (i.type === 2) {
         if (i.data.name === 'info' || i.data.name === 'prezzo') return await prezzo(i, env);
         if (i.data.name === 'affari') return await affari(i, env);
