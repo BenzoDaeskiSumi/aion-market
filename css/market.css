@@ -310,3 +310,18 @@ details.help[open] summary { margin-bottom: 8px; }
 .craft tr.own .via, .craft tr.part .via { color: var(--up); }
 .craft tr.left td { font-weight: 700; color: var(--accent); }
 .craft .step.skip { opacity: .5; }
+
+/* when to buy (item detail, data/patterns.json) */
+.when { margin: 4px 0 12px; } .when[hidden] { display: none; }
+.when h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--text); }
+.when-best { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 13px; color: var(--dim); margin-bottom: 8px; }
+.when-best b { display: block; font-size: 16px; font-weight: 600; } .when-best b.up { color: var(--up); } .when-best b.down { color: var(--down); }
+.when-best b span:first-child { text-transform: none; } .when-best .pct { font-variant-numeric: tabular-nums; font-weight: 500; }
+.when-grid { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; font-size: 12px; }
+.when-grid th { color: var(--dim); font-weight: 500; text-align: center; padding: 0; }
+.when-grid tr th:first-child { text-align: left; width: 26%; }
+.when-grid td { height: 22px; border-radius: 4px; background: color-mix(in srgb, var(--dim) 12%, transparent); }
+.when-grid td.lo { background: color-mix(in srgb, var(--up) var(--a), transparent); }
+.when-grid td.hi { background: color-mix(in srgb, var(--down) var(--a), transparent); }
+.when-grid td.na { background: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in srgb, var(--dim) 18%, transparent) 4px 6px); }
+.when-n { margin: 6px 0 0; font-size: 12px; color: var(--dim); line-height: 1.4; }
