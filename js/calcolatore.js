@@ -198,7 +198,7 @@ function drawCP() {
     dl.className = 'cpdelta ' + (t.cp > 0.5 ? 'up' : t.cp < -0.5 ? 'down' : '');
     dl.classList.remove('bump'); void dl.offsetWidth; dl.classList.add('bump');
   } else dl.hidden = true;
-  $('cpnote').textContent = EDITS.length && W ? `Simulato. Ufficiale: ${nf(base)}${t.unknown.length ? ' · alcune statistiche non sono ancora misurate' : ''}`
+  $('cpnote').textContent = EDITS.length && W ? `${W.provisional ? 'Stima provvisoria' : 'Simulato'}. Ufficiale: ${nf(base)}${t.unknown.length ? ' · alcune statistiche non hanno ancora un peso' : ''}`
     : W ? 'Valore ufficiale' : 'Valore ufficiale · i pesi del CP sono in calibrazione';
 }
 
@@ -231,7 +231,7 @@ function chip(delta) {
   if (!W) return c;
   const r = cpOf(delta);
   if (r.unknown.length && !r.cp) { c.textContent = 'non misurata'; c.classList.add('na'); return c; }
-  c.textContent = signed(Math.round(r.cp)) + ' CP';
+  c.textContent = (W.provisional ? '≈ ' : '') + signed(Math.round(r.cp)) + ' CP';
   c.classList.add(r.cp > 0.5 ? 'up' : r.cp < -0.5 ? 'down' : 'flat');
   return c;
 }
@@ -484,6 +484,7 @@ function drawWorth() {
     box.replaceChildren(el('p', 'muted', 'Sto ancora misurando quanto CP dà ogni statistica: seguiamo centinaia di personaggi e confrontiamo ogni cambio di equipaggiamento con il cambio di CP. I numeri compaiono qui appena le misure sono abbastanza.'));
     return;
   }
+  const head = $('worth-h'); head.textContent = W.provisional ? 'Quanto vale ogni statistica per te (stima)' : 'Quanto vale ogni statistica per te';
   const rows = WORTH.map(([k, label]) => [label, perPoint(k), W.weights[k]?.n || 0]).filter((r) => r[1] != null).sort((a, b) => b[1] - a[1]);
   const tb = el('table', 'wtab');
   const thead = el('thead'), hr = el('tr'); hr.append(el('th', null, 'Statistica'), el('th', 'num', '1 punto vale'), el('th', 'num', '+10 valgono')); thead.append(hr);
@@ -491,7 +492,10 @@ function drawWorth() {
   for (const [label, v] of rows) { const tr = el('tr'); tr.append(el('td', null, label), el('td', 'num', nf(v, v < 10 ? 2 : 1) + ' CP'), el('td', 'num', nf(v * 10) + ' CP')); tbody.append(tr); }
   tb.append(thead, tbody);
   const when = W.updated ? new Date(W.updated.replace('Z', ':00Z')) : null;
-  const note = el('p', 'muted', `Misurato su ${nf(W.events)} cambi di equipaggiamento reali. Errore tipico ±${nf(W.holdout_median_abs_err || W.median_abs_err)} CP su un cambio. ` +
+  const note = W.provisional
+    ? el('p', 'muted prov', 'Stima provvisoria: la community coreana ha ricostruito quanto CP dà ogni statistica; confrontandola con 450 personaggi europei va moltiplicata per circa 5. ' +
+      'È indicativa (può sbagliare anche del 30–40% su una singola statistica): stiamo misurando i valori veri sui cambi reali dei giocatori e la tabella si aggiornerà da sola.')
+    : el('p', 'muted', `Misurato su ${nf(W.events)} cambi di equipaggiamento reali. Errore tipico ±${nf(W.holdout_median_abs_err || W.median_abs_err)} CP su un cambio. ` +
     `Per te i valori di Attacco, Critico, Difesa… includono le tue percentuali da statistiche base e divine.${when && !isNaN(when) ? ' Aggiornato il ' + when.toLocaleDateString(LOCALE) + '.' : ''}`);
   box.replaceChildren(rows.length ? tb : el('p', 'muted', 'Nessuna statistica ancora misurata.'), note);
 }
