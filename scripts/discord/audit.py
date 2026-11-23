@@ -20,22 +20,8 @@ for c in lst[:6]:
     for k, v in (eq.get('equipment') or {}).items():
         if k != 'equipmentList': print(' extra', k, json.dumps(v)[:600])
     for it in L[:3]: print('ITEM', json.dumps(it)[:1500])
-    it = L[0]
-    # candidate detail endpoints
-    for path in ['/api/character/equipment/item', '/api/character/item', '/api/character/equipment/detail', '/api/gameinfo/item', '/api/character/itemDetail']:
-        for extra in [{'id': it.get('id')}, {'itemId': it.get('id'), 'slotPos': it.get('slotPos'), 'enchantLevel': it.get('enchantLevel')}]:
-            r = get('https://aion2.plaync.com' + path + '?' + q + '&' + urllib.parse.urlencode({k: v for k, v in extra.items() if v is not None}))
-            print('TRY', path, list(extra), json.dumps(r)[:700])
+    for it in L[:4]:
+        p = urllib.parse.urlencode({'id': it['id'], 'enchantLevel': it.get('enchantLevel', 0), 'characterId': cid, 'serverId': srv, 'slotPos': it['slotPos'], 'lang': 'en-US', 'region': 'eu'})
+        r = get('https://aion2.plaync.com/api/character/equipment/item?' + p)
+        print('DETAIL', it['slotPosName'], json.dumps(r)[:2500])
     break
-# the page's own scripts: which api paths does the character page call?
-html = get('https://aion2.plaync.com/en-us/characters/index', raw=True)
-print('html', len(html) if isinstance(html,str) else html, (html[:300] if isinstance(html,str) else ''))
-js = set(re.findall(r'(?:src|href)=["\']?([^"\' >]+\.js[^"\' >]*)', html if isinstance(html, str) else ''))
-paths = set()
-for j in list(js)[:25]:
-    u = j if j.startswith('http') else 'https://aion2.plaync.com' + j
-    t = get(u, raw=True)
-    if isinstance(t, str):
-        for m in re.finditer(r'equipment/item|gameconst/item', t): print('CTX', t[max(0,m.start()-700):m.end()+500].replace('\n',' '))
-    if isinstance(t, str): paths |= set(re.findall(r'["\'`](/(?:[a-z\-]+/)?api/[A-Za-z0-9_/\-]+)', t))
-print('JS files', len(js)); print('API PATHS', sorted(paths))
