@@ -59,11 +59,14 @@ def full(srv, cid, info, eq):
             'exceed': sum((it.get('exceed') or 0) for it in items),
             'sk': {str(s['id']): s.get('skillLevel') or 0 for s in ((eq.get('skill') or {}).get('skillList') or []) if s.get('skillLevel')},
             'pet': (pw.get('pet') or {}).get('level') or 0, 'wing': [(pw.get('wing') or {}).get('id'), (pw.get('wing') or {}).get('enchantLevel')],
-            'titles': sorted(t['id'] for t in (info.get('title') or {}).get('titleList') or []), 'towned': (info.get('title') or {}).get('ownedCount')}
+            'titles': sorted(t.get('id') or 0 for t in (info.get('title') or {}).get('titleList') or []), 'towned': (info.get('title') or {}).get('ownedCount')}
 def sig(eq):   # what the plain equipment list shows: item ids, enchant and breakthrough levels
     return sorted([it['slotPosName'], it['id'], it.get('enchantLevel'), it.get('exceedLevel')] for it in (eq.get('equipment') or {}).get('equipmentList') or [])
 events, stats = [], collections.Counter()
 def one(h):
+    try: one_(h)
+    except Exception as e: stats['error'] += 1; print('error', type(e).__name__, str(e)[:120], flush=True)
+def one_(h):
     if time.time() - T0 > BUDGET: stats['skipped_budget'] += 1; return
     srv, cid = found[h]
     q = urllib.parse.urlencode({'lang': 'en-US', 'characterId': cid, 'serverId': srv, 'region': 'eu'})
