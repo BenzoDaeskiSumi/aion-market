@@ -50,6 +50,11 @@ Overview for a new model: docs/HANDOFF.md (architecture, how-to, Mauro, rules). 
   (stigma -2 -> -391, +3 -> +600, passive +1 -> +189); cross-section 190-236 for stigma, lower for active/passive (collinear with progression). Provisional weights skill_active/passive/dp = 200 (src 'stima')
   in data/cpweights.json until fit.py measures them. Unequipped stigmas are almost always level 0 (682 of 770). Caps seen: stigma 20, active 23, passive 25.
   track.py skc also has DpOff (unequipped stigma levels) and Active2/Passive2/Dp2 (sums of squares: is a high level worth more?); fit.py uses those only from 1,000 clean events; dskc compares only keys present in both snapshots.
+  SAME EVENING (the user: 'some levels spike, 16-20'): confirmed. Skill CP = lin per level up to 20 + 'over' per level above 20 + a BONUS at levels 12, 14, 16, 20 (they unlock extra
+  effects; KR articles: players park skills at 12/16/20). Real events: stigma 11->12 +409, 12->14 +1,605, 15->16 +1,800, 5->8 +600; passive 15->16 +189, 21->22 +718. data/cpweights.json 'skills'
+  {Active|Passive|Dp: {lin, over, at: {12,14,16,20}, src, n}} replaces skill_active/passive/dp (provisional: Dp 120/120/350,1430,1660,3000; Active 60/200/480,-,700,2100; Passive 70/500/-,-,100,1100;
+  cross-section MAE 1,889 vs 2,473 linear). track.py events carry 'skl' [[cat, before, after]] + snapshots 'skt' {id: cat}; fit.py rebuilds skl for older events backwards from state.json.gz,
+  features skl:<cat>:lin|over|at<T>, and puts them in 'skills' only with n >= 20 events (DpOff/squares dropped).
   Roll pools: scripts/cp/rolls.py ('Roll pools', weekly) -> data/rolls.json (MetaBot.GG item pages, with permission:
   random stats per item + manastone values seen on players; checked 23 Nov: 13,474 real sub-stats all in their item's pool). Stat keys: scripts/cp/parse.py norm() = js/calcolatore.js norm() on italia-site.
 

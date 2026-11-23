@@ -1,9 +1,9 @@
 {
- "updated": "2026-11-23T17:40Z",
+ "updated": "2026-11-23T18:10Z",
  "provisional": true,
  "scale": 5.0,
  "events": 0,
- "method": "Stima provvisoria: tabella coreana (marzo 2026) adattata con fattori misurati su 450 personaggi EU: statistiche a punti x5, percentuali offensive x4,35, difensive x1,6, velocit\u00e0 x4,5; statistiche non in tabella: stima grezza; PvP e Flight Power = 0; Attacco alzato a 15 e Difesa abbassata a 1 per punto (esperienza dei giocatori: l'Attacco pesa molto, la Difesa quasi nulla); livelli delle abilit\u00e0: 200 CP per livello (attive, passive e stigma), dai cambi di soli livelli abilit\u00e0 del tracker (23 nov: stigma \u22122 \u2192 \u2212391, +3 \u2192 +600, passiva +1 \u2192 +189) e dal confronto tra 1.985 personaggi (stigma ~190\u2013236)",
+ "method": "Stima provvisoria: tabella coreana (marzo 2026) adattata con fattori misurati su 450 personaggi EU: statistiche a punti x5, percentuali offensive x4,35, difensive x1,6, velocit\u00e0 x4,5; statistiche non in tabella: stima grezza; PvP e Flight Power = 0; Attacco alzato a 15 e Difesa abbassata a 1 per punto (esperienza dei giocatori: l'Attacco pesa molto, la Difesa quasi nulla); abilit\u00e0: modello a soglie (vedi 'skills')",
  "weights": {
   "atk": {
    "w": 15.0,
@@ -424,21 +424,6 @@
    "w": 0.0,
    "n": 0,
    "src": "guess"
-  },
-  "skill_active": {
-   "w": 200.0,
-   "n": 0,
-   "src": "stima"
-  },
-  "skill_passive": {
-   "w": 200.0,
-   "n": 0,
-   "src": "stima"
-  },
-  "skill_dp": {
-   "w": 200.0,
-   "n": 0,
-   "src": "stima"
   }
  },
  "factors": {
@@ -446,5 +431,38 @@
   "off_pct": 4.35,
   "def_pct": 1.6,
   "spd_pct": 4.5
+ },
+ "skills": {
+  "Dp": {
+   "lin": 120,
+   "over": 120,
+   "at": {
+    "12": 350,
+    "14": 1430,
+    "16": 1660,
+    "20": 3000
+   },
+   "src": {}
+  },
+  "Active": {
+   "lin": 60,
+   "over": 200,
+   "at": {
+    "12": 480,
+    "16": 700,
+    "20": 2100
+   },
+   "src": {}
+  },
+  "Passive": {
+   "lin": 70,
+   "over": 500,
+   "at": {
+    "16": 100,
+    "20": 1100
+   },
+   "src": {}
+  },
+  "note": "Stima provvisoria (23 nov): CP di un'abilit\u00e0 = valore per livello fino al 20 + valore per livello oltre il 20 + un bonus quando arriva a 12, 14, 16 e 20 (i livelli che sbloccano effetti in pi\u00f9). Ricavata da 1.985 personaggi e dai cambi reali del tracker (stigma 15\u219216 = +1.800 CP, 12\u219214 = +1.605, 11\u219212 = +409); il tracker la sostituisce con le misure."
  }
 }

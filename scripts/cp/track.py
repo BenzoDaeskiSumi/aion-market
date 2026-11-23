@@ -67,6 +67,7 @@ def full(srv, cid, info, eq):
     return {'f': {k: round(v, 3) for k, v in f.items() if v}, 'g': g, 'p': {k: round(v, 3) for k, v in pct.items() if v},
             'exceed': sum((it.get('exceed') or 0) for it in items),
             'sk': {str(s['id']): s.get('skillLevel') or 0 for s in skills if s.get('skillLevel')},
+            'skt': {str(s['id']): s.get('category') for s in skills if s.get('skillLevel')},   # skill id -> Active | Passive | Dp
             'skc': {**{c: sum(s.get('skillLevel') or 0 for s in skills if s.get('category') == c) for c in ('Active', 'Passive', 'Dp')},
                     # stigmas acquired but not equipped (do they count?) and sums of squares (is a high level worth more than a low one?)
                     'DpOff': sum(s.get('skillLevel') or 0 for s in skills if s.get('category') == 'Dp' and not s.get('equip')),
@@ -107,6 +108,8 @@ def one_(h):
                            'titles': old['titles'] != snap['titles'], 'dtowned': (snap['towned'] or 0) - (old['towned'] or 0),
                            'gstone': old.get('gstone') is not None and old.get('gstone') != snap['gstone'],
                            'dskins': (snap['skins'] - old['skins']) if 'skins' in old else None,
+                           # every skill level change with its category: [category, level before, level after] (levels 12/14/16/20 unlock extra effects = CP jumps)
+                           'skl': [[(snap.get('skt') or {}).get(k) or (old.get('skt') or {}).get(k), old['sk'].get(k, 0), snap['sk'].get(k, 0)] for k in dsk],
                            'f0': old['f'], 'p0': old['p'], 'g0': old['g']})
         stats['changed'] += 1
     else: stats['new'] += 1
