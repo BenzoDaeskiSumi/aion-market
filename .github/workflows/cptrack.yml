@@ -5,6 +5,7 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: write
+  actions: write
 concurrency: {group: cptrack, cancel-in-progress: false}
 jobs:
   track:
@@ -26,3 +27,6 @@ jobs:
             git -c user.name=BenzoDaeskiSumi -c user.email=173538282+BenzoDaeskiSumi@users.noreply.github.com commit -qm "Combat Power weights" data/cpweights.json
             git pull -q --rebase origin main && git push -q origin HEAD:main
           fi
+      - name: Publish the site (a push made with GITHUB_TOKEN does not start other workflows)
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main
