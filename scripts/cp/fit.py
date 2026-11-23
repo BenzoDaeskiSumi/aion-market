@@ -11,8 +11,7 @@ GOD = ['STR', 'DEX', 'INT', 'CON', 'AGI', 'WIS', 'Justice', 'Freedom', 'Illusion
 ev = []
 try: ev = [json.loads(l) for l in gzip.open(os.path.join(DIR, 'events.jsonl.gz'), 'rt') if l.strip()]
 except Exception as e: sys.exit(print('fit: no events', e))
-clean = [e for e in ev if not e['dsk'] and not e['wing'] and not e['titles'] and not e['dpet'] and not e['dtowned'] and e['cp1'] != e['cp0'] or
-         (not e['dsk'] and not e['wing'] and not e['titles'] and not e['dpet'] and not e['dtowned'] and (e['df'] or e['dg']))]
+clean = [e for e in ev if not e['dsk'] and not e['wing'] and not e['titles'] and not e['dpet'] and not e['dtowned'] and (e['df'] or e['dg'])]
 cnt = collections.Counter(k for e in clean for k in e['df']); cnt.update(k for e in clean for k in e['dg'])
 # god/base stats show up both as their own value (dg) and as the % they give (p0): the fit uses the god stat points (dg)
 feats = sorted(k for k, n in cnt.items() if n >= 8 and not (k.endswith('%') and k[:-1] in MUL) and k not in ('ItemLevel',))
