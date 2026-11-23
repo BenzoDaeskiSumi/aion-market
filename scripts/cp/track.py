@@ -57,10 +57,19 @@ def full(srv, cid, info, eq):
     pw = eq.get('petwing') or {}
     c = {'items': items, 'boards': boards, 'titles': info.get('title'), 'stats': (info.get('stat') or {}).get('statList'), 'wing': pw.get('wing'), 'pet': pw.get('pet')}
     f = features(c); g, pct = godstats(c)
+    skills = (eq.get('skill') or {}).get('skillList') or []
+    sknames = {str(x.get('name') or '').lower() for x in skills}
+    f = {k: v for k, v in f.items() if k not in sknames}          # Daevanion 'Judgment +1' nodes are skill levels (counted in skc), not stats
+    for it in items:                                                 # active set bonuses (Arcana sets…): one feature per set tier reached
+        st = it.get('set') or {}
+        for b in st.get('bonuses') or []:
+            if st.get('name') and (st.get('equippedCount') or 0) >= (b.get('degree') or 99): f[f"set:{st['name']}:{b['degree']}"] = 1
     return {'f': {k: round(v, 3) for k, v in f.items() if v}, 'g': g, 'p': {k: round(v, 3) for k, v in pct.items() if v},
             'exceed': sum((it.get('exceed') or 0) for it in items),
-            'sk': {str(s['id']): s.get('skillLevel') or 0 for s in ((eq.get('skill') or {}).get('skillList') or []) if s.get('skillLevel')},
-            'skc': {c: sum(s.get('skillLevel') or 0 for s in ((eq.get('skill') or {}).get('skillList') or []) if s.get('category') == c) for c in ('Active', 'Passive', 'Dp')},
+            'sk': {str(s['id']): s.get('skillLevel') or 0 for s in skills if s.get('skillLevel')},
+            'skc': {c: sum(s.get('skillLevel') or 0 for s in skills if s.get('category') == c) for c in ('Active', 'Passive', 'Dp')},
+            'gstone': sorted(str(x.get('name')) for it in items for x in (it.get('godStoneStat') or [])),
+            'skins': len((eq.get('equipment') or {}).get('skinList') or []),
             'pet': (pw.get('pet') or {}).get('level') or 0, 'wing': [(pw.get('wing') or {}).get('id'), (pw.get('wing') or {}).get('enchantLevel')],
             'titles': sorted(t.get('id') or 0 for t in (info.get('title') or {}).get('titleList') or []), 'towned': (info.get('title') or {}).get('ownedCount')}
 def sig(eq):   # what the plain equipment list shows: item ids, enchant and breakthrough levels
@@ -78,9 +87,13 @@ def one_(h):
     cp, cls, sg = info['profile']['combatPower'], info['profile'].get('className'), sig(eq)
     old = state.get(h)
     if old and old['cp'] == cp and old['sig'] == sg: stats['same'] += 1; old['t'] = int(time.time()); return
-    snap = {'cp': cp, 'cls': cls, 'sig': sg, 't': int(time.time()), **full(srv, cid, info, eq)}
+    snap = {'cp': cp, 'cls': cls, 'sig': sg, 't': int(time.time()), **full(srv, cid, info, eq),
+            'skn': sorted({str(x.get('name') or '') for x in ((eq.get('skill') or {}).get('skillList') or [])})}
     if old and 'f' in old:
-        df = {k: round(snap['f'].get(k, 0) - old['f'].get(k, 0), 3) for k in set(snap['f']) | set(old['f']) if abs(snap['f'].get(k, 0) - old['f'].get(k, 0)) > 1e-9}
+        skn = {str(n).lower() for n in snap.get('skn', [])}
+        of = {k: v for k, v in old['f'].items() if k not in skn}
+        df = {k: round(snap['f'].get(k, 0) - of.get(k, 0), 3) for k in set(snap['f']) | set(of) if abs(snap['f'].get(k, 0) - of.get(k, 0)) > 1e-9}
+        if 'gstone' not in old or 'skins' not in old: df = {k: v for k, v in df.items() if not k.startswith('set:')}     # set features did not exist in older snapshots
         dg = {k: snap['g'].get(k, 0) - old['g'].get(k, 0) for k in set(snap['g']) | set(old['g']) if snap['g'].get(k, 0) != old['g'].get(k, 0)}
         dsk = {k: snap['sk'].get(k, 0) - old['sk'].get(k, 0) for k in set(snap['sk']) | set(old['sk']) if snap['sk'].get(k, 0) != old['sk'].get(k, 0)}
         with lock:
@@ -89,6 +102,8 @@ def one_(h):
             events.append({'h': h, 'cls': cls, 'dskc': dskc, 't0': old['t'], 't1': snap['t'], 'cp0': old['cp'], 'cp1': cp, 'df': df, 'dg': dg, 'dsk': dsk,
                            'dexceed': snap['exceed'] - old['exceed'], 'dpet': snap['pet'] - old['pet'], 'wing': old['wing'] != snap['wing'],
                            'titles': old['titles'] != snap['titles'], 'dtowned': (snap['towned'] or 0) - (old['towned'] or 0),
+                           'gstone': old.get('gstone') is not None and old.get('gstone') != snap['gstone'],
+                           'dskins': (snap['skins'] - old['skins']) if 'skins' in old else None,
                            'f0': old['f'], 'p0': old['p'], 'g0': old['g']})
         stats['changed'] += 1
     else: stats['new'] += 1
