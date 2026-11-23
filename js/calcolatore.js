@@ -207,7 +207,7 @@ function search(q) {
 function open(server, id, push) {
   $('sheet').hidden = false; $('intro').classList.add('compact');
   $('cname').textContent = 'Carico…'; $('csub').textContent = 'Leggo l\'armeria ufficiale: equipaggiamento, pietre, Daevanion.';
-  ['gear-l', 'gear-r', 'gear-a', 'insp', 'ledger', 'worth'].forEach((x) => $(x).replaceChildren());
+  ['gear-l', 'gear-r', 'gear-a', 'gear-s', 'insp', 'ledger', 'worth'].forEach((x) => $(x).replaceChildren());
   $('cpnum').textContent = '—'; $('cpdelta').hidden = true;
   if (push) history.pushState(null, '', `?ch=${server}:${encodeURIComponent(id)}`);
   Promise.all([getJson(`${CAPI}/full?s=${server}&id=${encodeURIComponent(id)}`), weightsReady, rollsReady]).then(([d]) => {
@@ -274,7 +274,82 @@ function drawDoll() {
   $('gear-r').replaceChildren(...RIGHT.map(slotButton));
   const arc = ARC.filter((s) => item(s));
   $('gear-a').replaceChildren(...(arc.length ? [el('h3', null, 'Arcana'), ...ARC.map(slotButton)] : []));
+  $('gear-s').replaceChildren(...(CH.skills?.length ? [skillsButton()] : []));
 }
+
+// ---------- skills: every level of an active, passive or stigma skill is worth CP (about 200 each, measured by the tracker) ----------
+// official equipment -> skill.skillList: category Active | Passive | Dp (= stigma), acquired, equip, skillLevel (incl. +levels from gear and Daevanion)
+const SK_CAT = {Active: 'Attive', Dp: 'Stigma', Passive: 'Passive'};
+const SK_MIN = {Active: 1, Passive: 1, Dp: 0}, SK_MAX = {Active: 25, Passive: 25, Dp: 20};   // caps seen on 450 characters: active 23, passive 25, stigma 20
+let SKTAB = 'Active';
+const skEdit = (s) => EDITS.find((e) => e.id === 'skill|' + s.id);
+const skLevel = (s) => skEdit(s)?.to ?? (s.skillLevel || 0);
+const skCounts = (s) => s.category !== 'Dp' || (s.equip && s.acquired);      // stigmas count while equipped (unequipped ones show level 0 almost always)
+function skillsButton() {
+  const L = CH.skills, b = el('button', 'slot skslot'); b.type = 'button'; b.dataset.slot = 'skills';
+  b.setAttribute('aria-pressed', String(PICK === 'skills'));
+  if (EDITS.some((e) => e.kind === 'skill')) b.classList.add('edited');
+  const lv = L.filter(skCounts).reduce((a, s) => a + skLevel(s), 0);
+  const n = (c) => L.filter((s) => s.category === c && skCounts(s)).length;
+  const tx = el('span', 'tx'); tx.append(el('span', 'sl', 'Abilità'), el('span', 'nm', `${n('Active')} attive · ${n('Dp')} stigma · ${n('Passive')} passive`));
+  const badge = el('span', 'sklv'); badge.append(el('b', null, nf(lv)), el('small', null, 'livelli')); b.append(badge, tx);
+  b.setAttribute('aria-label', `Abilità: ${nf(lv)} livelli in totale`);
+  b.addEventListener('click', () => { PICK = 'skills'; drawDoll(); drawInsp(); if (matchMedia('(max-width: 980px)').matches) $('insp').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+  return b;
+}
+function setSkill(s, lv) {
+  const id = 'skill|' + s.id, from = s.skillLevel || 0;
+  EDITS = EDITS.filter((e) => e.id !== id);
+  if (lv !== from) EDITS.push({id, slot: 'skills', kind: 'skill', label: `${SK_CAT[s.category] === 'Stigma' ? 'Stigma' : 'Abilità'} · ${s.name}`, text: `livello ${from} → ${lv}`,
+    from, to: lv, delta: {[skillKey(s.category)]: lv - from}});
+  redraw();
+}
+function skillTile(s) {
+  const lv = skLevel(s), ed = skEdit(s), live = skCounts(s), box = el('div', 'sk' + (ed ? ' changed' : '') + (live ? '' : ' off'));
+  const ic = el('span', 'skic'); if (s.icon) { const i = el('img'); i.src = s.icon; i.alt = ''; i.loading = 'lazy'; ic.append(i); }
+  box.append(ic, el('span', 'skn', s.name));
+  box.title = s.name;
+  if (!live) { box.append(el('small', 'skoff', s.acquired ? 'non equipaggiata' : `non acquisita · livello ${s.needLevel || '?'}`)); return box; }
+  const st = el('div', 'skst'), lo = SK_MIN[s.category] ?? 1, hi = Math.max(SK_MAX[s.category] ?? 25, s.skillLevel || 0);
+  const minus = el('button', 'step sm', '−'), plus = el('button', 'step sm', '+');
+  [minus, plus].forEach((x) => { x.type = 'button'; });
+  minus.setAttribute('aria-label', `Abbassa ${s.name}`); plus.setAttribute('aria-label', `Alza ${s.name}`);
+  minus.disabled = lv <= lo; plus.disabled = lv >= hi;
+  minus.addEventListener('click', () => setSkill(s, lv - 1)); plus.addEventListener('click', () => setSkill(s, lv + 1));
+  const n = el('b', 'sknum', String(lv)); n.setAttribute('aria-label', `livello ${lv}`);
+  st.append(minus, n, plus);
+  if (ed) { const c = chip(editDelta(ed)); c.textContent = c.textContent.replace(/^≈ /, '').replace(/ CP$/, ''); c.classList.add('skchip'); c.title = 'Combat Power di questo cambio (stima)'; st.append(c); }
+  box.append(st);
+  return box;
+}
+function drawSkills(box) {
+  const L = CH.skills || [], byLv = (a, b) => (b.skillLevel || 0) - (a.skillLevel || 0);
+  const head = el('div', 'ihead'), t = el('div');
+  const lv = L.filter(skCounts).reduce((a, s) => a + skLevel(s), 0);
+  t.append(el('h3', null, 'Abilità'), el('p', 'meta', [CH.profile.className, `${nf(lv)} livelli in totale`, perText1()].filter(Boolean).join(' · ')));
+  head.append(t);
+  const tabs = el('div', 'sktabs'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Tipo di abilità');
+  for (const c of ['Active', 'Dp', 'Passive']) {
+    const b = el('button', null, `${SK_CAT[c]} `); b.type = 'button'; b.setAttribute('aria-pressed', String(SKTAB === c));
+    b.append(el('small', null, String(L.filter((s) => s.category === c && skCounts(s)).length)));
+    if (EDITS.some((e) => e.kind === 'skill' && L.find((s) => 'skill|' + s.id === e.id)?.category === c)) b.classList.add('edited');
+    b.addEventListener('click', () => { SKTAB = c; drawInsp(); });
+    tabs.append(b);
+  }
+  const help = el('p', 'help', 'Ogni livello di abilità alza il Combat Power: circa 200 CP per livello, misurati sui cambi reali dei giocatori (la stima si affina da sola). ' +
+    'Il livello comprende i +livelli dati da equipaggiamento e Daevanion.');
+  const grid = el('div', 'sks'), mine = L.filter((s) => s.category === SKTAB);
+  grid.append(...mine.filter(skCounts).sort(byLv).map(skillTile));
+  const parts = [head, tabs, help, grid];
+  const off = mine.filter((s) => !skCounts(s));
+  if (off.length) {
+    const d = el('details', 'skmore'); d.append(el('summary', null, `Stigma non equipaggiate o non acquisite (${off.length})`));
+    const g2 = el('div', 'sks'); g2.append(...off.sort(byLv).map(skillTile)); d.append(g2, el('p', 'help', 'Contano per il Combat Power solo quando le equipaggi.'));
+    parts.push(d);
+  }
+  box.replaceChildren(...parts);
+}
+const perText1 = () => { const pp = perPoint('skill_' + SKTAB.toLowerCase()); return pp != null && W ? `1 livello ≈ ${nf(pp)} CP` : ''; };
 
 function chip(delta) {
   const c = el('span', 'chip');
@@ -440,7 +515,9 @@ function stoneRow(it, idx, orig) {
 function redraw() { drawCP(); drawDoll(); drawInsp(); drawLedger(); }
 
 function drawInsp() {
-  const box = $('insp'), it = item(PICK);
+  const box = $('insp');
+  if (PICK === 'skills' && CH?.skills?.length) return drawSkills(box);
+  const it = item(PICK);
   if (!it) { box.replaceChildren(el('p', 'muted', 'Scegli un pezzo a sinistra.')); return; }
   const g = GRADE[it.grade] || 'white';
   const head = el('div', 'ihead');
@@ -541,7 +618,7 @@ function setEnchant(it, lv) {
 function drawLedger() {
   const box = $('ledger');
   if (!EDITS.length) {
-    box.replaceChildren(el('h3', null, 'Le tue simulazioni'), el('p', 'muted', 'Cambia una sotto-statistica, una pietra o il potenziamento di un pezzo: qui vedi quanto CP vale ogni cambio.'));
+    box.replaceChildren(el('h3', null, 'Le tue simulazioni'), el('p', 'muted', 'Cambia una sotto-statistica, una pietra, il potenziamento di un pezzo o il livello di un\'abilità: qui vedi quanto CP vale ogni cambio.'));
     return;
   }
   const list = el('ol', 'edits');

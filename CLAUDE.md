@@ -69,6 +69,9 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   (weapons/guards/rings active, the rest passive, from CH.skills); key skill_active|skill_passive|skill_dp, weight measured by the tracker ('valore in misura' until then).
   A piece never has the same stat or skill twice (6,765 pieces checked): menus leave out the other lines' choices.
 - The CP readout is the page's one loud element; under 980 px it becomes a bar fixed at the bottom while simulating.
+- Skills (23 Nov evening, the user asked after seeing shugo.gg): slot 'Abilità' under the gear (#gear-s, PICK 'skills') opens drawSkills() in the inspector: tabs Attive / Stigma / Passive
+  (SKTAB), tiles with − level + (SK_MIN/SK_MAX: stigma 0-20, others 1-25), edits {id 'skill|<id>', kind 'skill', delta {skill_active|skill_passive|skill_dp: n}}; unequipped or not acquired
+  stigmas in a <details>, not editable (they count only when equipped). CH.skills = official skill.skillList (level incl. gear/Daevanion +levels). Weight ~200 CP per level (cpweights.json).
 - 23 Nov fix (a member reported it): the gear column spilled over the inspector on PC with long item names. Every grid track in .board/.doll is minmax(0, ..)
   and its children min-width 0; slot names wrap to 2 lines (full name in the title); .rinfo wraps. Check long names (e.g. 'Splendent Ebony Dragon Lord Ring') at 1000-1920 px.
 
