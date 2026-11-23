@@ -1,0 +1,17 @@
+# © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE.
+name: Combat Power sample
+on:
+  workflow_dispatch:
+    inputs:
+      n: {description: 'How many characters', default: '350'}
+      servers: {description: 'NCSOFT server ids, comma separated', default: '2305'}
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u scripts/cp/collect.py
+        env: {CP_N: '${{ inputs.n }}', CP_SERVERS: '${{ inputs.servers }}'}
+      - uses: actions/upload-artifact@v4
+        with: {name: cp-sample, path: cp_sample.json.gz, retention-days: 7}
