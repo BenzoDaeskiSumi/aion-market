@@ -1,5 +1,5 @@
 # © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE.
-# Gear calculator: which random stats (soul binding) each piece can roll, with min-max and chance, from MetaBot.GG item pages
+# Gear calculator: which random stats (soul binding) each piece can roll, with min-max and chance, and which class skills (per class, chance, max level), from MetaBot.GG item pages
 # (reused with permission: the page credits MetaBot.GG with a followed link), and the real manastone values by grade seen on players' gear.
 # Items = everything worn by the characters of the Combat Power sample/tracker. Output: data/rolls.json, read by aion2italia.com/calcolatore.html.
 import gzip, html, json, os, re, sys, time, urllib.request, collections
@@ -10,19 +10,31 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 def fetch(u):
     req = urllib.request.Request(u, headers={'User-Agent': UA, 'Accept': 'text/html'})
     with urllib.request.urlopen(req, timeout=40) as r: return r.read().decode('utf-8', 'replace')
+def skills(page):    # 'Random skill options': per class {each: % per skill, max: highest level, list: [[skill id, name]]}
+    i = page.find('id="random-skills"')
+    if i < 0: return {}
+    sec, out = page[i:page.find('</section>', i)], {}
+    for row in re.findall(r'<tr><th scope="row">(.*?)</tr>', sec, re.S):
+        m = re.match(r'<span>([A-Za-z ]+)<span[^>]*>(.*?)</span>', row, re.S)
+        if not m: continue
+        sub = re.sub(r'<!--.*?-->', '', m.group(2))
+        each = re.search(r'([\d.]+)% each', sub); mx = re.search(r'Lv\. (\d+)', sub)
+        out[m.group(1).strip()] = {'each': float(each.group(1)) if each else None, 'max': int(mx.group(1)) if mx else 1,
+            'list': [[int(a), html.unescape(b)] for a, b in re.findall(r'skills%2F(\d+)\.webp.*?B32I9a_nameText">(.*?)</span>', row, re.S)]}
+    return out
 def parse(page):
     d = re.search(r'<meta name="description" content="[^:]*: (\w+) ([^,]+), item level (\d+)', page)
     info = {'g': d.group(1), 'cat': html.unescape(d.group(2)), 'lv': int(d.group(3))} if d else {}
     m = re.search(r'Random stats \((\d+) rolls?\)</h3>(.*?)</table>', page, re.S)
     if not m:
         n = re.search(r'rolls (\d+) random stats', page)
-        return {**info, 'n': int(n.group(1)) if n else 0, 'pool': []}
+        return {**info, 'n': int(n.group(1)) if n else 0, 'pool': [], 'skills': skills(page)}
     pool = []
     for name, rng, ch in re.findall(r'<th scope="row">(.*?)</th><td class="[^"]*_num">(.*?)</td><td>.*?inlineVal">(.*?)</span>', m.group(2), re.S):
         vals = [float(x) for x in re.findall(r'-?[\d.]+', html.unescape(rng))]
         if not vals: continue
         pool.append([html.unescape(re.sub(r'<[^>]+>', '', name)).strip(), vals[0], vals[-1], '%' in rng, float(re.sub(r'[^\d.]', '', ch) or 0)])
-    return {**info, 'n': int(m.group(1)), 'pool': pool}
+    return {**info, 'n': int(m.group(1)), 'pool': pool, 'skills': skills(page)}
 # items worn in the sample (name, official grade) + manastone values
 C = json.load(gzip.open(SRC))
 want = collections.OrderedDict()
@@ -39,7 +51,7 @@ try: old = json.load(open(OUT)).get('items', {})
 except Exception: pass
 items, miss = {}, []
 for i, (name, grade) in enumerate(want.items()):
-    if name in old and old[name].get('src_t', 0) > time.time() - 6 * 86400: items[name] = old[name]; continue
+    if name in old and 'skills' in old[name] and old[name].get('src_t', 0) > time.time() - 6 * 86400: items[name] = old[name]; continue
     got = None
     for s in [slug(name), slug(name) + '-' + WORD.get(grade, '').lower()]:
         try: p = parse(fetch('https://metabot.gg/en/aion-2/items/' + s))
