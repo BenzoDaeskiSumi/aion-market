@@ -630,10 +630,10 @@ async function charApi(req, env) {
       if (!server || !/^[A-Za-z0-9_\-=]{10,80}$/.test(id)) return out({error: 'bad id'}, 400);
       return out(await charInfo(id, server), 200, 300);
     }
-    if (url.pathname === '/char/item') {      // one item's stats at a given enchant level (gear calculator: 'what if +11')
-      const id = p.get('id') || '', e = Math.max(0, Math.min(20, +p.get('e') || 0));
-      if (!/^\d{6,10}$/.test(id)) return out({error: 'bad id'}, 400);
-      return out(await nc(`https://aion2.plaync.com/en-us/api/gameconst/item?id=${id}&enchantLevel=${e}&lang=en-US&region=eu`, 86400), 200, 86400);
+    if (url.pathname === '/char/item') {      // one worn item's stats at another enchant level (gear calculator: 'what if +11'); the official site needs the character
+      const it = p.get('id') || '', e = Math.max(0, Math.min(20, +p.get('e') || 0)), ch = p.get('ch') || '', slot = p.get('slot') || '';
+      if (!server || !/^\d{6,10}$/.test(it) || !/^[A-Za-z0-9_\-=]{10,80}$/.test(ch) || !/^\d{1,2}$/.test(slot)) return out({error: 'bad id'}, 400);
+      return out(await nc(`https://aion2.plaync.com/api/character/equipment/item?id=${it}&enchantLevel=${e}&characterId=${encodeURIComponent(ch)}&serverId=${server}&slotPos=${slot}&lang=en-US&region=eu`, 3600), 200, 3600);
     }
     if (url.pathname === '/char/full') {      // gear calculator: everything the armory shows (item details, daevanion nodes, titles, skills, pet/wings)
       const id = p.get('id') || '';
