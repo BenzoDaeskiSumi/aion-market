@@ -115,6 +115,9 @@ function directPoint(k) {
   return w.w * (1 + p / 100);
 }
 function perPoint(k) {
+  // '+1% Attack / Defense / HP…' (from gear or anywhere): 1% of the character's total of that stat, at that stat's weight
+  const base = Object.keys(MUL).find((m) => MUL[m] === k);
+  if (base && W?.weights?.[base] && totals()[base]) return W.weights[base].w * totals()[base] / 100;
   if (!GOD.includes(k)) return directPoint(k);
   // base / god stat: its own weight (if any) + the CP of the % it adds: '% of a multiplied stat' acts on that stat's total, any other % on its own weight
   let cp = 0, known = false;
