@@ -61,6 +61,8 @@ out, t0 = [], time.time()
 with ThreadPoolExecutor(4) as ex:
     for r in ex.map(one, cands[:N]):
         if r: out.append(r)
-        if len(out) % 25 == 0: print(len(out), 'done', calls[0], 'calls', round(time.time() - t0), 's', flush=True)
+        if len(out) % 25 == 0:
+            print(len(out), 'done', calls[0], 'calls', round(time.time() - t0), 's', flush=True)
+            with gzip.open('cp_sample.json.gz', 'wt') as f: json.dump(out, f)      # partial save: a timeout keeps what was read
 with gzip.open('cp_sample.json.gz', 'wt') as f: json.dump(out, f)
 print('saved', len(out), 'characters,', calls[0], 'calls')

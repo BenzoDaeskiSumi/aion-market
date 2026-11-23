@@ -630,10 +630,33 @@ async function charApi(req, env) {
       if (!server || !/^[A-Za-z0-9_\-=]{10,80}$/.test(id)) return out({error: 'bad id'}, 400);
       return out(await charInfo(id, server), 200, 300);
     }
+    if (url.pathname === '/char/full') {      // gear calculator: everything the armory shows (item details, daevanion nodes, titles, skills, pet/wings)
+      const id = p.get('id') || '';
+      if (!server || !/^[A-Za-z0-9_\-=]{10,80}$/.test(id)) return out({error: 'bad id'}, 400);
+      return out(await charFull(id, server), 200, 300);
+    }
     return out({error: 'not found'}, 404);
   } catch (e) {
     return out({error: 'official site unavailable'}, 502);
   }
+}
+
+// Full armory data for the gear calculator (~35 calls to the official site, cached 5 minutes there and here)
+async function charFull(id, server) {
+  const q = `lang=en-US&characterId=${encodeURIComponent(id)}&serverId=${server}&region=eu`;
+  const [info, eq] = await Promise.all([nc(`https://aion2.plaync.com/api/character/info?${q}`, 300), nc(`https://aion2.plaync.com/api/character/equipment?${q}`, 300)]);
+  const safe = (u) => nc(u, 300).catch(() => null);
+  const list = eq?.equipment?.equipmentList || [];
+  const items = await Promise.all(list.map(async (it) => ({slot: it.slotPosName, slotPos: it.slotPos, enchant: it.enchantLevel, exceed: it.exceedLevel, grade: it.grade, icon: it.icon,
+    ...(await safe(`https://aion2.plaync.com/api/character/equipment/item?id=${it.id}&enchantLevel=${it.enchantLevel || 0}&characterId=${encodeURIComponent(id)}&serverId=${server}&slotPos=${it.slotPos}&lang=en-US&region=eu`) || {name: it.name, id: it.id})})));
+  const boards = await Promise.all((info?.daevanion?.boardList || []).filter((b) => b.openNodeCount).map(async (b) => {
+    const d = await safe(`https://aion2.plaync.com/api/character/daevanion/detail?${q}&boardId=${b.id}`);
+    return {...b, effects: (d?.nodeList || []).filter((n) => n.open).flatMap((n) => (n.effectList || []).map((e) => e.desc))};
+  }));
+  const w = eq?.petwing?.wing;
+  const wing = w?.id ? {...w, detail: await safe(`https://aion2.plaync.com/api/gameconst/item?id=${w.id}&enchantLevel=${w.enchantLevel || 0}&lang=en-US&region=eu`)} : null;
+  return {profile: info?.profile, stats: info?.stat?.statList || [], titles: info?.title, boards, items, pet: eq?.petwing?.pet, wing,
+    skills: eq?.skill?.skillList || [], skins: eq?.equipment?.skinList || []};
 }
 
 // ---------- /personaggio: a character card (deferred answer: the official site can take a moment) ----------
