@@ -8,12 +8,14 @@ def get(u, raw=False):
         return b.decode('utf-8', 'replace') if raw else json.loads(b)
     except Exception as e: return {'ERR': str(e)[:120]}
 s = get('https://api-search.plaync.com/aion2global/search/v2/character?' + urllib.parse.urlencode({'keyword': 'a', 'page': 1, 'size': 30, 'region': 'eu', 'localeInfo': 'en-US', 'serverId': 2305}))
+print('search', json.dumps(s)[:300])
 lst = sorted(s.get('list', []), key=lambda c: -(c.get('level') or 0))
 for c in lst[:6]:
     cid, srv = urllib.parse.unquote(c['characterId']), c['serverId']
     q = urllib.parse.urlencode({'lang': 'en-US', 'characterId': cid, 'serverId': srv})
     eq = get('https://aion2.plaync.com/api/character/equipment?' + q)
     L = (eq.get('equipment') or {}).get('equipmentList') or []
+    print('eq', len(L), json.dumps(eq)[:200])
     if len(L) < 5: continue
     print('equipment keys:', list((eq.get('equipment') or {}).keys()), '| top keys', list(eq.keys()))
     for k, v in (eq.get('equipment') or {}).items():
@@ -28,7 +30,8 @@ for c in lst[:6]:
     break
 # the page's own scripts: which api paths does the character page call?
 html = get('https://aion2.plaync.com/en-us/characters/index', raw=True)
-js = set(re.findall(r'(?:src|href)="([^"]+\.js[^"]*)"', html if isinstance(html, str) else ''))
+print('html', len(html) if isinstance(html,str) else html, (html[:300] if isinstance(html,str) else ''))
+js = set(re.findall(r'(?:src|href)=["\']?([^"\' >]+\.js[^"\' >]*)', html if isinstance(html, str) else ''))
 paths = set()
 for j in list(js)[:25]:
     u = j if j.startswith('http') else 'https://aion2.plaync.com' + j
