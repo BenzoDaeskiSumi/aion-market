@@ -11,8 +11,10 @@ GOD = ['STR', 'DEX', 'INT', 'CON', 'AGI', 'WIS', 'Justice', 'Freedom', 'Illusion
 ev = []
 try: ev = [json.loads(l) for l in gzip.open(os.path.join(DIR, 'events.jsonl.gz'), 'rt') if l.strip()]
 except Exception as e: sys.exit(print('fit: no events', e))
-clean = [e for e in ev if not e['dsk'] and not e['wing'] and not e['titles'] and not e['dpet'] and not e['dtowned'] and (e['df'] or e['dg'])]
+# skill level changes count too when their per-category sums are known (dskc, since 23 Nov): +1 level of an Active / Passive / Stigma skill
+clean = [e for e in ev if (not e['dsk'] or e.get('dskc') is not None) and not e['wing'] and not e['titles'] and not e['dpet'] and not e['dtowned'] and (e['df'] or e['dg'])]
 cnt = collections.Counter(k for e in clean for k in e['df']); cnt.update(k for e in clean for k in e['dg'])
+cnt.update('skill_' + c.lower() for e in clean for c in (e.get('dskc') or {}))
 # god/base stats show up both as their own value (dg) and as the % they give (p0): the fit uses the god stat points (dg)
 feats = sorted(k for k, n in cnt.items() if n >= 8 and k not in ('ItemLevel',))   # 'atk%' from gear (Attack Increase +x%) gets its own weight per 1%
 feats = [k for k in feats if not any(k.lower().startswith(g.lower() + ' [') for g in GOD)]
@@ -22,6 +24,7 @@ def x(e):
     r = []
     for k in feats:
         if k in GOD: r.append(e['dg'].get(k, 0)); continue
+        if k.startswith('skill_'): r.append((e.get('dskc') or {}).get(k[6:].capitalize() if k != 'skill_dp' else 'Dp', 0)); continue
         d = e['df'].get(k, 0)
         r.append(d * (1 + e['p0'].get(MUL[k], 0) / 100) if k in MUL else d)
     return r

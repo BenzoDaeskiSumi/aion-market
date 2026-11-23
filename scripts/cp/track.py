@@ -58,6 +58,7 @@ def full(srv, cid, info, eq):
     return {'f': {k: round(v, 3) for k, v in f.items() if v}, 'g': g, 'p': {k: round(v, 3) for k, v in pct.items() if v},
             'exceed': sum((it.get('exceed') or 0) for it in items),
             'sk': {str(s['id']): s.get('skillLevel') or 0 for s in ((eq.get('skill') or {}).get('skillList') or []) if s.get('skillLevel')},
+            'skc': {c: sum(s.get('skillLevel') or 0 for s in ((eq.get('skill') or {}).get('skillList') or []) if s.get('category') == c) for c in ('Active', 'Passive', 'Dp')},
             'pet': (pw.get('pet') or {}).get('level') or 0, 'wing': [(pw.get('wing') or {}).get('id'), (pw.get('wing') or {}).get('enchantLevel')],
             'titles': sorted(t.get('id') or 0 for t in (info.get('title') or {}).get('titleList') or []), 'towned': (info.get('title') or {}).get('ownedCount')}
 def sig(eq):   # what the plain equipment list shows: item ids, enchant and breakthrough levels
@@ -81,7 +82,9 @@ def one_(h):
         dg = {k: snap['g'].get(k, 0) - old['g'].get(k, 0) for k in set(snap['g']) | set(old['g']) if snap['g'].get(k, 0) != old['g'].get(k, 0)}
         dsk = {k: snap['sk'].get(k, 0) - old['sk'].get(k, 0) for k in set(snap['sk']) | set(old['sk']) if snap['sk'].get(k, 0) != old['sk'].get(k, 0)}
         with lock:
-            events.append({'h': h, 'cls': cls, 't0': old['t'], 't1': snap['t'], 'cp0': old['cp'], 'cp1': cp, 'df': df, 'dg': dg, 'dsk': dsk,
+            skc0, skc1 = old.get('skc'), snap.get('skc')
+            dskc = {c: skc1.get(c, 0) - skc0.get(c, 0) for c in skc1 if skc1.get(c, 0) != skc0.get(c, 0)} if skc0 and skc1 else None
+            events.append({'h': h, 'cls': cls, 'dskc': dskc, 't0': old['t'], 't1': snap['t'], 'cp0': old['cp'], 'cp1': cp, 'df': df, 'dg': dg, 'dsk': dsk,
                            'dexceed': snap['exceed'] - old['exceed'], 'dpet': snap['pet'] - old['pet'], 'wing': old['wing'] != snap['wing'],
                            'titles': old['titles'] != snap['titles'], 'dtowned': (snap['towned'] or 0) - (old['towned'] or 0),
                            'f0': old['f'], 'p0': old['p'], 'g0': old['g']})
