@@ -265,7 +265,7 @@ function slotButton(slot) {
   if (it.exceed) ic.append(el('span', 'ex', '✦' + it.exceed));
   const tx = el('span', 'tx'); tx.append(el('span', 'sl', SLOT_IT[slot] || slot), el('span', 'nm', it.name || '—'));
   b.append(ic, tx);
-  b.setAttribute('aria-label', `${SLOT_IT[slot]}: ${it.name}${it.enchant ? ' +' + it.enchant : ''}`);
+  b.setAttribute('aria-label', `${SLOT_IT[slot]}: ${it.name}${it.enchant ? ' +' + it.enchant : ''}`); b.title = it.name || '';
   b.addEventListener('click', () => { PICK = slot; drawDoll(); drawInsp(); if (matchMedia('(max-width: 980px)').matches) $('insp').scrollIntoView({behavior: 'smooth', block: 'start'}); });
   return b;
 }
