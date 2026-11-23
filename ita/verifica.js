@@ -6,6 +6,7 @@
 // KV: vlink:<uid> = {server, id, name, t}, vchar:<server>:<id> = uid (one character per account), vreq:<uid> = card message id (7 days), setup:* = message ids.
 import {COPY, GUILD, verified, dapi, djson, postFile, reply, oops, defer, hook, opt, uidOf, roles, roleId, sepId, channelId, isStaff, logTo, dm, putErr,
   charChoices, charProfile, CLASSES, GS_TIERS, gsTier, fmt, nickFor, TAIL_RE} from './lib.js';
+import {gearCmd, gearPiece, rollAuto, rollCmd, adviceCmd} from './gear.js';
 
 const FACTIONS = ['Elyos', 'Asmodiani'];
 const PICK = {Interessi: [['PvE', '🐉', 'dungeon, boss, raid'], ['PvP', '⚔️', 'Abisso, assedi, arene'], ['Market e Crafting', '💰', 'prezzi, craft, affari']],
@@ -13,7 +14,10 @@ const PICK = {Interessi: [['PvE', '🐉', 'dungeon, boss, raid'], ['PvP', '⚔�
   'Force PvP': [['Corridors', '🌀', 'Corridoi'], ['Abyss Bosses', '👹', 'boss dell\'Abisso'], ['Duty', '🛡️', 'Duty'], ['Spacetime Rift', '🌌', 'Spaccature spaziotemporali'], ['Battlefield', '🚩', 'Battlefield']]};
 const SITE = 'https://benzodaeskisumi.github.io/aion-market';
 const BANNER = {Interessi: 'interessi', Ping: 'ping', 'Force PvP': 'force', auto: 'auto'};
-const GROUPS = {Verificato: ['Verificato'], Fazione: FACTIONS, Classe: CLASSES, 'Gear Score': GS_TIERS.map((t) => `GS ${t}+`), Interessi: PICK.Interessi.map((x) => x[0]), Ping: PICK.Ping.map((x) => x[0]), 'Force PvP': PICK['Force PvP'].map((x) => x[0])};
+// Combat Power tiers (23 Nov 2026, the user asked): one role at a time, like Gear Score
+const CP_TIERS = [300000, 250000, 200000, 150000, 100000];
+const cpTier = (cp) => CP_TIERS.find((t) => cp >= t);
+const GROUPS = {Verificato: ['Verificato'], Fazione: FACTIONS, Classe: CLASSES, 'Gear Score': GS_TIERS.map((t) => `GS ${t}+`), 'Combat Power': CP_TIERS.map((t) => `CP ${t / 1000}k+`), Interessi: PICK.Interessi.map((x) => x[0]), Ping: PICK.Ping.map((x) => x[0]), 'Force PvP': PICK['Force PvP'].map((x) => x[0])};
 const CARD_COLOR = {Elyos: 0x7fc8f8, Asmodiani: 0xb565d8};
 
 const member = (env, uid) => djson(env, 'GET', `/guilds/${GUILD}/members/${uid}`);
@@ -45,8 +49,9 @@ async function applyVerify(env, uid, prof, by) {
   if (old && (old.server !== prof.server || old.id !== prof.id)) await env.KV.delete(`vchar:${old.server}:${old.id}`).catch(() => {});
   await env.KV.put('vlink:' + uid, JSON.stringify({server: prof.server, id: prof.id, name: prof.name, t: Date.now()}));
   await env.KV.put(`vchar:${prof.server}:${prof.id}`, uid);
-  const tier = gsTier(prof.il);
-  const ok = await syncRoles(env, uid, new Set(m.roles), {Verificato: 'Verificato', Fazione: prof.race, Classe: CLASSES.includes(prof.cls) ? prof.cls : null, 'Gear Score': tier ? `GS ${tier}+` : null},
+  const tier = gsTier(prof.il), cpt = cpTier(prof.cp);
+  const ok = await syncRoles(env, uid, new Set(m.roles), {Verificato: 'Verificato', Fazione: prof.race, Classe: CLASSES.includes(prof.cls) ? prof.cls : null, 'Gear Score': tier ? `GS ${tier}+` : null,
+    'Combat Power': cpt ? `CP ${cpt / 1000}k+` : null},
     `Verifica: ${prof.name}`);
   const nick = (await dapi(env, 'PATCH', `/guilds/${GUILD}/members/${uid}`, {nick: nickFor(prof)}, 'Verifica: nome del personaggio')).ok;
   const og = await roleId(env, 'Ospite');            // verified now: the guest role is no longer needed
@@ -130,8 +135,9 @@ async function refresh(env, uid, m) {           // own roles from the official p
   const prof = await charProfile(L.server, L.id).catch(() => null);
   if (!prof) return {err: 'Il sito ufficiale non risponde, riprova più tardi.'};
   m = m || await member(env, uid); if (!m) return {err: 'Non sei nel server.'};
-  const tier = gsTier(prof.il);
-  await syncRoles(env, uid, new Set(m.roles), {Verificato: 'Verificato', Fazione: prof.race, Classe: CLASSES.includes(prof.cls) ? prof.cls : null, 'Gear Score': tier ? `GS ${tier}+` : null}, 'Aggiornamento dal profilo ufficiale');
+  const tier = gsTier(prof.il), cpt = cpTier(prof.cp);
+  await syncRoles(env, uid, new Set(m.roles), {Verificato: 'Verificato', Fazione: prof.race, Classe: CLASSES.includes(prof.cls) ? prof.cls : null, 'Gear Score': tier ? `GS ${tier}+` : null,
+    'Combat Power': cpt ? `CP ${cpt / 1000}k+` : null}, 'Aggiornamento dal profilo ufficiale');
     // the member's own nick is kept (our ' ⚔️ [MAR]' tail is re-added at the end); after an in-game rename the old character name becomes the new one
   let base = (m.nick || '').replace(TAIL_RE, '').trim();
   if (!base || base === L.name) base = prof.name;
@@ -422,7 +428,7 @@ async function setup(env, hourly) {
   }
   if (hourly) return out;
   out.auto = await postOrEdit(env, 'setup:board:auto', rch, {embeds: [{color: 0x3fb6d0, image: {url: `${SITE}/img/discord/ita/auto.png?v=2`}}, {color: 0x3fb6d0, title: '🤖 Ruoli automatici',
-    description: 'Fazione (**Elyos** / **Asmodiani**), **classe** e fascia di **Gear Score** li dà Alberto dalla verifica e li aggiorna ogni giorno dal sito ufficiale.\nHai appena migliorato l\'equipaggiamento? Premi il pulsante.', footer: {text: COPY}}],
+    description: 'Fazione (**Elyos** / **Asmodiani**), **classe**, fascia di **Gear Score** e di **Combat Power** li dà Alberto dalla verifica e li aggiorna ogni giorno dal sito ufficiale.\nHai appena migliorato l\'equipaggiamento? Premi il pulsante.', footer: {text: COPY}}],
     components: [{type: 1, components: [{type: 2, style: 1, custom_id: 'gs:refresh', emoji: {name: '🔄'}, label: 'Aggiorna i miei ruoli'}]}]});
   const tch = await channelId(env, '・ticket');
   if (tch) out.legion = await postOrEdit(env, 'setup:legion', tch, {embeds: [{color: 0xc9a227, title: '🏰 Sei il leader di una legione?',
@@ -475,6 +481,8 @@ export default {
     if (i.type === 1) return Response.json({type: 1});
     if (i.guild_id && i.guild_id !== GUILD) return oops('Funziono solo nella community italiana di Aion 2.');
     try {
+      if (i.type === 4 && i.data.name === 'roll' && ['pezzo', 'statistica'].includes((i.data.options || []).find((o) => o.focused)?.name))
+        return Response.json({type: 8, data: {choices: await rollAuto(i, env).catch(() => [])}});
       if (i.type === 4) return Response.json({type: 8, data: {choices: await charChoices(String(i.data.options?.find((o) => o.focused)?.value || '').trim()).catch(() => [])}});
       if (i.type === 2) {
         const n = i.data.name;
@@ -482,14 +490,18 @@ export default {
         if (n === 'verifica-utente') return await verificaUtente(i, env, ctx);
         if (n === 'verifica-rimuovi') return await verificaRimuovi(i, env, ctx);
         if (n === 'legione') return await legioneCmd(i, env, ctx);
+        if (n === 'gear') return await gearCmd(i, env, ctx);
+        if (n === 'roll') return await rollCmd(i, env, ctx);
+        if (n === 'consiglio') return await adviceCmd(i, env, ctx);
         if (n === 'aggiorna') {
-          ctx.waitUntil(refresh(env, uidOf(i)).then((r) => hook(i, env, {content: r.err || `🔄 Ruoli aggiornati: **${r.prof.name}** · ${r.prof.race} · ${r.prof.cls} · GS ${fmt(r.prof.il)}`})));
+          ctx.waitUntil(refresh(env, uidOf(i)).then((r) => hook(i, env, {content: r.err || `🔄 Ruoli aggiornati: **${r.prof.name}** · ${r.prof.race} · ${r.prof.cls} · GS ${fmt(r.prof.il)} · CP ${fmt(r.prof.cp)}`})));
           return defer();
         }
       }
       if (i.type === 3) {
         const c = i.data.custom_id;
         if (c.startsWith('vf:')) return await decide(i, env, ctx);
+        if (c.startsWith('gp:')) return await gearPiece(i, env, ctx);
         if (c === 'og:get') return await guestButton(i, env);
         if (c.startsWith('rb:')) return await roleButton(i, env, ctx);
         if (c.startsWith('lg:')) return await legionButton(i, env, ctx);
@@ -499,7 +511,7 @@ export default {
           const base = (i.message.content || '').replace(/\n▶️ .*$/s, '');
           return Response.json({type: 7, data: {content: `${base}\n▶️ Dato il ruolo ad altri **${r.done}**.${r.left ? ` Ne restano ${r.left}.` : ' Finito: ce l\'hanno tutti.'}`, allowed_mentions: {parse: []}, components: fillRow(r.left)}});
         }
-        if (c === 'gs:refresh') { ctx.waitUntil(refresh(env, uidOf(i)).then((r) => hook(i, env, {content: r.err || `🔄 Ruoli aggiornati: **${r.prof.name}** · ${r.prof.race} · ${r.prof.cls} · GS ${fmt(r.prof.il)}`}))); return defer(); }
+        if (c === 'gs:refresh') { ctx.waitUntil(refresh(env, uidOf(i)).then((r) => hook(i, env, {content: r.err || `🔄 Ruoli aggiornati: **${r.prof.name}** · ${r.prof.race} · ${r.prof.cls} · GS ${fmt(r.prof.il)} · CP ${fmt(r.prof.cp)}`}))); return defer(); }
       }
       if (i.type === 5 && i.data.custom_id.startsWith('vfm:')) return await rejectModal(i, env, ctx);
       return oops('Comando sconosciuto.');

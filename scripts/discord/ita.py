@@ -53,6 +53,7 @@ ROLES = [
     (sep('Fazione'), 0, False, None), ('Elyos', 0x7FC8F8, True, None), ('Asmodiani', 0xB565D8, True, None),
     (sep('Classe'), 0, False, None), *[(c, 0, False, None) for c in ('Gladiator', 'Templar', 'Assassin', 'Ranger', 'Sorcerer', 'Spiritmaster', 'Cleric', 'Chanter')],
     (sep('Gear Score'), 0, False, None), *[(f'GS {n}+', 0, False, None) for n in (3000, 2800, 2500, 2100, 1400, 700)],
+    (sep('Combat Power'), 0, False, None), *[(f'CP {n}k+', 0, False, None) for n in (300, 250, 200, 150, 100)],
     (sep('Interessi'), 0, False, None), ('PvE', 0, False, None), ('PvP', 0, False, None), ('Market e Crafting', 0, False, None),
     (sep('Ping'), 0, False, None), ('Ping Ludra', 0, False, 'ment'), ('Ping Assedi', 0, False, 'ment'), ('Ping Dungeon', 0, False, 'ment'),
     (sep('Force PvP'), 0, False, None), *[(n, 0, False, 'ment') for n in FORCE],

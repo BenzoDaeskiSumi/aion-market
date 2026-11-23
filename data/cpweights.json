@@ -301,7 +301,7 @@
    "src": "guess"
   },
   "critical damage defense": {
-   "w": 1.25,
+   "w": 0.25,
    "n": 0,
    "src": "guess"
   },

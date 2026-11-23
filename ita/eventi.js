@@ -477,10 +477,13 @@ async function wkPost(env, cur, snap, day) {
     if (d.length > 4000) d = d.slice(0, 3990).replace(/\n[^\n]*$/, '') + '\n…';
     return {color: 0xc9a227, title, description: d, footer: {text: `${l.length} verificati · GS medio ${nfmt(avg)} · ${up} migliorati questa settimana`}};
   };
+  // 🏆 who gained the most Combat Power this week (23 Nov 2026, the user asked)
+  const gain = Object.entries(cur.p).filter(([u, p]) => !p.miss && snap.p?.[u]?.cp && p.cp > snap.p[u].cp).map(([u, p]) => [p, p.cp - snap.p[u].cp]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const podium = gain.length ? '\n\n🏆 **Chi è salito di più in CP**\n' + gain.map(([p, g], n) => `${['🥇', '🥈', '🥉'][n]} ${CLASS_EMOJI[p.c] || ''} **${p.n}** ▲${nfmt(g)}`).join('\n') : '';
   const from = snap.t ? new Date(snap.t).toLocaleDateString('it-IT', {timeZone: TZ, day: 'numeric', month: 'numeric'}) : null;
   const head = {color: 0x5fd6a0, title: `📈 Progressi della settimana · ${day}`, description: [
     from ? `Gear Score e CP di ogni membro verificato, con la differenza dal ${from}. Una lista per legione, in ordine alfabetico.` : 'Prima settimana: da qui in avanti vedrete anche quanto è cambiato ognuno.',
-    '-# ▲ migliorato · ▼ sceso · = uguale · *nuovo* = verificato da poco. Dati dal sito ufficiale di Aion 2, presi il mercoledì dopo la manutenzione.'].join('\n'),
+    '-# ▲ migliorato · ▼ sceso · = uguale · *nuovo* = verificato da poco. Dati dal sito ufficiale di Aion 2, presi il mercoledì dopo la manutenzione.'].join('\n') + podium,
     footer: {text: '© 2026 BenzoDaeskiSumi · Gettulio'}};
   await dapi(env, 'POST', `/channels/${ch}/messages`, {embeds: [head], allowed_mentions: {parse: []}});
   for (const [lg, l] of big) await dapi(env, 'POST', `/channels/${ch}/messages`, {embeds: [block(`🏰 ${lg}`, l)], allowed_mentions: {parse: []}});
