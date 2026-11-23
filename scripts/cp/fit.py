@@ -17,7 +17,7 @@ cnt = collections.Counter(k for e in clean for k in e['df']); cnt.update(k for e
 feats = sorted(k for k, n in cnt.items() if n >= 8 and k not in ('ItemLevel',))   # 'atk%' from gear (Attack Increase +x%) gets its own weight per 1%
 feats = [k for k in feats if not any(k.lower().startswith(g.lower() + ' [') for g in GOD)]
 print('events', len(ev), 'usable', len(clean), 'features', len(feats), flush=True)
-if len(clean) < 40 or not feats: sys.exit(print('fit: not enough events yet'))
+if len(clean) < 300 or not feats: sys.exit(print('fit: not enough events yet, the provisional weights stay'))   # below this the KR x 5 estimate is steadier
 def x(e):
     r = []
     for k in feats:

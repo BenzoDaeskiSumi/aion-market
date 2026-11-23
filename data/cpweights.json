@@ -1,0 +1,129 @@
+{
+ "updated": "2026-11-23T04:20Z",
+ "provisional": true,
+ "scale": 5.0,
+ "events": 0,
+ "method": "Stima provvisoria: tabella coreana (marzo 2026) x 5, fattore misurato su 450 personaggi EU (statistiche fisse 4,9, percentuali 5,0)",
+ "weights": {
+  "atk": {
+   "w": 6.25,
+   "n": 0
+  },
+  "def": {
+   "w": 5.0,
+   "n": 0
+  },
+  "acc": {
+   "w": 1.25,
+   "n": 0
+  },
+  "crit": {
+   "w": 1.25,
+   "n": 0
+  },
+  "hp": {
+   "w": 0.25,
+   "n": 0
+  },
+  "mp": {
+   "w": 0.25,
+   "n": 0
+  },
+  "pen": {
+   "w": 6.25,
+   "n": 0
+  },
+  "block": {
+   "w": 1.25,
+   "n": 0
+  },
+  "eva": {
+   "w": 1.25,
+   "n": 0
+  },
+  "critres": {
+   "w": 1.25,
+   "n": 0
+  },
+  "STR": {
+   "w": 6.25,
+   "n": 0
+  },
+  "DEX": {
+   "w": 6.25,
+   "n": 0
+  },
+  "INT": {
+   "w": 6.25,
+   "n": 0
+  },
+  "CON": {
+   "w": 6.25,
+   "n": 0
+  },
+  "AGI": {
+   "w": 6.25,
+   "n": 0
+  },
+  "WIS": {
+   "w": 6.25,
+   "n": 0
+  },
+  "damage boost%": {
+   "w": 500.0,
+   "n": 0
+  },
+  "weapon damage boost%": {
+   "w": 500.0,
+   "n": 0
+  },
+  "critical damage boost%": {
+   "w": 500.0,
+   "n": 0
+  },
+  "pve damage boost%": {
+   "w": 500.0,
+   "n": 0
+  },
+  "boss damage boost%": {
+   "w": 500.0,
+   "n": 0
+  },
+  "pvp damage boost%": {
+   "w": 500.0,
+   "n": 0
+  },
+  "damage tolerance%": {
+   "w": 500.0,
+   "n": 0
+  },
+  "pve damage tolerance%": {
+   "w": 500.0,
+   "n": 0
+  },
+  "critical damage tolerance%": {
+   "w": 500.0,
+   "n": 0
+  },
+  "boss damage tolerance%": {
+   "w": 500.0,
+   "n": 0
+  },
+  "pvp damage tolerance%": {
+   "w": 500.0,
+   "n": 0
+  },
+  "combat speed%": {
+   "w": 500.0,
+   "n": 0
+  },
+  "move speed%": {
+   "w": 500.0,
+   "n": 0
+  },
+  "healing boost%": {
+   "w": 500.0,
+   "n": 0
+  }
+ }
+}
