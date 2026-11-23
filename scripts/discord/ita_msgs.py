@@ -126,7 +126,9 @@ replace('・comandi-bot', [{'embeds': [{'color': CYAN, 'image': {'url': IMG + 'c
         '`/alert add|list` · ti tagga quando un prezzo arriva al tuo obiettivo', '`/favorites` · i tuoi preferiti del sito · `/watch` · un DM al giorno con i loro prezzi',
         '`/server <server>` · il tuo server per i prezzi (server Asmodiani EU)', f'Sul sito: [aion2italia.com]({IT}) · i link delle schede di Mauro aprono il nostro sito', '`/character <nome>` · `/compare <a> <b>` · schede ufficiali dei personaggi', '`/help` · tutti i comandi di Mauro'])},
     {'color': GOLD, 'title': '🤵 Alberto · verifica e ruoli', 'description': '\n'.join([
-        '`/verifica` · verificati con il tuo personaggio e uno screenshot', '`/aggiorna` · aggiorna fazione, classe e Gear Score dal sito ufficiale',
+        '`/verifica` · verificati con il tuo personaggio e uno screenshot', '`/aggiorna` · aggiorna fazione, classe, Gear Score e Combat Power dal sito ufficiale',
+        '`/gear [personaggio]` · equipaggiamento in chat: apri un pezzo per soul bind, pietre e CP', '`/roll pezzo statistica valore` · quanto è buono un reroll e se conviene tenerlo',
+        '`/consiglio [personaggio]` · gli upgrade che ti danno più Combat Power',
         f"Interessi, ping e Force PvP: con i pulsanti in {link('・ruoli')}"])},
     {'color': RED, 'title': '🤡 Gettulio · eventi', 'description': '\n'.join([
         '`/raid quando [titolo] [note] [ping]` · apre una stanza Ludra da 10 (2 party: tank, cleric, chanter, 2 DPS)',
