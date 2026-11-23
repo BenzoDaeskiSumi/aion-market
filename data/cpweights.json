@@ -3,7 +3,7 @@
  "provisional": true,
  "scale": 5.0,
  "events": 0,
- "method": "Stima provvisoria: tabella coreana (marzo 2026) x 5, fattore misurato su 450 personaggi EU (statistiche fisse 4,9, percentuali 5,0); statistiche non in tabella: tutte le % come le altre (1% = 100), le minori come le secondarie (0,25), PvP e Flight Power = 0",
+ "method": "Stima provvisoria: tabella coreana (marzo 2026) adattata con fattori misurati su 450 personaggi EU: statistiche a punti x5, percentuali offensive x4,35, difensive x1,6, velocit\u00e0 x4,5; statistiche non in tabella: stima grezza; PvP e Flight Power = 0",
  "weights": {
   "atk": {
    "w": 6.25,
@@ -86,182 +86,182 @@
    "src": "kr"
   },
   "damage boost%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "kr"
   },
   "weapon damage boost%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "kr"
   },
   "critical damage boost%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "kr"
   },
   "pve damage boost%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "kr"
   },
   "boss damage boost%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "kr"
   },
   "pvp damage boost%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "kr"
   },
   "damage tolerance%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "kr"
   },
   "pve damage tolerance%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "kr"
   },
   "critical damage tolerance%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "kr"
   },
   "boss damage tolerance%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "kr"
   },
   "pvp damage tolerance%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "kr"
   },
   "combat speed%": {
-   "w": 500.0,
+   "w": 450.0,
    "n": 0,
    "src": "kr"
   },
   "move speed%": {
-   "w": 500.0,
+   "w": 450.0,
    "n": 0,
    "src": "kr"
   },
   "healing boost%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "kr"
   },
   "multi-hit chance%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "guess"
   },
   "perfect chance%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "guess"
   },
   "status effect resist%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "guess"
   },
   "status effect chance%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "guess"
   },
   "regeneration%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "guess"
   },
   "endurance penetration%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "guess"
   },
   "endurance%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "guess"
   },
   "perfect resist%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "guess"
   },
   "weapon damage tolerance%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "guess"
   },
   "double chance%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "guess"
   },
   "multi-hit resist%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "guess"
   },
   "double resist%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "guess"
   },
   "incoming heal%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "guess"
   },
   "atk%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "guess"
   },
   "def%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "guess"
   },
   "hp%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "guess"
   },
   "crit%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "guess"
   },
   "acc%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "guess"
   },
   "cooldown reduction%": {
-   "w": 500.0,
+   "w": 450.0,
    "n": 0,
    "src": "guess"
   },
   "critical damage defense%": {
-   "w": 500.0,
+   "w": 160.0,
    "n": 0,
    "src": "guess"
   },
   "regeneration penetration%": {
-   "w": 500.0,
+   "w": 435.0,
    "n": 0,
    "src": "guess"
   },
   "mp cost%": {
-   "w": 500.0,
+   "w": 450.0,
    "n": 0,
    "src": "guess"
   },
@@ -425,5 +425,11 @@
    "n": 0,
    "src": "guess"
   }
+ },
+ "factors": {
+  "flat": 5.0,
+  "off_pct": 4.35,
+  "def_pct": 1.6,
+  "spd_pct": 4.5
  }
 }
