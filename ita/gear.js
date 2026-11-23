@@ -183,6 +183,8 @@ export async function rollCmd(i, env, ctx) {
       } else lines.push(`**${sName} ${nf(val, 1)}** · ${pool ? 'questa statistica non esce su questo pezzo' : 'pezzo non nel nostro elenco: niente intervallo'}`);
       const cpNew = m.cp(sName, pct, val);
       if (cpNew != null) lines.push(`💪 Da sola vale ${cpText(m, cpNew, m.rough(sName, pct))}${b ? ` per ${b.p.characterName}` : ''}.`);
+      const dup = d?.subStats?.findIndex((x) => x.name.toLowerCase() === sName.toLowerCase());
+      if (dup >= 0 && (!riga || riga - 1 !== dup)) lines.push(`⚠️ Su questo pezzo hai già **${d.subStats[dup].name}** alla riga ${dup + 1}: la stessa statistica non può uscire su due righe.`);
       if (d?.subStats?.length && cpNew != null) {
         const rows = d.subStats.map((x, n) => ({n: n + 1, x, cp: m.cp(x.name, isPct(x.value), num(x.value))}));
         const target = riga ? rows[riga - 1] : rows.filter((x) => x.cp != null).sort((a, b2) => a.cp - b2.cp)[0];
@@ -213,34 +215,36 @@ export async function adviceCmd(i, env, ctx) {
       for (const [it, d] of dets) {
         if (!d) continue;
         const where = `${slotIt(it.slotPosName)} (${d.name})`, pool = R.items?.[d.name];
-        // sub-stats: the best line this piece can roll, at its top value, against each current line
-        if ((d.subStatRandom === true || pool?.pool?.length) && pool?.pool?.length) {
-          const best = pool.pool.map((r) => ({r, cp: m.cp(r[0], r[3], r[2])})).filter((x) => x.cp != null && !m.rough(x.r[0], x.r[3])).sort((a, b2) => b2.cp - a.cp)[0];
-          for (const [n, x] of (d.subStats || []).entries()) {
-            const now = m.cp(x.name, isPct(x.value), num(x.value)), same = pool.pool.find((r) => r[0] === x.name);
-            if (now == null) continue;
-            if (best && best.cp - now > 0 && best.r[0] !== x.name)
-              ideas.push({g: best.cp - now, t: `🎲 **${where}**, riga ${n + 1}: ${x.name} ${x.value} → **${best.r[0]} ${nf(best.r[2], 1)}${best.r[3] ? '%' : ''}** (esce ${nf(best.r[4], 1)}%)`});
-            if (same) { const top = m.cp(x.name, same[3], same[2]); if (top - now > 0) ideas.push({g: top - now, t: `⬆️ **${where}**, riga ${n + 1}: ${x.name} da ${x.value} al massimo **${nf(same[2], 1)}${same[3] ? '%' : ''}**`}); }
-          }
+        // sub-stats: a piece never has the same stat twice (checked on 6,765 pieces), so the new stat must be one the piece doesn't have.
+        // Per piece: replace its weakest line with the best missing stat at top value; and push the line with the most room to its maximum.
+        if ((d.subStatRandom === true || pool?.pool?.length) && pool?.pool?.length && (d.subStats || []).length) {
+          const have = new Set((d.subStats || []).map((x) => x.name));
+          const rows = (d.subStats || []).map((x, n) => ({n, x, now: m.cp(x.name, isPct(x.value), num(x.value))})).filter((r) => r.now != null);
+          const weak = rows.slice().sort((a, b2) => a.now - b2.now)[0];
+          const best = pool.pool.filter((r) => !have.has(r[0])).map((r) => ({r, cp: m.cp(r[0], r[3], r[2])})).filter((x) => x.cp != null && !m.rough(x.r[0], x.r[3])).sort((a, b2) => b2.cp - a.cp)[0];
+          if (weak && best && best.cp - weak.now > 0)
+            ideas.push({g: best.cp - weak.now, k: where + 'roll', t: `🎲 **${where}**, riga ${weak.n + 1} (la più debole): ${weak.x.name} ${weak.x.value} → **${best.r[0]} ${nf(best.r[2], 1)}${best.r[3] ? '%' : ''}** al massimo (esce ${nf(best.r[4], 1)}%)`});
+          const room = rows.map((r) => { const same = pool.pool.find((y) => y[0] === r.x.name); return same ? {...r, same, top: m.cp(r.x.name, same[3], same[2])} : null; })
+            .filter((r) => r && r.top - r.now > 0 && !m.rough(r.x.name, r.same[3])).sort((a, b2) => (b2.top - b2.now) - (a.top - a.now))[0];
+          if (room) ideas.push({g: room.top - room.now, k: where + 'max', t: `⬆️ **${where}**, riga ${room.n + 1}: ${room.x.name} da ${room.x.value} al massimo **${nf(room.same[2], 1)}${room.same[3] ? '%' : ''}**`});
         }
         // stones: best stone of the same grade (or of a higher grade for empty slots)
         const kind = /SoulStone/.test((d.magicStoneStat || []).map((x) => x.icon || '').join(' ')) || /Necklace|Earring|Ring|Bracelet|Belt|Amulet|Rune/.test(d.categoryName || '') ? 'soul' : 'mana';
         const T = stoneT(kind), bestIn = (g) => Object.entries(T[g] || {}).map(([s, vs]) => ({s, v: vs[vs.length - 1], cp: m.cp(s, false, vs[vs.length - 1])})).filter((x) => x.cp != null).sort((a, b2) => b2.cp - a.cp)[0];
         for (const [n, x] of (d.magicStoneStat || []).entries()) {
           const now = m.cp(x.name, false, num(x.value)), bst = bestIn(x.grade || 'Common');
-          if (now != null && bst && bst.cp - now > 0) ideas.push({g: bst.cp - now, t: `💎 **${where}**, pietra ${n + 1}: ${x.name} ${x.value} → **${bst.s} +${nf(bst.v, 1)}** (${GRADE_IT[x.grade] || x.grade})`});
+          if (now != null && bst && bst.cp - now > 0) ideas.push({g: bst.cp - now, k: where + 'stone' + n, t: `💎 **${where}**, pietra ${n + 1}: ${x.name} ${x.value} → **${bst.s} +${nf(bst.v, 1)}** (${GRADE_IT[x.grade] || x.grade})`});
         }
         const free = (d.magicStoneSlotCount || 0) - (d.magicStoneStat || []).length;
         if (free > 0) { const bst = bestIn('Unique') || bestIn('Legend'); if (bst) ideas.push({g: bst.cp * free, t: `💎 **${where}**: ${free} slot ${free > 1 ? 'liberi' : 'libero'} → **${bst.s} +${nf(bst.v, 1)}**${free > 1 ? ' in ognuno' : ''}`}); }
       }
       const low = dets.filter(([it, d]) => d?.maxEnchantLevel && (it.enchantLevel || 0) < d.maxEnchantLevel).map(([it, d]) => `${slotIt(it.slotPosName)} +${it.enchantLevel || 0}/${d.maxEnchantLevel}`);
       ideas.sort((a, b2) => b2.g - a.g);
-      const seen = new Set(), top = ideas.filter((x) => { const k = x.t.split(':')[0]; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
+      const seen = new Set(), top = ideas.filter((x) => { const k = x.k || x.t; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
       const desc = top.length ? top.map((x) => `${x.t} · ${cpText(m, x.g)}`).join('\n') : 'Non trovo upgrade di sotto-statistiche o pietre: il tuo equipaggiamento è già al massimo di quello che sappiamo calcolare. 💪';
       await hook(i, env, {embeds: [{color: 0x5fd6a0, title: `🧭 Upgrade consigliati · ${b.p.characterName}`,
         description: (desc + (low.length ? `\n\n🔨 **Potenziamento ancora possibile:** ${low.slice(0, 10).join(' · ')}` : '') + estNote(m)).slice(0, 4000),
-        footer: {text: 'Il roll migliore possibile per ogni riga, ordinati per CP · intervalli: MetaBot.GG · © 2026 BenzoDaeskiSumi'}}],
+        footer: {text: 'Per ogni pezzo: la riga più debole e quella con più margine, ordinati per CP · intervalli: MetaBot.GG · © 2026 BenzoDaeskiSumi'}}],
       components: [{type: 1, components: [{type: 2, style: 5, label: 'Prova nel calcolatore', url: `${CALC}?ch=${c.server}:${encodeURIComponent(c.id)}`}]}]});
     } catch (e) { await hook(i, env, {content: 'Non riesco a leggere il personaggio dal sito ufficiale (o i dati del CP). Riprova tra poco.'}); }
   })());
