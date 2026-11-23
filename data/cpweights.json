@@ -3,15 +3,15 @@
  "provisional": true,
  "scale": 5.0,
  "events": 0,
- "method": "Stima provvisoria: tabella coreana (marzo 2026) adattata con fattori misurati su 450 personaggi EU: statistiche a punti x5, percentuali offensive x4,35, difensive x1,6, velocit\u00e0 x4,5; statistiche non in tabella: stima grezza; PvP e Flight Power = 0",
+ "method": "Stima provvisoria: tabella coreana (marzo 2026) adattata con fattori misurati su 450 personaggi EU: statistiche a punti x5, percentuali offensive x4,35, difensive x1,6, velocit\u00e0 x4,5; statistiche non in tabella: stima grezza; PvP e Flight Power = 0; Attacco alzato a 15 e Difesa abbassata a 1 per punto (esperienza dei giocatori: l'Attacco pesa molto, la Difesa quasi nulla)",
  "weights": {
   "atk": {
-   "w": 6.25,
+   "w": 15.0,
    "n": 0,
    "src": "kr"
   },
   "def": {
-   "w": 5.0,
+   "w": 1.0,
    "n": 0,
    "src": "kr"
   },
@@ -316,17 +316,17 @@
    "src": "guess"
   },
   "critical attack": {
-   "w": 6.25,
+   "w": 15.0,
    "n": 0,
    "src": "guess"
   },
   "back attack": {
-   "w": 6.25,
+   "w": 15.0,
    "n": 0,
    "src": "guess"
   },
   "front attack": {
-   "w": 6.25,
+   "w": 15.0,
    "n": 0,
    "src": "guess"
   },
