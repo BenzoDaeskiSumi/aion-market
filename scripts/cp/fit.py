@@ -16,11 +16,13 @@ except Exception as e: sys.exit(print('fit: no events', e))
 clean = [e for e in ev if (not e['dsk'] or e.get('dskc') is not None) and not e['wing'] and not e['dpet'] and not e['dtowned'] and not e.get('gstone') and not e.get('dskins')
          and (e['df'] or e['dg'] or e.get('dexceed'))]
 cnt = collections.Counter(k for e in clean for k in e['df']); cnt.update(k for e in clean for k in e['dg'])
-cnt.update('skill_' + c.lower() for e in clean for c in (e.get('dskc') or {}))
+SKC = {'skill_active': 'Active', 'skill_passive': 'Passive', 'skill_dp': 'Dp', 'skill_dpoff': 'DpOff', 'skill_active2': 'Active2', 'skill_passive2': 'Passive2', 'skill_dp2': 'Dp2'}
+cnt.update(k for e in clean for k, c in SKC.items() if (e.get('dskc') or {}).get(c))
 cnt.update('exceed' for e in clean if e.get('dexceed'))          # breakthrough levels: +% Attack/Defense that the armory doesn't list
 # god/base stats show up both as their own value (dg) and as the % they give (p0): the fit uses the god stat points (dg)
 feats = sorted(k for k, n in cnt.items() if n >= 8 and k not in ('ItemLevel',))   # 'atk%' from gear (Attack Increase +x%) gets its own weight per 1%
 feats = [k for k in feats if not any(k.lower().startswith(g.lower() + ' [') for g in GOD)]
+if len(clean) < 1000: feats = [k for k in feats if not k.endswith('2') and k != 'skill_dpoff']   # level-dependent / unequipped-stigma terms need many events first
 print('events', len(ev), 'usable', len(clean), 'features', len(feats), flush=True)
 if len(clean) < 300 or not feats: sys.exit(print('fit: not enough events yet, the provisional weights stay'))   # below this the KR x 5 estimate is steadier
 def x(e):
@@ -28,7 +30,7 @@ def x(e):
     for k in feats:
         if k in GOD: r.append(e['dg'].get(k, 0)); continue
         if k == 'exceed': r.append(e.get('dexceed') or 0); continue
-        if k.startswith('skill_'): r.append((e.get('dskc') or {}).get(k[6:].capitalize() if k != 'skill_dp' else 'Dp', 0)); continue
+        if k in SKC: r.append((e.get('dskc') or {}).get(SKC[k], 0)); continue
         d = e['df'].get(k, 0)
         r.append(d * (1 + e['p0'].get(MUL[k], 0) / 100) if k in MUL else d)
     return r

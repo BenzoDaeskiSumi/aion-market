@@ -67,7 +67,10 @@ def full(srv, cid, info, eq):
     return {'f': {k: round(v, 3) for k, v in f.items() if v}, 'g': g, 'p': {k: round(v, 3) for k, v in pct.items() if v},
             'exceed': sum((it.get('exceed') or 0) for it in items),
             'sk': {str(s['id']): s.get('skillLevel') or 0 for s in skills if s.get('skillLevel')},
-            'skc': {c: sum(s.get('skillLevel') or 0 for s in skills if s.get('category') == c) for c in ('Active', 'Passive', 'Dp')},
+            'skc': {**{c: sum(s.get('skillLevel') or 0 for s in skills if s.get('category') == c) for c in ('Active', 'Passive', 'Dp')},
+                    # stigmas acquired but not equipped (do they count?) and sums of squares (is a high level worth more than a low one?)
+                    'DpOff': sum(s.get('skillLevel') or 0 for s in skills if s.get('category') == 'Dp' and not s.get('equip')),
+                    **{c + '2': sum((s.get('skillLevel') or 0) ** 2 for s in skills if s.get('category') == c) for c in ('Active', 'Passive', 'Dp')}},
             'gstone': sorted(str(x.get('name')) for it in items for x in (it.get('godStoneStat') or [])),
             'skins': len((eq.get('equipment') or {}).get('skinList') or []),
             'pet': (pw.get('pet') or {}).get('level') or 0, 'wing': [(pw.get('wing') or {}).get('id'), (pw.get('wing') or {}).get('enchantLevel')],
@@ -98,7 +101,7 @@ def one_(h):
         dsk = {k: snap['sk'].get(k, 0) - old['sk'].get(k, 0) for k in set(snap['sk']) | set(old['sk']) if snap['sk'].get(k, 0) != old['sk'].get(k, 0)}
         with lock:
             skc0, skc1 = old.get('skc'), snap.get('skc')
-            dskc = {c: skc1.get(c, 0) - skc0.get(c, 0) for c in skc1 if skc1.get(c, 0) != skc0.get(c, 0)} if skc0 and skc1 else None
+            dskc = {c: skc1[c] - skc0[c] for c in skc1 if c in skc0 and skc1[c] != skc0[c]} if skc0 and skc1 else None   # keys added later count from the next snapshot
             events.append({'h': h, 'cls': cls, 'dskc': dskc, 't0': old['t'], 't1': snap['t'], 'cp0': old['cp'], 'cp1': cp, 'df': df, 'dg': dg, 'dsk': dsk,
                            'dexceed': snap['exceed'] - old['exceed'], 'dpet': snap['pet'] - old['pet'], 'wing': old['wing'] != snap['wing'],
                            'titles': old['titles'] != snap['titles'], 'dtowned': (snap['towned'] or 0) - (old['towned'] or 0),

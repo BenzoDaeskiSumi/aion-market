@@ -1,9 +1,9 @@
 {
- "updated": "2026-11-23T04:20Z",
+ "updated": "2026-11-23T17:40Z",
  "provisional": true,
  "scale": 5.0,
  "events": 0,
- "method": "Stima provvisoria: tabella coreana (marzo 2026) adattata con fattori misurati su 450 personaggi EU: statistiche a punti x5, percentuali offensive x4,35, difensive x1,6, velocit\u00e0 x4,5; statistiche non in tabella: stima grezza; PvP e Flight Power = 0; Attacco alzato a 15 e Difesa abbassata a 1 per punto (esperienza dei giocatori: l'Attacco pesa molto, la Difesa quasi nulla)",
+ "method": "Stima provvisoria: tabella coreana (marzo 2026) adattata con fattori misurati su 450 personaggi EU: statistiche a punti x5, percentuali offensive x4,35, difensive x1,6, velocit\u00e0 x4,5; statistiche non in tabella: stima grezza; PvP e Flight Power = 0; Attacco alzato a 15 e Difesa abbassata a 1 per punto (esperienza dei giocatori: l'Attacco pesa molto, la Difesa quasi nulla); livelli delle abilit\u00e0: 200 CP per livello (attive, passive e stigma), dai cambi di soli livelli abilit\u00e0 del tracker (23 nov: stigma \u22122 \u2192 \u2212391, +3 \u2192 +600, passiva +1 \u2192 +189) e dal confronto tra 1.985 personaggi (stigma ~190\u2013236)",
  "weights": {
   "atk": {
    "w": 15.0,
@@ -424,6 +424,21 @@
    "w": 0.0,
    "n": 0,
    "src": "guess"
+  },
+  "skill_active": {
+   "w": 200.0,
+   "n": 0,
+   "src": "stima"
+  },
+  "skill_passive": {
+   "w": 200.0,
+   "n": 0,
+   "src": "stima"
+  },
+  "skill_dp": {
+   "w": 200.0,
+   "n": 0,
+   "src": "stima"
   }
  },
  "factors": {
