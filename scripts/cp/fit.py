@@ -14,7 +14,7 @@ except Exception as e: sys.exit(print('fit: no events', e))
 clean = [e for e in ev if not e['dsk'] and not e['wing'] and not e['titles'] and not e['dpet'] and not e['dtowned'] and (e['df'] or e['dg'])]
 cnt = collections.Counter(k for e in clean for k in e['df']); cnt.update(k for e in clean for k in e['dg'])
 # god/base stats show up both as their own value (dg) and as the % they give (p0): the fit uses the god stat points (dg)
-feats = sorted(k for k, n in cnt.items() if n >= 8 and not (k.endswith('%') and k[:-1] in MUL) and k not in ('ItemLevel',))
+feats = sorted(k for k, n in cnt.items() if n >= 8 and k not in ('ItemLevel',))   # 'atk%' from gear (Attack Increase +x%) gets its own weight per 1%
 feats = [k for k in feats if not any(k.lower().startswith(g.lower() + ' [') for g in GOD)]
 print('events', len(ev), 'usable', len(clean), 'features', len(feats), flush=True)
 if len(clean) < 40 or not feats: sys.exit(print('fit: not enough events yet'))
