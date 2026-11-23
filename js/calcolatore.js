@@ -474,10 +474,14 @@ function drawLedger() {
   box.replaceChildren(...parts);
 }
 
-const WORTH = [['atk', 'Attack'], ['crit', 'Critical Hit'], ['acc', 'Accuracy'], ['pen', 'Penetration'], ['def', 'Defense'], ['hp', 'HP'], ['block', 'Block'],
-  ['eva', 'Evasion'], ['critres', 'Critical Hit Resist'], ['mp', 'MP'], ['STR', 'Might'], ['AGI', 'Precision'], ['DEX', 'Dexterity'], ['CON', 'Constitution'],
-  ['damage boost%', 'Damage Boost 1%'], ['critical damage boost%', 'Critical Damage Boost 1%'], ['pve damage boost%', 'PvE Damage Boost 1%'],
-  ['weapon damage boost%', 'Weapon Damage Boost 1%'], ['damage tolerance%', 'Damage Tolerance 1%'], ['combat speed%', 'Combat Speed 1%']];
+const WORTH = [['atk', 'Attack'], ['crit', 'Critical Hit'], ['acc', 'Accuracy'], ['pen', 'Penetration'], ['critical attack', 'Critical Attack'], ['def', 'Defense'],
+  ['hp', 'HP'], ['block', 'Block'], ['eva', 'Evasion'], ['critres', 'Critical Hit Resist'], ['mp', 'MP'], ['STR', 'Might'], ['AGI', 'Precision'], ['DEX', 'Dexterity'],
+  ['CON', 'Constitution'], ['INT', 'Intelligence'], ['WIS', 'Willpower'], ['natural hp regen', 'Natural HP Regen'], ['natural mp regen', 'Natural MP Regen'],
+  ['damage boost%', 'Damage Boost 1%'], ['weapon damage boost%', 'Weapon Damage Boost 1%'], ['critical damage boost%', 'Critical Damage Boost 1%'],
+  ['pve damage boost%', 'PvE Damage Boost 1%'], ['multi-hit chance%', 'Multi-Hit Chance 1%'], ['perfect chance%', 'Perfect Chance 1%'], ['combat speed%', 'Combat Speed 1%'],
+  ['move speed%', 'Move Speed 1%'], ['cooldown reduction%', 'Cooldown Reduction 1%'], ['atk%', 'Attack Increase 1%'], ['damage tolerance%', 'Damage Tolerance 1%'],
+  ['status effect resist%', 'Status Effect Resist 1%'], ['Time', 'Time [Siel]'], ['Destruction', 'Destruction [Zikel]'], ['Death', 'Death [Triniel]'],
+  ['flight power', 'Flight Power'], ['pvp attack', 'PvP Attack']];
 function drawWorth() {
   const box = $('worth');
   if (!W) {
@@ -485,7 +489,8 @@ function drawWorth() {
     return;
   }
   const head = $('worth-h'); head.textContent = W.provisional ? 'Quanto vale ogni statistica per te (stima)' : 'Quanto vale ogni statistica per te';
-  const rows = WORTH.map(([k, label]) => [label, perPoint(k), W.weights[k]?.n || 0]).filter((r) => r[1] != null).sort((a, b) => b[1] - a[1]);
+  const guess = (k) => ['guess', 'stima'].includes(W.weights[k]?.src);
+  const rows = WORTH.map(([k, label]) => [label + (guess(k) ? ' *' : ''), perPoint(k), W.weights[k]?.n || 0]).filter((r) => r[1] != null).sort((a, b) => b[1] - a[1]);
   const tb = el('table', 'wtab');
   const thead = el('thead'), hr = el('tr'); hr.append(el('th', null, 'Statistica'), el('th', 'num', '1 punto vale'), el('th', 'num', '+10 valgono')); thead.append(hr);
   const tbody = el('tbody');
@@ -497,7 +502,8 @@ function drawWorth() {
       'È indicativa (su una singola statistica può sbagliare anche della metà): stiamo misurando i valori veri sui cambi reali dei giocatori e la tabella si aggiornerà da sola.')
     : el('p', 'muted', `Misurato su ${nf(W.events)} cambi di equipaggiamento reali. Errore tipico ±${nf(W.holdout_median_abs_err || W.median_abs_err)} CP su un cambio. ` +
     `Per te i valori di Attacco, Critico, Difesa… includono le tue percentuali da statistiche base e divine.${when && !isNaN(when) ? ' Aggiornato il ' + when.toLocaleDateString(LOCALE) + '.' : ''}`);
-  box.replaceChildren(rows.length ? tb : el('p', 'muted', 'Nessuna statistica ancora misurata.'), note);
+  const star = el('p', 'muted', '* stima più grezza: la tabella coreana non le elenca. PvP e Flight Power non contano per il Combat Power.');
+  box.replaceChildren(rows.length ? tb : el('p', 'muted', 'Nessuna statistica ancora misurata.'), star, note);
 }
 
 fromURL();
