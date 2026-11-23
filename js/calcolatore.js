@@ -71,7 +71,7 @@ function poolOf(it) {
     const d = Math.abs((q.lv || 0) - (it.level || 0));
     if (!best || d < best.d) best = {d, q, n};
   }
-  return best && best.d <= 12 ? {...best.q, near: best.n} : null;
+  return best ? {...best.q, near: best.n} : null;
 }
 const quality = (v, r) => (r && r[2] > r[1] ? Math.max(0, Math.min(1, (v - r[1]) / (r[2] - r[1]))) : 1);
 const snap = (v, pct) => (pct ? Math.round(v * 10) / 10 : Math.round(v));
@@ -247,13 +247,13 @@ function setEdit(id, label, text, from, to, same) {
   redraw();
 }
 // a sub-stat (soul binding) row: only the stats this piece can roll, value inside its real range
-function subRow(it, idx, orig, pool) {
+function subRow(it, idx, orig, pool, random) {
   const id = `${PICK}|sub|${idx}`, ed = EDITS.find((e) => e.id === id), label = `riga ${idx + 1}`;
   const opct = isPct(orig.value), ov = num(orig.value);
   const row = el('div', 'srow' + (ed ? ' changed' : ''));
   const rows = (pool?.pool || []).slice().sort((a, b) => b[4] - a[4]);
   const rOf = (n) => rows.find((r) => r[0] === n);
-  if (!rows.length) {                     // fixed line: this piece does not reroll it
+  if (!random) {                          // fixed line: the official armory says this piece does not reroll it
     row.classList.add('fixed');
     row.append(el('span', 'lbl', label), el('span', 'fname', orig.name), el('b', 'fval', nf(ov, 1) + (opct ? '%' : '')), el('span', 'unit', ''),
       el('span', 'rgt per', 'fissa'));
@@ -262,8 +262,8 @@ function subRow(it, idx, orig, pool) {
   const cur = ed ? ed.to : {name: orig.name, raw: ov};
   const r = rOf(cur.name), pct = r ? r[3] : opct;
   const sel = el('select', 'rollk'); sel.setAttribute('aria-label', `Statistica della ${label}`);
-  const names = rows.map((x) => x[0]); if (!names.includes(cur.name)) names.unshift(cur.name);
-  for (const n of names) { const x = rOf(n); sel.append(Object.assign(el('option', null, x ? `${n} · ${nf(x[4], 1)}%` : `${n} (attuale)`), {value: n})); }
+  const names = rows.length ? rows.map((x) => x[0]) : ROLLS.slice(); if (!names.includes(cur.name)) names.unshift(cur.name);
+  for (const n of names) { const x = rOf(n); sel.append(Object.assign(el('option', null, x ? `${n} · ${nf(x[4], 1)}%` : rows.length ? `${n} (attuale)` : n), {value: n})); }
   sel.value = cur.name;
   const inp = el('input', 'rollv'); inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = pct ? '0.1' : '1'; inp.value = String(cur.raw);
   inp.setAttribute('aria-label', `Valore di ${cur.name}`);
@@ -271,7 +271,7 @@ function subRow(it, idx, orig, pool) {
   const slide = el('input', 'rolls'); slide.type = 'range';
   if (r) { slide.min = r[1]; slide.max = r[2]; slide.step = pct ? '0.1' : '1'; slide.value = String(cur.raw); slide.setAttribute('aria-label', `Valore di ${cur.name} nel suo intervallo`); }
   else slide.hidden = true;
-  const info = el('span', 'rinfo', r ? `${nf(r[1], 1)}${pct ? '%' : ''} – ${nf(r[2], 1)}${pct ? '%' : ''} · ${nf(r[4], 1)}% di uscire` : 'non in questo pool');
+  const info = el('span', 'rinfo', r ? `${nf(r[1], 1)}${pct ? '%' : ''} – ${nf(r[2], 1)}${pct ? '%' : ''} · ${nf(r[4], 1)}% di uscire` : rows.length ? 'non in questo pool' : 'intervallo non ancora disponibile');
   const commit = (name, value) => {
     const rr = rOf(name), p2 = rr ? rr[3] : opct;
     if (rr) value = Math.max(rr[1], Math.min(rr[2], value));
@@ -299,9 +299,18 @@ function stoneKind(it) {
   if (/MagicStone/.test(ic)) return 'mana';
   return ACC.some((c) => (it.categoryName || '').startsWith(c)) ? 'soul' : 'mana';
 }
+// stone values: data/rolls.json, plus whatever this character already has mounted (so the menus are never empty)
+function stoneTable(kind) {
+  const T = {};
+  const add = (g, n, v) => { ((T[g] ||= {})[n] ||= []); if (!T[g][n].includes(v)) T[g][n].push(v); };
+  for (const [g, st] of Object.entries(R?.stones?.[kind] || {})) for (const [n, vs] of Object.entries(st)) vs.forEach((v) => add(g, n, v));
+  for (const x of CH?.items || []) if (stoneKind(x) === kind) for (const st of x.magicStoneStat || []) add(st.grade || 'Common', st.name, num(st.value));
+  for (const g of Object.values(T)) for (const vs of Object.values(g)) vs.sort((a, b) => a - b);
+  return T;
+}
 function stoneRow(it, idx, orig) {
   const id = `${PICK}|stone|${idx}`, ed = EDITS.find((e) => e.id === id), label = orig ? `pietra ${idx + 1}` : `slot libero`;
-  const T = R?.stones?.[stoneKind(it)] || {};
+  const T = stoneTable(stoneKind(it));
   const cur = ed ? ed.to : orig ? {grade: orig.grade || 'Common', name: orig.name, raw: num(orig.value)} : null;
   const row = el('div', 'srow stone' + (ed ? ' changed' : '') + (cur ? ' gr-' + (GRADE[cur.grade] || 'white') : ' free'));
   const grades = GRADE_ORDER.filter((g) => T[g]);
@@ -388,11 +397,12 @@ function drawInsp() {
   const sub = it.subStats || [], pool = poolOf(it);
   if (sub.length || it.subStatCount) {
     const sec = el('section', 'blk'); sec.append(el('h4', null, 'Sotto-statistiche'));
-    const random = pool?.pool?.length && it.subStatRandom !== false;
-    sec.append(el('p', 'help', random
-      ? `Scegli una statistica del pool di questo pezzo: il valore resta nel suo intervallo reale. Cambiando statistica tieni la stessa qualità del roll.${pool.near ? ` Pool stimato da ${pool.near}, stesso tipo e livello.` : ''}`
-      : pool ? 'Questo pezzo ha sotto-statistiche fisse: non si rollano.' : 'Pool di questo pezzo non ancora disponibile.'));
-    sub.forEach((s, i) => sec.append(subRow(it, i, s, random ? pool : null)));
+    // rollable = the official flag; without it, trust the pool (MetaBot lists 0 random stats for fixed pieces)
+    const random = it.subStatRandom === true || (!!pool?.pool?.length && !pool.near);
+    sec.append(el('p', 'help', !random ? 'Questo pezzo ha sotto-statistiche fisse: non si rollano.'
+      : pool?.pool?.length ? `Scegli una statistica del pool di questo pezzo: il valore resta nel suo intervallo reale. Cambiando statistica tieni la stessa qualità del roll.${pool.near ? ` Pool preso da ${pool.near} (stesso tipo): gli intervalli possono variare un po'.` : ''}`
+      : 'Il pool di questo pezzo non è ancora disponibile: puoi scegliere qualsiasi statistica e valore.'));
+    sub.forEach((s, i) => sec.append(subRow(it, i, s, random ? pool : null, random)));
     const tot = Math.max(it.subStatCount || 0, pool?.n || 0);
     if (random && tot > sub.length) sec.append(el('p', 'muted', `${tot - sub.length} righe ancora da sbloccare su ${tot}.`));
     parts.push(sec);
