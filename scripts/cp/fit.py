@@ -40,7 +40,12 @@ n_used = (np.abs(X) > 0).sum(0)
 out = {'updated': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'events': int(len(y)), 'mul': MUL,
        'median_abs_err': round(float(np.median(np.abs(r))), 1), 'holdout_median_abs_err': round(float(np.median(np.abs(ho))), 1),
        'median_abs_change': round(float(np.median(np.abs(y))), 1),
-       'weights': {k: {'w': round(float(v), 4), 'n': int(n)} for k, v, n in zip(feats, w, n_used)}}
+       'weights': {k: {'w': round(float(v), 4), 'n': int(n), 'src': 'misura'} for k, v, n in zip(feats, w, n_used)}}
+try:                                                   # stats not measured yet keep the provisional estimate (marked 'stima')
+    prev = json.load(open(OUT)).get('weights', {})
+    for k, v in prev.items():
+        if k not in out['weights']: out['weights'][k] = {**v, 'src': 'stima' if v.get('src') in (None, 'kr', 'guess', 'stima') else v['src']}
+except Exception: pass
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
 json.dump(out, open(OUT, 'w'), indent=1)
 print(json.dumps({k: out[k] for k in out if k != 'weights'}))
