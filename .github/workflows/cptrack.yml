@@ -1,0 +1,28 @@
+# © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE.
+# Combat Power study: follow a fixed panel of characters, record CP changes next to stat changes (anonymous, 'cpdata' branch). Started by sync.yml.
+name: Combat Power tracker
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: {group: cptrack, cancel-in-progress: false}
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+      - name: Previous state
+        run: git fetch -q origin cpdata && mkdir -p /tmp/cp && (git show origin/cpdata:state.json.gz > /tmp/cp/state.json.gz || rm -f /tmp/cp/state.json.gz) && (git show origin/cpdata:events.jsonl.gz > /tmp/cp/events.jsonl.gz || rm -f /tmp/cp/events.jsonl.gz); git show origin/cpdata:cp_sample.json.gz > /tmp/cp/cp_sample.json.gz 2>/dev/null || true
+      - run: python3 -u scripts/cp/track.py /tmp/cp
+      - run: python3 -u scripts/cp/fit.py /tmp/cp data/cpweights.json || true
+      - name: Save (cpdata = one commit; the weights go to main for the site)
+        run: |
+          cd /tmp/cp && git init -q && git checkout -q -b cpdata && git add -A
+          git -c user.name=BenzoDaeskiSumi -c user.email=173538282+BenzoDaeskiSumi@users.noreply.github.com commit -qm "Combat Power data $(date -u +%FT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" cpdata
+          cd "$GITHUB_WORKSPACE"
+          if [ -f data/cpweights.json ] && [ -n "$(git status --porcelain data/cpweights.json)" ]; then
+            git -c user.name=BenzoDaeskiSumi -c user.email=173538282+BenzoDaeskiSumi@users.noreply.github.com commit -qm "Combat Power weights" data/cpweights.json
+            git pull -q --rebase origin main && git push -q origin HEAD:main
+          fi

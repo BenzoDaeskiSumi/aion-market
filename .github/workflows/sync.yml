@@ -42,6 +42,15 @@ jobs:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 scripts/cf_stats.py
+      - name: Every 4 hours, start the Combat Power tracker (gear calculator study)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          h=$(date -u +%H)
+          if [ $((10#$h % 4)) = 0 ]; then
+            n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow cptrack.yml --limit 3 --json status -q '[.[] | select(.status != "completed")] | length')
+            [ "${n:-0}" = 0 ] && gh workflow run cptrack.yml -R "$GITHUB_REPOSITORY" --ref main && echo "started CP tracker" || echo "CP tracker still running"
+          fi
       - name: Wednesday after maintenance, start 'Andamento prezzi' once (GitHub's schedule for it is not reliable)
         env:
           GH_TOKEN: ${{ github.token }}
