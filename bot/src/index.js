@@ -633,7 +633,7 @@ async function charApi(req, env) {
     if (url.pathname === '/char/item') {      // one item's stats at a given enchant level (gear calculator: 'what if +11')
       const id = p.get('id') || '', e = Math.max(0, Math.min(20, +p.get('e') || 0));
       if (!/^\d{6,10}$/.test(id)) return out({error: 'bad id'}, 400);
-      return out(await nc(`https://aion2.plaync.com/api/gameconst/item?id=${id}&enchantLevel=${e}&lang=en-US&region=eu`, 86400), 200, 86400);
+      return out(await nc(`https://aion2.plaync.com/en-us/api/gameconst/item?id=${id}&enchantLevel=${e}&lang=en-US&region=eu`, 86400), 200, 86400);
     }
     if (url.pathname === '/char/full') {      // gear calculator: everything the armory shows (item details, daevanion nodes, titles, skills, pet/wings)
       const id = p.get('id') || '';
@@ -659,7 +659,7 @@ async function charFull(id, server) {
     return {...b, effects: (d?.nodeList || []).filter((n) => n.open).flatMap((n) => (n.effectList || []).map((e) => e.desc))};
   }));
   const w = eq?.petwing?.wing;
-  const wing = w?.id ? {...w, detail: await safe(`https://aion2.plaync.com/api/gameconst/item?id=${w.id}&enchantLevel=${w.enchantLevel || 0}&lang=en-US&region=eu`)} : null;
+  const wing = w?.id ? {...w, detail: await safe(`https://aion2.plaync.com/en-us/api/gameconst/item?id=${w.id}&enchantLevel=${w.enchantLevel || 0}&lang=en-US&region=eu`)} : null;
   return {profile: info?.profile, stats: info?.stat?.statList || [], titles: info?.title, boards, items, pet: eq?.petwing?.pet, wing,
     skills: eq?.skill?.skillList || [], skins: eq?.equipment?.skinList || []};
 }
