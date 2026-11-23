@@ -172,3 +172,24 @@
   body:has(.cp.sim) .calc { padding-bottom: 120px; }
 }
 @media (prefers-reduced-motion: reduce) { .cpdelta.bump { animation: none; } .cpnum { transition: none; } }
+
+/* sub-stat ranges and stones (real pools from data/rolls.json) */
+.srow .rctl { grid-column: 2 / -1; display: flex; align-items: center; gap: 12px; margin-top: -2px; }
+.rolls { flex: 1 1 auto; min-width: 80px; accent-color: var(--accent-fill); height: 22px; }
+.rinfo { color: var(--dim); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.srow.fixed .fname { color: var(--text); }
+.srow.fixed .fval { text-align: right; font-variant-numeric: tabular-nums; }
+.srow.stone { grid-template-columns: 6.2em 7.6em minmax(0, 1fr) 6.2em; }
+.srow.stone .rgt { grid-column: 2 / -1; justify-self: start; min-height: 0; }
+.srow.stone .rgt:empty { display: none; }
+.srow.stone.free .lbl { font-style: italic; }
+.rollg { min-height: 36px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--field); min-width: 0; }
+.rollg:focus { border-color: var(--accent); outline: none; }
+select:disabled { opacity: .5; }
+@media (max-width: 560px) {
+  .srow .rctl { grid-column: 1 / -1; }
+  .srow.stone { grid-template-columns: 7em minmax(0, 1fr) 5.6em; }
+  .srow.stone .rgt { grid-column: 1 / -1; }
+}
+
+.credit { margin: 22px 0 0; color: var(--dim); font-size: 13px; }

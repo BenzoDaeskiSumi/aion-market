@@ -54,6 +54,27 @@ let EDITS = [];            // [{id, slot, label, from: {k, v}, to: {k, v}}] or e
 const ENCH = new Map();    // 'itemId|level' -> mainStats at that level
 
 const weightsReady = getJson(SRC + 'data/cpweights.json').then((w) => { W = w; }).catch(() => { W = null; });
+// random-stat pools per item (MetaBot.GG item pages) and manastone values per grade: data/rolls.json (scripts/cp/rolls.py)
+let R = null;
+const rollsReady = getJson(SRC + 'data/rolls.json').then((r) => { R = r; }).catch(() => { R = null; });
+const GRADE_ORDER = ['Common', 'Rare', 'Legend', 'Unique', 'Epic'];
+const GRADE_IT = {Common: 'Comune', Rare: 'Rara', Legend: 'Leggendaria', Unique: 'Unica', Epic: 'Mitica'};
+const ACC = ['Necklace', 'Earrings', 'Ring', 'Bracelet', 'Belt', 'Amulet', 'Rune', 'Brooch'];
+// pool of the picked item: exact name, else the closest item of the same category and level (marked as an estimate)
+function poolOf(it) {
+  if (!R?.items) return null;
+  const p = R.items[it.name];
+  if (p) return p;
+  let best = null;
+  for (const [n, q] of Object.entries(R.items)) {
+    if (q.cat !== it.categoryName || !q.pool?.length) continue;
+    const d = Math.abs((q.lv || 0) - (it.level || 0));
+    if (!best || d < best.d) best = {d, q, n};
+  }
+  return best && best.d <= 12 ? {...best.q, near: best.n} : null;
+}
+const quality = (v, r) => (r && r[2] > r[1] ? Math.max(0, Math.min(1, (v - r[1]) / (r[2] - r[1]))) : 1);
+const snap = (v, pct) => (pct ? Math.round(v * 10) / 10 : Math.round(v));
 
 // percent bonuses from base and god stats ('Attack increase +3.9%'), as in godstats() of parse.py
 function charPct() {
@@ -80,7 +101,7 @@ function cpOf(delta) {     // delta: {key: change} -> {cp, unknown: [keys]}
 function editDelta(e) {
   if (e.delta) return e.delta;
   const d = {};
-  if (e.from?.k) d[e.from.k] = (d[e.from.k] || 0) - e.from.v;
+  if (e.from?.k && Number.isFinite(e.from.v)) d[e.from.k] = (d[e.from.k] || 0) - e.from.v;
   if (e.to?.k) d[e.to.k] = (d[e.to.k] || 0) + e.to.v;
   return d;
 }
@@ -139,7 +160,7 @@ function open(server, id, push) {
   ['gear-l', 'gear-r', 'gear-a', 'insp', 'ledger', 'worth'].forEach((x) => $(x).replaceChildren());
   $('cpnum').textContent = '—'; $('cpdelta').hidden = true;
   if (push) history.pushState(null, '', `?ch=${server}:${encodeURIComponent(id)}`);
-  Promise.all([getJson(`${CAPI}/full?s=${server}&id=${encodeURIComponent(id)}`), weightsReady]).then(([d]) => {
+  Promise.all([getJson(`${CAPI}/full?s=${server}&id=${encodeURIComponent(id)}`), weightsReady, rollsReady]).then(([d]) => {
     if (!d?.profile) throw new Error('empty');
     CH = d; CHID = [server, id]; EDITS = []; PICK = (d.items.find((x) => x.slot === 'MainHand') || d.items[0])?.slot || null;
     draw();
@@ -205,52 +226,116 @@ function drawDoll() {
   $('gear-a').replaceChildren(...(arc.length ? [el('h3', null, 'Arcana'), ...ARC.map(slotButton)] : []));
 }
 
-function rollSelect(current, onChange) {
-  const s = el('select', 'rollk'); s.setAttribute('aria-label', 'Statistica');
-  const names = new Set(ROLLS);
-  for (const it of CH.items) for (const x of [...(it.subStats || []), ...(it.magicStoneStat || [])]) if (x?.name) names.add(x.name);
-  names.add(current);
-  for (const n of [...names].sort((a, b) => a.localeCompare(b))) s.append(Object.assign(el('option', null, n), {value: n}));
-  s.value = current; s.addEventListener('change', () => onChange(s.value));
-  return s;
-}
 function chip(delta) {
   const c = el('span', 'chip');
-  if (!W) { c.textContent = ''; return c; }
+  if (!W) return c;
   const r = cpOf(delta);
   if (r.unknown.length && !r.cp) { c.textContent = 'non misurata'; c.classList.add('na'); return c; }
   c.textContent = signed(Math.round(r.cp)) + ' CP';
   c.classList.add(r.cp > 0.5 ? 'up' : r.cp < -0.5 ? 'down' : 'flat');
   return c;
 }
-// an editable stat row: original {name, value} at position idx of list kind ('sub' | 'stone') of the picked slot
-function statRow(kind, idx, orig, label) {
-  const id = `${PICK}|${kind}|${idx}`;
-  const ed = EDITS.find((e) => e.id === id);
-  const curName = ed ? ed.to.name : orig.name, curVal = ed ? ed.to.raw : num(orig.value);
+const perText = (k) => { const pp = perPoint(k); return pp != null && W ? `1${k.endsWith('%') ? '%' : ''} = ${nf(pp, pp < 10 ? 2 : 1)} CP` : ''; };
+function undoBtn(id, label) {
+  const u = el('button', 'undo', 'Annulla'); u.type = 'button'; u.setAttribute('aria-label', `Annulla la modifica a ${label}`);
+  u.addEventListener('click', () => { EDITS = EDITS.filter((e) => e.id !== id); redraw(); });
+  return u;
+}
+function setEdit(id, label, text, from, to, same) {
+  EDITS = EDITS.filter((e) => e.id !== id);
+  if (!same) EDITS.push({id, slot: PICK, label: `${SLOT_IT[PICK]} · ${label}`, text, from, to});
+  redraw();
+}
+// a sub-stat (soul binding) row: only the stats this piece can roll, value inside its real range
+function subRow(it, idx, orig, pool) {
+  const id = `${PICK}|sub|${idx}`, ed = EDITS.find((e) => e.id === id), label = `riga ${idx + 1}`;
+  const opct = isPct(orig.value), ov = num(orig.value);
   const row = el('div', 'srow' + (ed ? ' changed' : ''));
-  const sel = rollSelect(curName, (n) => commit(n, curVal));
-  const inp = el('input', 'rollv'); inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = isPct(orig.value) ? '0.1' : '1'; inp.value = String(curVal);
-  inp.setAttribute('aria-label', `Valore di ${curName}`);
-  inp.addEventListener('change', () => commit(sel.value, num(inp.value)));
-  const unit = el('span', 'unit', isPct(orig.value) ? '%' : '');
-  const per = perPoint(key(curName, isPct(orig.value) ? '1%' : '1'));
-  const worth = el('span', 'per', per != null && W ? `1 = ${nf(per, per < 10 ? 2 : 1)} CP` : '');
-  const right = el('span', 'rgt');
-  if (ed) {
-    right.append(chip(editDelta(ed)));
-    const u = el('button', 'undo', 'Annulla'); u.type = 'button'; u.setAttribute('aria-label', `Annulla la modifica a ${label}`);
-    u.addEventListener('click', () => { EDITS = EDITS.filter((e) => e.id !== id); redraw(); });
-    right.append(u);
-  } else right.append(worth);
-  row.append(el('span', 'lbl', label), sel, inp, unit, right);
-  function commit(name, value) {
-    const pct = isPct(orig.value);
-    const from = {k: key(orig.name, pct ? '1%' : '1'), v: num(orig.value)}, to = {k: key(name, pct ? '1%' : '1'), v: value, name, raw: value};
-    EDITS = EDITS.filter((e) => e.id !== id);
-    if (!(name === orig.name && value === num(orig.value))) EDITS.push({id, slot: PICK, label: `${SLOT_IT[PICK]} · ${label}`, text: `${orig.name} ${orig.value} → ${name} ${value}${pct ? '%' : ''}`, from, to});
-    redraw();
+  const rows = (pool?.pool || []).slice().sort((a, b) => b[4] - a[4]);
+  const rOf = (n) => rows.find((r) => r[0] === n);
+  if (!rows.length) {                     // fixed line: this piece does not reroll it
+    row.classList.add('fixed');
+    row.append(el('span', 'lbl', label), el('span', 'fname', orig.name), el('b', 'fval', nf(ov, 1) + (opct ? '%' : '')), el('span', 'unit', ''),
+      el('span', 'rgt per', 'fissa'));
+    return row;
   }
+  const cur = ed ? ed.to : {name: orig.name, raw: ov};
+  const r = rOf(cur.name), pct = r ? r[3] : opct;
+  const sel = el('select', 'rollk'); sel.setAttribute('aria-label', `Statistica della ${label}`);
+  const names = rows.map((x) => x[0]); if (!names.includes(cur.name)) names.unshift(cur.name);
+  for (const n of names) { const x = rOf(n); sel.append(Object.assign(el('option', null, x ? `${n} · ${nf(x[4], 1)}%` : `${n} (attuale)`), {value: n})); }
+  sel.value = cur.name;
+  const inp = el('input', 'rollv'); inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = pct ? '0.1' : '1'; inp.value = String(cur.raw);
+  inp.setAttribute('aria-label', `Valore di ${cur.name}`);
+  if (r) { inp.min = r[1]; inp.max = r[2]; }
+  const slide = el('input', 'rolls'); slide.type = 'range';
+  if (r) { slide.min = r[1]; slide.max = r[2]; slide.step = pct ? '0.1' : '1'; slide.value = String(cur.raw); slide.setAttribute('aria-label', `Valore di ${cur.name} nel suo intervallo`); }
+  else slide.hidden = true;
+  const info = el('span', 'rinfo', r ? `${nf(r[1], 1)}${pct ? '%' : ''} – ${nf(r[2], 1)}${pct ? '%' : ''} · ${nf(r[4], 1)}% di uscire` : 'non in questo pool');
+  const commit = (name, value) => {
+    const rr = rOf(name), p2 = rr ? rr[3] : opct;
+    if (rr) value = Math.max(rr[1], Math.min(rr[2], value));
+    value = snap(value, p2);
+    setEdit(id, label, `${orig.name} ${nf(ov, 1)}${opct ? '%' : ''} → ${name} ${nf(value, 1)}${p2 ? '%' : ''}`,
+      {k: key(orig.name, opct ? '1%' : '1'), v: ov}, {k: key(name, p2 ? '1%' : '1'), v: value, name, raw: value}, name === orig.name && value === ov);
+  };
+  sel.addEventListener('change', () => {           // new stat: keep the same roll quality (e.g. 80% of its range)
+    const q = quality(cur.raw, rOf(cur.name)), rr = rOf(sel.value);
+    commit(sel.value, rr ? rr[1] + q * (rr[2] - rr[1]) : cur.raw);
+  });
+  inp.addEventListener('change', () => commit(sel.value, num(inp.value)));
+  slide.addEventListener('input', () => { inp.value = slide.value; });
+  slide.addEventListener('change', () => commit(sel.value, num(slide.value)));
+  const right = el('span', 'rgt');
+  if (ed) right.append(chip(editDelta(ed)), undoBtn(id, label)); else right.append(el('span', 'per', perText(key(cur.name, pct ? '1%' : '1'))));
+  const ctl = el('div', 'rctl'); ctl.append(slide, info);
+  row.append(el('span', 'lbl', label), sel, inp, el('span', 'unit', pct ? '%' : ''), right, ctl);
+  return row;
+}
+// a manastone row: grade, stat and value from the stones players really have
+function stoneKind(it) {
+  const ic = (it.magicStoneStat || []).map((x) => x.icon || '').join(' ');
+  if (/SoulStone/.test(ic)) return 'soul';
+  if (/MagicStone/.test(ic)) return 'mana';
+  return ACC.some((c) => (it.categoryName || '').startsWith(c)) ? 'soul' : 'mana';
+}
+function stoneRow(it, idx, orig) {
+  const id = `${PICK}|stone|${idx}`, ed = EDITS.find((e) => e.id === id), label = orig ? `pietra ${idx + 1}` : `slot libero`;
+  const T = R?.stones?.[stoneKind(it)] || {};
+  const cur = ed ? ed.to : orig ? {grade: orig.grade || 'Common', name: orig.name, raw: num(orig.value)} : null;
+  const row = el('div', 'srow stone' + (ed ? ' changed' : '') + (cur ? ' gr-' + (GRADE[cur.grade] || 'white') : ' free'));
+  const grades = GRADE_ORDER.filter((g) => T[g]);
+  const gsel = el('select', 'rollg'); gsel.setAttribute('aria-label', `Grado della ${label}`);
+  if (!cur) gsel.append(Object.assign(el('option', null, 'Vuoto'), {value: ''}));
+  for (const g of grades) gsel.append(Object.assign(el('option', null, GRADE_IT[g] || g), {value: g}));
+  if (cur && !grades.includes(cur.grade)) gsel.append(Object.assign(el('option', null, GRADE_IT[cur.grade] || cur.grade), {value: cur.grade}));
+  gsel.value = cur ? cur.grade : '';
+  const stats = cur ? Object.keys(T[cur.grade] || {}) : [];
+  if (cur && !stats.includes(cur.name)) stats.unshift(cur.name);
+  const ssel = el('select', 'rollk'); ssel.setAttribute('aria-label', `Statistica della ${label}`); ssel.disabled = !cur;
+  for (const n of stats) ssel.append(Object.assign(el('option', null, n), {value: n}));
+  if (cur) ssel.value = cur.name;
+  const vals = cur ? (T[cur.grade]?.[cur.name] || [cur.raw]) : [];
+  if (cur && !vals.includes(cur.raw)) vals.push(cur.raw);
+  const vsel = el('select', 'rollv'); vsel.setAttribute('aria-label', `Valore della ${label}`); vsel.disabled = !cur;
+  for (const v of vals.slice().sort((a, b) => a - b)) vsel.append(Object.assign(el('option', null, '+' + nf(v, 1)), {value: String(v)}));
+  if (cur) vsel.value = String(cur.raw);
+  const from = orig ? {k: key(orig.name, orig.value), v: num(orig.value)} : null;
+  const commit = (grade, name, value) => {
+    if (!grade) { EDITS = EDITS.filter((e) => e.id !== id); redraw(); return; }
+    const pool = T[grade] || {};
+    if (!pool[name]) name = Object.keys(pool).includes(cur?.name) ? cur.name : Object.keys(pool)[0];
+    const vs = pool[name] || [value];
+    if (!vs.includes(value)) value = vs[vs.length - 1];        // a new grade or stat starts at its best value
+    setEdit(id, label, `${orig ? `${orig.name} +${nf(num(orig.value), 1)}` : 'vuoto'} → ${name} +${nf(value, 1)} (${GRADE_IT[grade] || grade})`, from,
+      {k: key(name, '1'), v: value, name, raw: value, grade}, !!orig && name === orig.name && value === num(orig.value) && grade === (orig.grade || 'Common'));
+  };
+  gsel.addEventListener('change', () => commit(gsel.value, cur?.name, NaN));
+  ssel.addEventListener('change', () => commit(cur.grade, ssel.value, NaN));
+  vsel.addEventListener('change', () => commit(cur.grade, cur.name, num(vsel.value)));
+  const right = el('span', 'rgt');
+  if (ed) right.append(chip(editDelta(ed)), undoBtn(id, label)); else if (cur) right.append(el('span', 'per', perText(key(cur.name, '1'))));
+  row.append(el('span', 'lbl', label), gsel, ssel, vsel, right);
   return row;
 }
 function redraw() { drawCP(); drawDoll(); drawInsp(); drawLedger(); }
@@ -300,20 +385,24 @@ function drawInsp() {
   }
   for (const s of it.surpassStats || []) parts.push(el('p', 'meta', `Superamento: ${s.name} ${s.value}`));
 
-  const sub = it.subStats || [];
+  const sub = it.subStats || [], pool = poolOf(it);
   if (sub.length || it.subStatCount) {
     const sec = el('section', 'blk'); sec.append(el('h4', null, 'Sotto-statistiche'));
-    sec.append(el('p', 'help', 'Cambia statistica o valore per simulare un nuovo roll.'));
-    sub.forEach((s, i) => sec.append(statRow('sub', i, s, `riga ${i + 1}`)));
-    if (it.subStatCount > sub.length) sec.append(el('p', 'muted', `${it.subStatCount - sub.length} righe ancora vuote su ${it.subStatCount}.`));
+    const random = pool?.pool?.length && it.subStatRandom !== false;
+    sec.append(el('p', 'help', random
+      ? `Scegli una statistica del pool di questo pezzo: il valore resta nel suo intervallo reale. Cambiando statistica tieni la stessa qualità del roll.${pool.near ? ` Pool stimato da ${pool.near}, stesso tipo e livello.` : ''}`
+      : pool ? 'Questo pezzo ha sotto-statistiche fisse: non si rollano.' : 'Pool di questo pezzo non ancora disponibile.'));
+    sub.forEach((s, i) => sec.append(subRow(it, i, s, random ? pool : null)));
+    const tot = Math.max(it.subStatCount || 0, pool?.n || 0);
+    if (random && tot > sub.length) sec.append(el('p', 'muted', `${tot - sub.length} righe ancora da sbloccare su ${tot}.`));
     parts.push(sec);
   }
   const st = it.magicStoneStat || [];
   if (st.length || it.magicStoneSlotCount) {
-    const sec = el('section', 'blk'); sec.append(el('h4', null, 'Pietre del mana'));
-    st.forEach((s, i) => { const r = statRow('stone', i, s, `pietra ${i + 1}`); r.classList.add('gr-' + (GRADE[s.grade] || 'white')); sec.append(r); });
-    const free = (it.magicStoneSlotCount || 0) - st.length;
-    for (let i = 0; i < free; i++) sec.append(statRow('stone', st.length + i, {name: 'Attack', value: '0'}, `slot libero ${i + 1}`));
+    const sec = el('section', 'blk'); sec.append(el('h4', null, stoneKind(it) === 'soul' ? 'Pietre dell\'anima' : 'Pietre del mana'));
+    sec.append(el('p', 'help', 'Grado, statistica e valore tra quelli che esistono davvero.'));
+    st.forEach((s, i) => sec.append(stoneRow(it, i, s)));
+    for (let i = st.length; i < (it.magicStoneSlotCount || 0); i++) sec.append(stoneRow(it, i, null));
     parts.push(sec);
   }
   if (it.godStoneSlotCount) parts.push(el('p', 'meta', `Pietra divina: ${it.godStoneStat?.length ? it.godStoneStat.map((x) => x.name).join(', ') : 'slot vuoto'}`));
