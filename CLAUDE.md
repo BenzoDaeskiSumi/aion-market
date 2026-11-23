@@ -55,6 +55,15 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
 - The one bold element is the home board (one item on every server, cheapest first); the rest stays quiet.
 - Phone (<= 760 px): sections as a scrolling strip under the header, item details as a bottom sheet (body.sheet-open).
 
+## Gear calculator (calcolatore.html, 23 Nov 2026, the user asked: 'much better than kisk.app', exact CP per stat roll)
+- js/calcolatore.js + css/calcolatore.css; nav item 'Calcolatore' (tools/header.html); Personaggi detail links to it (?ch=<NCSOFT server>:<characterId>).
+- Data: Mauro's Worker /char/search, /char/full (info + equipment + every item's detail + Daevanion nodes + titles + skills + pet/wings),
+  /char/item?s&ch&slot&id&e (a worn item at another enchant level: the official site only answers with the character).
+- Edits: sub-stat / stone rows (stat + value), enchant stepper; each edit = stat-key deltas; CP = sum of weight x delta x (1 + the character's % for that stat).
+- Weights: SRC data/cpweights.json, written by the original repo's 'Combat Power tracker' (scripts/cp/track.py + fit.py, every 4 h): measured from real CP changes
+  of a fixed panel of characters. Without the file the page says 'in calibrazione' and shows no CP numbers. Stat keys = scripts/cp/parse.py norm(): keep in step.
+- The CP readout is the page's one loud element; under 980 px it becomes a bar fixed at the bottom while simulating.
+
 ## Checks before pushing
 - Serve both sites side by side and open every page at 1440 px and on a phone size, in both themes; no console errors, no horizontal scroll.
 - Class names used by the scripts must exist in css/market.css (it was written from scratch for the markup the scripts generate).

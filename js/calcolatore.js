@@ -1,0 +1,400 @@
+/* © 2026 BenzoDaeskiSumi — Aion 2 Market Italia (aion2italia.com). Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. */
+/* Gear calculator: one character's equipment piece by piece (official armory, through Mauro's Worker /char/full and /char/item),
+   and what a different roll would do to its Combat Power.
+   CP weights come from data/cpweights.json (original repo, scripts/cp/fit.py): measured on real characters, comparing each CP change
+   with the stats that changed. Stat keys follow scripts/cp/parse.py (norm) exactly: keep the two in step.
+   Classic script after js/base.js (SRC, BOT, LOCALE, getJson). */
+const CAPI = BOT + '/char';
+const GRADE = {Epic: 'orange', Unique: 'gold', Legend: 'blue', Rare: 'green', Common: 'white', Special: 'teal'};
+const LEFT = ['MainHand', 'SubHand', 'Helmet', 'Shoulder', 'Torso', 'Pants', 'Gloves', 'Boots', 'Cape', 'Belt'];
+const RIGHT = ['Necklace', 'Earring1', 'Earring2', 'Ring1', 'Ring2', 'Bracelet1', 'Bracelet2', 'Amulet', 'Rune1', 'Rune2'];
+const ARC = ['Arcana1', 'Arcana2', 'Arcana3', 'Arcana4', 'Arcana5'];
+const SLOT_IT = {MainHand: 'Arma', SubHand: 'Seconda mano', Helmet: 'Elmo', Shoulder: 'Spallacci', Torso: 'Corazza', Pants: 'Gambali', Gloves: 'Guanti',
+  Boots: 'Stivali', Cape: 'Mantello', Belt: 'Cintura', Necklace: 'Collana', Earring1: 'Orecchino', Earring2: 'Orecchino', Ring1: 'Anello', Ring2: 'Anello',
+  Bracelet1: 'Bracciale', Bracelet2: 'Bracciale', Amulet: 'Amuleto', Rune1: 'Runa', Rune2: 'Runa', Arcana1: 'Arcana', Arcana2: 'Arcana', Arcana3: 'Arcana',
+  Arcana4: 'Arcana', Arcana5: 'Arcana'};
+const GOD = ['STR', 'DEX', 'INT', 'CON', 'AGI', 'WIS', 'Justice', 'Freedom', 'Illusion', 'Life', 'Time', 'Destruction', 'Death', 'Wisdom', 'Destiny', 'Space'];
+// stats the character's base and god stats multiply (Might -> Attack +x%, ...): one extra point is worth more on a character with more %
+const MUL = {atk: 'atk%', def: 'def%', hp: 'hp%', crit: 'crit%', acc: 'acc%', eva: 'eva%', block: 'block%', critres: 'critres%', mp: 'mp%'};
+// what a sub-stat or a stone can be (official English names; the select also lists whatever this character's gear shows)
+const ROLLS = ['Attack', 'Defense', 'Accuracy', 'Critical Hit', 'HP', 'MP', 'Block', 'Evasion Bonus', 'Critical Hit Resist', 'Penetration',
+  'Might', 'Dexterity', 'Intelligence', 'Constitution', 'Precision', 'Willpower', 'Natural MP Regen', 'Natural HP Regen'];
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const nf = (n, d = 0) => Number(n).toLocaleString(LOCALE, {maximumFractionDigits: d, minimumFractionDigits: 0});
+const signed = (n, d = 0) => (n > 0 ? '+' : n < 0 ? '−' : '±') + nf(Math.abs(n), d);
+
+// ---------- stat keys: same rules as scripts/cp/parse.py ----------
+const NORM = {'attack': 'atk', 'accuracy': 'acc', 'critical hit': 'crit', 'defense': 'def', 'hp': 'hp', 'mp': 'mp', 'max hp': 'hp', 'max mp': 'mp',
+  'block': 'block', 'evasion': 'eva', 'critical hit resist': 'critres', 'penetration': 'pen', 'might': 'STR', 'dexterity': 'DEX',
+  'intelligence': 'INT', 'constitution': 'CON', 'precision': 'AGI', 'willpower': 'WIS'};
+function norm(name) {
+  const n = String(name).trim().toLowerCase().replace(' bonus', '').replace(' increase', '');
+  return NORM[n] || n;
+}
+function num(v) { const x = parseFloat(String(v ?? '').replace(/[+,%\s]/g, '')); return Number.isFinite(x) ? x : 0; }
+const isPct = (v) => String(v ?? '').trim().endsWith('%');
+function key(name, value) {
+  const k = norm(name) + (isPct(value) ? '%' : '');
+  const god = GOD.find((g) => k.startsWith(g.toLowerCase() + ' ['));       // 'time [siel]' on an Arcana card = the Time god stat
+  return god || k;
+}
+function parseDesc(s) {
+  const m = String(s).trim().match(/^(.*?)\s*\+?(-?[\d.,]+)(%?)$/);
+  return m ? [key(m[1], m[3] ? m[2] + '%' : m[2]), num(m[2])] : null;
+}
+
+// ---------- state ----------
+let W = null;              // data/cpweights.json
+let CH = null;             // /char/full answer
+let CHID = null;           // [server, characterId] of the open character
+let PICK = null;           // selected slot
+let EDITS = [];            // [{id, slot, label, from: {k, v}, to: {k, v}}] or enchant edits {slot, kind: 'enchant', from, to, delta: {k: v}}
+const ENCH = new Map();    // 'itemId|level' -> mainStats at that level
+
+const weightsReady = getJson(SRC + 'data/cpweights.json').then((w) => { W = w; }).catch(() => { W = null; });
+
+// percent bonuses from base and god stats ('Attack increase +3.9%'), as in godstats() of parse.py
+function charPct() {
+  const p = {};
+  for (const s of CH?.stats || []) for (const d of s.statSecondList || []) { const r = parseDesc(d); if (r) p[r[0]] = (p[r[0]] || 0) + r[1]; }
+  return p;
+}
+// CP of one point of a stat for this character (null = not measured yet)
+function perPoint(k) {
+  const w = W?.weights?.[k];
+  if (!w) return null;
+  const p = MUL[k] ? (charPct()[MUL[k]] || 0) : 0;
+  return w.w * (1 + p / 100);
+}
+function cpOf(delta) {     // delta: {key: change} -> {cp, unknown: [keys]}
+  let cp = 0; const unknown = [];
+  for (const [k, v] of Object.entries(delta)) {
+    if (!v) continue;
+    const pp = perPoint(k);
+    if (pp == null) unknown.push(k); else cp += pp * v;
+  }
+  return {cp, unknown};
+}
+function editDelta(e) {
+  if (e.delta) return e.delta;
+  const d = {};
+  if (e.from?.k) d[e.from.k] = (d[e.from.k] || 0) - e.from.v;
+  if (e.to?.k) d[e.to.k] = (d[e.to.k] || 0) + e.to.v;
+  return d;
+}
+function totalDelta() {
+  const d = {};
+  for (const e of EDITS) for (const [k, v] of Object.entries(editDelta(e))) d[k] = (d[k] || 0) + v;
+  return d;
+}
+const item = (slot) => (CH?.items || []).find((x) => x.slot === slot);
+
+// ---------- search ----------
+let ST = null, SKEY = '';
+const cq = $('cq'), cres = $('cres');
+cq.addEventListener('input', () => {
+  clearTimeout(ST);
+  const q = cq.value.trim();
+  if (q.length < 2) { cres.hidden = true; cq.setAttribute('aria-expanded', 'false'); return; }
+  ST = setTimeout(() => search(q), 280);
+});
+cq.addEventListener('keydown', (e) => {
+  const opts = [...cres.querySelectorAll('button')];
+  if (!opts.length) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); opts[0].focus(); }
+  if (e.key === 'Escape') { cres.hidden = true; cq.setAttribute('aria-expanded', 'false'); }
+});
+cres.addEventListener('keydown', (e) => {
+  const opts = [...cres.querySelectorAll('button')], i = opts.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') { e.preventDefault(); opts[Math.min(opts.length - 1, i + 1)]?.focus(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); (i <= 0 ? cq : opts[i - 1]).focus(); }
+  if (e.key === 'Escape') { cres.hidden = true; cq.focus(); }
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('.find')) { cres.hidden = true; cq.setAttribute('aria-expanded', 'false'); } });
+function search(q) {
+  SKEY = q;
+  cres.replaceChildren(el('p', 'muted', 'Cerco…')); cres.hidden = false; cq.setAttribute('aria-expanded', 'true');
+  getJson(`${CAPI}/search?q=${encodeURIComponent(q)}&p=1`).then((d) => {
+    if (SKEY !== q) return;
+    const list = (d.list || []).filter((c) => c.level >= 1).slice(0, 12);
+    if (!list.length) { cres.replaceChildren(el('p', 'muted', 'Nessun personaggio con questo nome.')); return; }
+    cres.replaceChildren(...list.map((c) => {
+      const b = el('button'); b.type = 'button'; b.setAttribute('role', 'option');
+      const f = el('span', 'mini');
+      if (c.img) { const i = el('img'); i.src = c.img; i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; f.append(i); }
+      const t = el('span', 'mt'); t.append(el('b', null, c.name), el('small', null, `Lv ${c.level} · ${c.serverName} · ${c.race === 1 ? 'Elyos' : 'Asmodian'}`));
+      b.append(f, t);
+      b.addEventListener('click', () => { cres.hidden = true; cq.setAttribute('aria-expanded', 'false'); cq.value = c.name; open(c.server, c.id, true); });
+      return b;
+    }));
+  }).catch(() => { if (SKEY === q) cres.replaceChildren(el('p', 'err', 'Il sito ufficiale non risponde. Riprova tra poco.')); });
+}
+
+// ---------- load a character ----------
+function open(server, id, push) {
+  $('sheet').hidden = false; $('intro').classList.add('compact');
+  $('cname').textContent = 'Carico…'; $('csub').textContent = 'Leggo l\'armeria ufficiale: equipaggiamento, pietre, Daevanion.';
+  ['gear-l', 'gear-r', 'gear-a', 'insp', 'ledger', 'worth'].forEach((x) => $(x).replaceChildren());
+  $('cpnum').textContent = '—'; $('cpdelta').hidden = true;
+  if (push) history.pushState(null, '', `?ch=${server}:${encodeURIComponent(id)}`);
+  Promise.all([getJson(`${CAPI}/full?s=${server}&id=${encodeURIComponent(id)}`), weightsReady]).then(([d]) => {
+    if (!d?.profile) throw new Error('empty');
+    CH = d; CHID = [server, id]; EDITS = []; PICK = (d.items.find((x) => x.slot === 'MainHand') || d.items[0])?.slot || null;
+    draw();
+  }).catch(() => {
+    $('cname').textContent = 'Non riesco a leggere questo personaggio';
+    $('csub').textContent = 'Il sito ufficiale non ha risposto. Riprova tra qualche secondo.';
+  });
+}
+window.addEventListener('popstate', fromURL);
+function fromURL() {
+  const m = (new URLSearchParams(location.search).get('ch') || '').match(/^(\d{4}):(.+)$/);
+  if (m) open(+m[1], m[2], false);
+}
+
+// ---------- drawing ----------
+function draw() { drawHero(); drawDoll(); drawInsp(); drawLedger(); drawWorth(); }
+
+function drawHero() {
+  const p = CH.profile, face = $('face');
+  face.replaceChildren();
+  if (p.profileImage) { const i = el('img'); i.src = p.profileImage.startsWith('http') ? p.profileImage : 'https://profileimg.plaync.com' + p.profileImage; i.alt = ''; i.referrerPolicy = 'no-referrer'; face.append(i); }
+  $('cname').textContent = p.characterName;
+  const il = (CH.stats.find((s) => s.type === 'ItemLevel') || {}).value;
+  $('csub').textContent = [p.className, p.serverName, p.raceName === 'Asmodians' ? 'Asmodian' : p.raceName, p.regionName, il ? `Item Level ${nf(il)}` : ''].filter(Boolean).join(' · ');
+  drawCP();
+}
+function drawCP() {
+  const base = CH.profile.combatPower, t = cpOf(totalDelta()), box = $('cpbox');
+  const sim = EDITS.length && W ? Math.round(base + t.cp) : base;
+  $('cpnum').textContent = nf(sim);
+  box.classList.toggle('sim', EDITS.length > 0 && !!W);
+  const dl = $('cpdelta');
+  if (EDITS.length && W) {
+    dl.hidden = false; dl.textContent = signed(Math.round(t.cp)) + ' CP';
+    dl.className = 'cpdelta ' + (t.cp > 0.5 ? 'up' : t.cp < -0.5 ? 'down' : '');
+    dl.classList.remove('bump'); void dl.offsetWidth; dl.classList.add('bump');
+  } else dl.hidden = true;
+  $('cpnote').textContent = EDITS.length && W ? `Simulato. Ufficiale: ${nf(base)}${t.unknown.length ? ' · alcune statistiche non sono ancora misurate' : ''}`
+    : W ? 'Valore ufficiale' : 'Valore ufficiale · i pesi del CP sono in calibrazione';
+}
+
+function slotButton(slot) {
+  const it = item(slot), b = el('button', 'slot'); b.type = 'button'; b.dataset.slot = slot;
+  b.setAttribute('aria-pressed', String(PICK === slot));
+  const edited = EDITS.some((e) => e.slot === slot);
+  if (!it) { b.classList.add('empty'); b.disabled = true; b.append(el('span', 'sl', SLOT_IT[slot] || slot)); b.setAttribute('aria-label', `${SLOT_IT[slot]}: vuoto`); return b; }
+  const g = GRADE[it.grade] || 'white';
+  b.classList.add('g-' + g); if (edited) b.classList.add('edited');
+  const ic = el('span', 'ic');
+  if (it.icon) { const i = el('img'); i.src = it.icon; i.alt = ''; i.loading = 'lazy'; ic.append(i); }
+  if (it.enchant) ic.append(el('span', 'en', '+' + it.enchant));
+  if (it.exceed) ic.append(el('span', 'ex', '✦' + it.exceed));
+  const tx = el('span', 'tx'); tx.append(el('span', 'sl', SLOT_IT[slot] || slot), el('span', 'nm', it.name || '—'));
+  b.append(ic, tx);
+  b.setAttribute('aria-label', `${SLOT_IT[slot]}: ${it.name}${it.enchant ? ' +' + it.enchant : ''}`);
+  b.addEventListener('click', () => { PICK = slot; drawDoll(); drawInsp(); if (matchMedia('(max-width: 980px)').matches) $('insp').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+  return b;
+}
+function drawDoll() {
+  $('gear-l').replaceChildren(...LEFT.map(slotButton));
+  $('gear-r').replaceChildren(...RIGHT.map(slotButton));
+  const arc = ARC.filter((s) => item(s));
+  $('gear-a').replaceChildren(...(arc.length ? [el('h3', null, 'Arcana'), ...ARC.map(slotButton)] : []));
+}
+
+function rollSelect(current, onChange) {
+  const s = el('select', 'rollk'); s.setAttribute('aria-label', 'Statistica');
+  const names = new Set(ROLLS);
+  for (const it of CH.items) for (const x of [...(it.subStats || []), ...(it.magicStoneStat || [])]) if (x?.name) names.add(x.name);
+  names.add(current);
+  for (const n of [...names].sort((a, b) => a.localeCompare(b))) s.append(Object.assign(el('option', null, n), {value: n}));
+  s.value = current; s.addEventListener('change', () => onChange(s.value));
+  return s;
+}
+function chip(delta) {
+  const c = el('span', 'chip');
+  if (!W) { c.textContent = ''; return c; }
+  const r = cpOf(delta);
+  if (r.unknown.length && !r.cp) { c.textContent = 'non misurata'; c.classList.add('na'); return c; }
+  c.textContent = signed(Math.round(r.cp)) + ' CP';
+  c.classList.add(r.cp > 0.5 ? 'up' : r.cp < -0.5 ? 'down' : 'flat');
+  return c;
+}
+// an editable stat row: original {name, value} at position idx of list kind ('sub' | 'stone') of the picked slot
+function statRow(kind, idx, orig, label) {
+  const id = `${PICK}|${kind}|${idx}`;
+  const ed = EDITS.find((e) => e.id === id);
+  const curName = ed ? ed.to.name : orig.name, curVal = ed ? ed.to.raw : num(orig.value);
+  const row = el('div', 'srow' + (ed ? ' changed' : ''));
+  const sel = rollSelect(curName, (n) => commit(n, curVal));
+  const inp = el('input', 'rollv'); inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = isPct(orig.value) ? '0.1' : '1'; inp.value = String(curVal);
+  inp.setAttribute('aria-label', `Valore di ${curName}`);
+  inp.addEventListener('change', () => commit(sel.value, num(inp.value)));
+  const unit = el('span', 'unit', isPct(orig.value) ? '%' : '');
+  const per = perPoint(key(curName, isPct(orig.value) ? '1%' : '1'));
+  const worth = el('span', 'per', per != null && W ? `1 = ${nf(per, per < 10 ? 2 : 1)} CP` : '');
+  const right = el('span', 'rgt');
+  if (ed) {
+    right.append(chip(editDelta(ed)));
+    const u = el('button', 'undo', 'Annulla'); u.type = 'button'; u.setAttribute('aria-label', `Annulla la modifica a ${label}`);
+    u.addEventListener('click', () => { EDITS = EDITS.filter((e) => e.id !== id); redraw(); });
+    right.append(u);
+  } else right.append(worth);
+  row.append(el('span', 'lbl', label), sel, inp, unit, right);
+  function commit(name, value) {
+    const pct = isPct(orig.value);
+    const from = {k: key(orig.name, pct ? '1%' : '1'), v: num(orig.value)}, to = {k: key(name, pct ? '1%' : '1'), v: value, name, raw: value};
+    EDITS = EDITS.filter((e) => e.id !== id);
+    if (!(name === orig.name && value === num(orig.value))) EDITS.push({id, slot: PICK, label: `${SLOT_IT[PICK]} · ${label}`, text: `${orig.name} ${orig.value} → ${name} ${value}${pct ? '%' : ''}`, from, to});
+    redraw();
+  }
+  return row;
+}
+function redraw() { drawCP(); drawDoll(); drawInsp(); drawLedger(); }
+
+function drawInsp() {
+  const box = $('insp'), it = item(PICK);
+  if (!it) { box.replaceChildren(el('p', 'muted', 'Scegli un pezzo a sinistra.')); return; }
+  const g = GRADE[it.grade] || 'white';
+  const head = el('div', 'ihead');
+  const ic = el('span', 'ic big g-' + g); if (it.icon) { const i = el('img'); i.src = it.icon; i.alt = ''; ic.append(i); }
+  const t = el('div');
+  t.append(el('h3', 'g-' + g, it.name || '—'));
+  t.append(el('p', 'meta', [SLOT_IT[PICK], it.categoryName, it.level ? `livello ${it.level}` : '', it.gradeName].filter(Boolean).join(' · ')));
+  head.append(ic, t);
+  const parts = [head];
+
+  // enchant: official stats of the same item at another level
+  if (it.enchantable || it.maxEnchantLevel) {
+    const ed = EDITS.find((e) => e.id === `${PICK}|enchant`);
+    const lv = ed ? ed.to : (it.enchant || 0), max = it.maxEnchantLevel || 15;
+    const en = el('div', 'ench');
+    const minus = el('button', 'step', '−'), plus = el('button', 'step', '+');
+    minus.type = plus.type = 'button'; minus.setAttribute('aria-label', 'Un livello in meno'); plus.setAttribute('aria-label', 'Un livello in più');
+    minus.disabled = lv <= 0; plus.disabled = lv >= max;
+    const val = el('span', 'ev'); val.append(el('b', null, '+' + lv), el('small', null, ` su +${max}`));
+    minus.addEventListener('click', () => setEnchant(it, lv - 1)); plus.addEventListener('click', () => setEnchant(it, lv + 1));
+    en.append(el('span', 'lbl', 'Potenziamento'), minus, val, plus);
+    if (ed) en.append(chip(ed.delta));
+    if (it.exceed) en.append(el('span', 'muted', ` · Superamento ✦${it.exceed}${it.maxExceedEnchantLevel ? ' su ' + it.maxExceedEnchantLevel : ''}`));
+    parts.push(en);
+  }
+
+  const ms = it.mainStats || [];
+  if (ms.length) {
+    const sec = el('section', 'blk'); sec.append(el('h4', null, 'Statistiche principali'));
+    const ed = EDITS.find((e) => e.id === `${PICK}|enchant`);
+    for (const s of ms) {
+      const r = el('div', 'mrow');
+      const tot = num(s.value) + num(s.extra), pct = isPct(s.value);
+      r.append(el('span', 'lbl', s.name), el('b', null, nf(tot, 1) + (pct ? '%' : '')));
+      if (num(s.extra)) r.append(el('small', 'muted', `${nf(num(s.value), 1)} + ${nf(num(s.extra), 1)} dal potenziamento`));
+      if (s.minValue) r.append(el('small', 'muted', `minimo ${s.minValue}`));
+      if (ed?.preview?.[s.name] != null && ed.preview[s.name] !== tot) r.append(el('small', 'muted', `→ ${nf(ed.preview[s.name], 1)}${pct ? '%' : ''} a +${ed.to}`));
+      sec.append(r);
+    }
+    parts.push(sec);
+  }
+  for (const s of it.surpassStats || []) parts.push(el('p', 'meta', `Superamento: ${s.name} ${s.value}`));
+
+  const sub = it.subStats || [];
+  if (sub.length || it.subStatCount) {
+    const sec = el('section', 'blk'); sec.append(el('h4', null, 'Sotto-statistiche'));
+    sec.append(el('p', 'help', 'Cambia statistica o valore per simulare un nuovo roll.'));
+    sub.forEach((s, i) => sec.append(statRow('sub', i, s, `riga ${i + 1}`)));
+    if (it.subStatCount > sub.length) sec.append(el('p', 'muted', `${it.subStatCount - sub.length} righe ancora vuote su ${it.subStatCount}.`));
+    parts.push(sec);
+  }
+  const st = it.magicStoneStat || [];
+  if (st.length || it.magicStoneSlotCount) {
+    const sec = el('section', 'blk'); sec.append(el('h4', null, 'Pietre del mana'));
+    st.forEach((s, i) => { const r = statRow('stone', i, s, `pietra ${i + 1}`); r.classList.add('gr-' + (GRADE[s.grade] || 'white')); sec.append(r); });
+    const free = (it.magicStoneSlotCount || 0) - st.length;
+    for (let i = 0; i < free; i++) sec.append(statRow('stone', st.length + i, {name: 'Attack', value: '0'}, `slot libero ${i + 1}`));
+    parts.push(sec);
+  }
+  if (it.godStoneSlotCount) parts.push(el('p', 'meta', `Pietra divina: ${it.godStoneStat?.length ? it.godStoneStat.map((x) => x.name).join(', ') : 'slot vuoto'}`));
+  if (it.subSkills?.length) {
+    const sec = el('section', 'blk'); sec.append(el('h4', null, 'Abilità extra'));
+    const ul = el('ul', 'skills'); it.subSkills.forEach((s) => ul.append(el('li', null, `${s.name} ${s.level ? 'Lv ' + s.level : ''}`))); sec.append(ul); parts.push(sec);
+  }
+  if (it.set?.name) {
+    const sec = el('section', 'blk'); sec.append(el('h4', null, `Set ${it.set.name} · ${it.set.equippedCount || 0} pezzi`));
+    for (const b of it.set.bonuses || []) sec.append(el('p', 'meta', `${b.count || b.equipCount || ''} pezzi: ${(b.descs || b.statList || []).map((x) => x.desc || x).join(', ') || b.desc || ''}`));
+    parts.push(sec);
+  }
+  if (it.sources?.length) parts.push(el('p', 'meta', 'Si ottiene da: ' + it.sources.join(', ')));
+  box.replaceChildren(...parts);
+}
+function setEnchant(it, lv) {
+  const id = `${PICK}|enchant`, cur = it.enchant || 0, slot = PICK;
+  EDITS = EDITS.filter((e) => e.id !== id);
+  if (lv === cur) { redraw(); return; }
+  const k = `${it.id}|${lv}`;
+  const got = ENCH.has(k) ? Promise.resolve(ENCH.get(k)) : getJson(`${CAPI}/item?s=${CHID[0]}&ch=${encodeURIComponent(CHID[1])}&slot=${it.slotPos}&id=${it.id}&e=${lv}`).then((d) => { ENCH.set(k, d?.mainStats || []); return ENCH.get(k); });
+  got.then((ms) => {
+    const delta = {}, preview = {};
+    const now = Object.fromEntries((it.mainStats || []).map((s) => [s.name, s]));
+    for (const s of ms) {
+      const a = num(s.value) + num(s.extra), b = now[s.name] ? num(now[s.name].value) + num(now[s.name].extra) : 0;
+      preview[s.name] = a;
+      const kk = key(s.name, s.value); delta[kk] = (delta[kk] || 0) + (a - b);
+    }
+    EDITS = EDITS.filter((e) => e.id !== id);
+    EDITS.push({id, slot, kind: 'enchant', label: `${SLOT_IT[slot]} · potenziamento`, text: `+${cur} → +${lv}`, from: cur, to: lv, delta, preview});
+    redraw();
+  }).catch(() => { $('cpnote').textContent = 'Non riesco a leggere le statistiche a quel livello. Riprova.'; });
+}
+
+function drawLedger() {
+  const box = $('ledger');
+  if (!EDITS.length) {
+    box.replaceChildren(el('h3', null, 'Le tue simulazioni'), el('p', 'muted', 'Cambia una sotto-statistica, una pietra o il potenziamento di un pezzo: qui vedi quanto CP vale ogni cambio.'));
+    return;
+  }
+  const list = el('ol', 'edits');
+  for (const e of EDITS) {
+    const li = el('li');
+    const t = el('div'); t.append(el('b', null, e.label), el('small', null, e.text));
+    const x = el('button', 'undo', 'Annulla'); x.type = 'button'; x.setAttribute('aria-label', `Annulla: ${e.label}`);
+    x.addEventListener('click', () => { EDITS = EDITS.filter((y) => y !== e); redraw(); });
+    li.append(t, chip(editDelta(e)), x); list.append(li);
+  }
+  const reset = el('button', 'linkbtn', 'Azzera tutto'); reset.type = 'button';
+  reset.addEventListener('click', () => { EDITS = []; redraw(); });
+  const h = el('div', 'lhead'); h.append(el('h3', null, 'Le tue simulazioni'), reset);
+  const parts = [h, list];
+  if (W) {
+    const t = cpOf(totalDelta()), tot = el('div', 'ltot');
+    tot.append(el('span', null, 'Totale'), chip(totalDelta()), el('b', null, nf(Math.round(CH.profile.combatPower + t.cp)) + ' CP'));
+    parts.push(tot);
+  }
+  box.replaceChildren(...parts);
+}
+
+const WORTH = [['atk', 'Attack'], ['crit', 'Critical Hit'], ['acc', 'Accuracy'], ['pen', 'Penetration'], ['def', 'Defense'], ['hp', 'HP'], ['block', 'Block'],
+  ['eva', 'Evasion'], ['critres', 'Critical Hit Resist'], ['mp', 'MP'], ['STR', 'Might'], ['AGI', 'Precision'], ['DEX', 'Dexterity'], ['CON', 'Constitution'],
+  ['damage boost%', 'Damage Boost 1%'], ['critical damage boost%', 'Critical Damage Boost 1%'], ['pve damage boost%', 'PvE Damage Boost 1%'],
+  ['weapon damage boost%', 'Weapon Damage Boost 1%'], ['damage tolerance%', 'Damage Tolerance 1%'], ['combat speed%', 'Combat Speed 1%']];
+function drawWorth() {
+  const box = $('worth');
+  if (!W) {
+    box.replaceChildren(el('p', 'muted', 'Sto ancora misurando quanto CP dà ogni statistica: seguiamo centinaia di personaggi e confrontiamo ogni cambio di equipaggiamento con il cambio di CP. I numeri compaiono qui appena le misure sono abbastanza.'));
+    return;
+  }
+  const rows = WORTH.map(([k, label]) => [label, perPoint(k), W.weights[k]?.n || 0]).filter((r) => r[1] != null).sort((a, b) => b[1] - a[1]);
+  const tb = el('table', 'wtab');
+  const thead = el('thead'), hr = el('tr'); hr.append(el('th', null, 'Statistica'), el('th', 'num', '1 punto vale'), el('th', 'num', '+10 valgono')); thead.append(hr);
+  const tbody = el('tbody');
+  for (const [label, v] of rows) { const tr = el('tr'); tr.append(el('td', null, label), el('td', 'num', nf(v, v < 10 ? 2 : 1) + ' CP'), el('td', 'num', nf(v * 10) + ' CP')); tbody.append(tr); }
+  tb.append(thead, tbody);
+  const when = W.updated ? new Date(W.updated.replace('Z', ':00Z')) : null;
+  const note = el('p', 'muted', `Misurato su ${nf(W.events)} cambi di equipaggiamento reali. Errore tipico ±${nf(W.holdout_median_abs_err || W.median_abs_err)} CP su un cambio. ` +
+    `Per te i valori di Attacco, Critico, Difesa… includono le tue percentuali da statistiche base e divine.${when && !isNaN(when) ? ' Aggiornato il ' + when.toLocaleDateString(LOCALE) + '.' : ''}`);
+  box.replaceChildren(rows.length ? tb : el('p', 'muted', 'Nessuna statistica ancora misurata.'), note);
+}
+
+fromURL();

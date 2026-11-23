@@ -325,3 +325,5 @@ details.help[open] summary { margin-bottom: 8px; }
 .when-grid td.hi { background: color-mix(in srgb, var(--down) var(--a), transparent); }
 .when-grid td.na { background: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in srgb, var(--dim) 18%, transparent) 4px 6px); }
 .when-n { margin: 6px 0 0; font-size: 12px; color: var(--dim); line-height: 1.4; }
+
+.calclink { margin: 4px 0 14px; min-height: 40px; font-size: 14px; }

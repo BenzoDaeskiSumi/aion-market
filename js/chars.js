@@ -165,6 +165,8 @@ function drawCharDetail() {
     ['Titoli', d.title?.ownedCount != null ? `${d.title.ownedCount} / ${d.title.totalCount}` : '—'], ['Titolo attivo', pr.titleName || '—']];
   facts.replaceChildren(...f.map(([k, v]) => { const x = document.createElement('div'); x.textContent = k; const b = document.createElement('b'); b.textContent = v; x.appendChild(b); return x; }));
   cd.replaceChildren();
+  const calc = document.createElement('a'); calc.className = 'btn primary calclink'; calc.href = 'calcolatore.html?ch=' + encodeURIComponent(CPICK).replace('%3A', ':');
+  calc.textContent = 'Apri nel calcolatore: pietre, sotto-statistiche e CP'; cd.appendChild(calc);
   const h3 = (t) => { const h = document.createElement('h3'); h.textContent = t; cd.appendChild(h); };
   const lm = legMember(CPICK);
   if (lm?.hist?.length) {
