@@ -248,5 +248,5 @@ export async function adviceCmd(i, env, ctx) {
       components: [{type: 1, components: [{type: 2, style: 5, label: 'Prova nel calcolatore', url: `${CALC}?ch=${c.server}:${encodeURIComponent(c.id)}`}]}]});
     } catch (e) { await hook(i, env, {content: 'Non riesco a leggere il personaggio dal sito ufficiale (o i dati del CP). Riprova tra poco.'}); }
   })());
-  return defer(true);
+  return defer(false);     // visible to everyone in the channel (the user asked)
 }
