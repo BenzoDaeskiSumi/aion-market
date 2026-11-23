@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from parse import features, godstats
 H = {'User-Agent': 'aion-market-tracker (+https://benzodaeskisumi.github.io/aion-market)', 'Accept': 'application/json',
      'Origin': 'https://aion2.plaync.com', 'Referer': 'https://aion2.plaync.com/en-us/characters/index'}
-PANEL = int(os.environ.get('CP_PANEL', '500')); BUDGET = float(os.environ.get('CP_BUDGET_MIN', '140')) * 60; T0 = time.time()
+PANEL = int(os.environ.get('CP_PANEL', '2000')); BUDGET = float(os.environ.get('CP_BUDGET_MIN', '140')) * 60; T0 = time.time()
 SERVERS = [2305, None]          # Marchutan, then every EU server (no server filter)
 DIR = sys.argv[1] if len(sys.argv) > 1 else '.'
 lock = threading.Lock(); calls = [0]
@@ -30,14 +30,16 @@ def load(name, default):
 state = load('state.json.gz', {})
 # panel: level-45 characters found by fixed searches, the PANEL smallest hashes (stable from run to run)
 found = {}
+KW = list(string.ascii_lowercase) + ['ar', 'el', 'in', 'on', 'ka', 'ra', 'ia', 'da', 'ri', 'na', 'le', 'li', 'an', 'er', 'mi', 'lo', 'ze', 'ys', 'th', 'ky']
 for srv in SERVERS:
-    for kw in list(string.ascii_lowercase):
+    for kw, page in [(k, pg) for k in KW for pg in (1, 2)]:
         s = get('https://api-search.plaync.com/aion2global/search/v2/character?' + urllib.parse.urlencode(
-            {'keyword': kw, 'page': 1, 'size': 50, 'region': 'eu', 'localeInfo': 'en-US', **({'serverId': srv} if srv else {})})) or {}
+            {'keyword': kw, 'page': page, 'size': 50, 'region': 'eu', 'localeInfo': 'en-US', **({'serverId': srv} if srv else {})})) or {}
         for c in s.get('list') or []:
             if (c.get('level') or 0) >= 45:
                 cid = urllib.parse.unquote(c['characterId']); found[hkey(c['serverId'], cid)] = (c['serverId'], cid)
 panel = sorted(found)[:PANEL]
+panel.sort(key=lambda h: h not in state)          # characters already read first: they give the changes; new ones fill the rest of the time budget
 print('found', len(found), 'panel', len(panel), 'known', sum(1 for h in panel if h in state), flush=True)
 def full(srv, cid, info, eq):
     q = urllib.parse.urlencode({'lang': 'en-US', 'characterId': cid, 'serverId': srv, 'region': 'eu'})
