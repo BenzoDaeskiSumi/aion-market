@@ -62,6 +62,9 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
 - Edits: sub-stat / stone rows (stat + value), enchant stepper; each edit = stat-key deltas; CP = sum of weight x delta x (1 + the character's % for that stat).
 - Weights: SRC data/cpweights.json, written by the original repo's 'Combat Power tracker' (scripts/cp/track.py + fit.py, every 4 h): measured from real CP changes
   of a fixed panel of characters. Without the file the page says 'in calibrazione' and shows no CP numbers. Stat keys = scripts/cp/parse.py norm(): keep in step.
+- Rolls (23 Nov, the user asked): data/rolls.json (original repo, scripts/cp/rolls.py, workflow 'Roll pools', weekly): per worn item MetaBot.GG's random-stat pool
+  [stat, min, max, pct, chance%] + n rolls (n 0 = fixed lines, not editable); stones[mana|soul][grade][stat] = real values seen on players. Sub-stat select lists
+  only the pool (with chance), slider min-max, a new stat keeps the roll quality; unknown item = nearest item of the same category/level ('stimato').
 - The CP readout is the page's one loud element; under 980 px it becomes a bar fixed at the bottom while simulating.
 
 ## Checks before pushing
