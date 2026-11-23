@@ -35,5 +35,7 @@ paths = set()
 for j in list(js)[:25]:
     u = j if j.startswith('http') else 'https://aion2.plaync.com' + j
     t = get(u, raw=True)
+    if isinstance(t, str):
+        for m in re.finditer(r'equipment/item|gameconst/item', t): print('CTX', t[max(0,m.start()-700):m.end()+500].replace('\n',' '))
     if isinstance(t, str): paths |= set(re.findall(r'["\'`](/(?:[a-z\-]+/)?api/[A-Za-z0-9_/\-]+)', t))
 print('JS files', len(js)); print('API PATHS', sorted(paths))
