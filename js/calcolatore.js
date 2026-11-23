@@ -132,6 +132,7 @@ function perPoint(k) {
 function cpOf(delta) {     // delta: {key: change} -> {cp, unknown: [keys]}
   let cp = 0; const unknown = [];
   for (const [k, v] of Object.entries(delta)) {
+    if (k === 'skillcp') { if (v == null) unknown.push(k); else cp += v; continue; }     // skills: CP already worked out from their levels
     if (!v) continue;
     const pp = perPoint(k);
     if (pp == null) unknown.push(k); else cp += pp * v;
@@ -141,6 +142,12 @@ function cpOf(delta) {     // delta: {key: change} -> {cp, unknown: [keys]}
 function editDelta(e) {
   if (e.delta) return e.delta;
   const d = {};
+  if (e.from?.sk || e.to?.kind === 'skill') {
+    d.skillcp = lineSkillCP(e.from, e.to);
+    if (!e.from?.sk && e.from?.k && Number.isFinite(e.from.v)) d[e.from.k] = -e.from.v;      // a stat line turned into a skill
+    if (e.to?.kind !== 'skill' && e.to?.k) d[e.to.k] = (d[e.to.k] || 0) + e.to.v;            // a skill line turned into a stat
+    return d;
+  }
   if (e.from?.k && Number.isFinite(e.from.v)) d[e.from.k] = (d[e.from.k] || 0) - e.from.v;
   if (e.to?.k) d[e.to.k] = (d[e.to.k] || 0) + e.to.v;
   return d;
@@ -277,31 +284,46 @@ function drawDoll() {
   $('gear-s').replaceChildren(...(CH.skills?.length ? [skillsButton()] : []));
 }
 
-// ---------- skills: every level of an active, passive or stigma skill is worth CP (about 200 each, measured by the tracker) ----------
-// official equipment -> skill.skillList: category Active | Passive | Dp (= stigma), acquired, equip, skillLevel (incl. +levels from gear and Daevanion)
+// ---------- skills: their levels are a big part of Combat Power ----------
+// official equipment -> skill.skillList: category Active | Passive | Dp (= stigma), acquired, equip, skillLevel (incl. +levels from gear and Daevanion).
+// CP of a skill (data/cpweights.json 'skills', measured by the tracker): a value per level up to 20 ('lin'), per level above 20 ('over'), and a bonus when it
+// reaches 12, 14, 16 or 20 — the levels that unlock extra effects, where CP jumps (stigma 15 -> 16 about +1,800 CP).
 const SK_CAT = {Active: 'Attive', Dp: 'Stigma', Passive: 'Passive'};
+const SK_ONE = {Active: 'attiva', Dp: 'stigma', Passive: 'passiva'};
 const SK_MIN = {Active: 1, Passive: 1, Dp: 0}, SK_MAX = {Active: 25, Passive: 25, Dp: 20};   // caps seen on 450 characters: active 23, passive 25, stigma 20
+const SK_THR = [12, 14, 16, 20];
 let SKTAB = 'Active';
+const skModel = (cat) => W?.skills?.[cat] || W?.skills?.Active || null;
+function skV(cat, L) {                 // CP a skill gives at level L
+  const m = skModel(cat); if (!m) return null; L = Math.max(0, L);
+  let v = (m.lin || 0) * Math.min(L, 20) + (m.over || 0) * Math.max(L - 20, 0);
+  for (const [t, b] of Object.entries(m.at || {})) if (L >= +t) v += b;
+  return v;
+}
+const skCP = (cat, a, b) => { const x = skV(cat, b), y = skV(cat, a); return x == null || y == null ? null : x - y; };
+const skJump = (cat, L) => (+(skModel(cat)?.at?.[L]) || 0) > (skModel(cat)?.lin || 0) * 2;     // reaching L unlocks an effect worth a CP jump
 const skEdit = (s) => EDITS.find((e) => e.id === 'skill|' + s.id);
 const skLevel = (s) => skEdit(s)?.to ?? (s.skillLevel || 0);
 const skCounts = (s) => s.category !== 'Dp' || (s.equip && s.acquired);      // stigmas count while equipped (unequipped ones show level 0 almost always)
+const skLive = () => (CH.skills || []).filter(skCounts);
+const skHi = (s) => Math.max(SK_MAX[s.category] ?? 25, s.skillLevel || 0);
+const skTotal = (c) => skLive().filter((s) => !c || s.category === c).reduce((a, s) => a + skLevel(s), 0);
 function skillsButton() {
-  const L = CH.skills, b = el('button', 'slot skslot'); b.type = 'button'; b.dataset.slot = 'skills';
+  const b = el('button', 'slot skslot'); b.type = 'button'; b.dataset.slot = 'skills';
   b.setAttribute('aria-pressed', String(PICK === 'skills'));
   if (EDITS.some((e) => e.kind === 'skill')) b.classList.add('edited');
-  const lv = L.filter(skCounts).reduce((a, s) => a + skLevel(s), 0);
-  const n = (c) => L.filter((s) => s.category === c && skCounts(s)).length;
-  const tx = el('span', 'tx'); tx.append(el('span', 'sl', 'Abilità'), el('span', 'nm', `${n('Active')} attive · ${n('Dp')} stigma · ${n('Passive')} passive`));
-  const badge = el('span', 'sklv'); badge.append(el('b', null, nf(lv)), el('small', null, 'livelli')); b.append(badge, tx);
-  b.setAttribute('aria-label', `Abilità: ${nf(lv)} livelli in totale`);
+  const tx = el('span', 'tx'); tx.append(el('span', 'sl', 'Abilità · livelli totali'), el('span', 'nm', `${nf(skTotal('Active'))} attive · ${nf(skTotal('Dp'))} stigma · ${nf(skTotal('Passive'))} passive`));
+  const badge = el('span', 'sklv'); badge.append(el('b', null, nf(skTotal())), el('small', null, 'livelli'));
+  b.append(badge, tx);
+  b.setAttribute('aria-label', `Abilità: ${nf(skTotal())} livelli in totale; ${nf(skTotal('Active'))} attive, ${nf(skTotal('Dp'))} stigma, ${nf(skTotal('Passive'))} passive`);
   b.addEventListener('click', () => { PICK = 'skills'; drawDoll(); drawInsp(); if (matchMedia('(max-width: 980px)').matches) $('insp').scrollIntoView({behavior: 'smooth', block: 'start'}); });
   return b;
 }
 function setSkill(s, lv) {
   const id = 'skill|' + s.id, from = s.skillLevel || 0;
   EDITS = EDITS.filter((e) => e.id !== id);
-  if (lv !== from) EDITS.push({id, slot: 'skills', kind: 'skill', label: `${SK_CAT[s.category] === 'Stigma' ? 'Stigma' : 'Abilità'} · ${s.name}`, text: `livello ${from} → ${lv}`,
-    from, to: lv, delta: {[skillKey(s.category)]: lv - from}});
+  if (lv !== from) EDITS.push({id, slot: 'skills', kind: 'skill', label: `${s.category === 'Dp' ? 'Stigma' : 'Abilità'} · ${s.name}`, text: `livello ${from} → ${lv}`,
+    from, to: lv, delta: {skillcp: skCP(s.category, from, lv)}});
   redraw();
 }
 function skillTile(s) {
@@ -310,7 +332,7 @@ function skillTile(s) {
   box.append(ic, el('span', 'skn', s.name));
   box.title = s.name;
   if (!live) { box.append(el('small', 'skoff', s.acquired ? 'non equipaggiata' : `non acquisita · livello ${s.needLevel || '?'}`)); return box; }
-  const st = el('div', 'skst'), lo = SK_MIN[s.category] ?? 1, hi = Math.max(SK_MAX[s.category] ?? 25, s.skillLevel || 0);
+  const st = el('div', 'skst'), lo = SK_MIN[s.category] ?? 1, hi = skHi(s);
   const minus = el('button', 'step sm', '−'), plus = el('button', 'step sm', '+');
   [minus, plus].forEach((x) => { x.type = 'button'; });
   minus.setAttribute('aria-label', `Abbassa ${s.name}`); plus.setAttribute('aria-label', `Alza ${s.name}`);
@@ -319,28 +341,49 @@ function skillTile(s) {
   const n = el('b', 'sknum', String(lv)); n.setAttribute('aria-label', `livello ${lv}`);
   st.append(minus, n, plus);
   if (ed) { const c = chip(editDelta(ed)); c.textContent = c.textContent.replace(/^≈ /, '').replace(/ CP$/, ''); c.classList.add('skchip'); c.title = 'Combat Power di questo cambio (stima)'; st.append(c); }
-  box.append(st);
+  // progress to 20 with the unlock levels marked
+  const bar = el('span', 'skbar'); bar.setAttribute('aria-hidden', 'true');
+  const fill = el('i'); fill.style.width = `${Math.min(lv, 20) / 20 * 100}%`; bar.append(fill);
+  for (const t of SK_THR.slice(0, -1)) if (skJump(s.category, t)) { const k = el('b', lv >= t ? 'on' : ''); k.style.left = `${t / 20 * 100}%`; bar.append(k); }
+  const nx = lv < hi ? skCP(s.category, lv, lv + 1) : null, jump = lv < hi && skJump(s.category, lv + 1);
+  const next = el('small', 'sknext' + (jump ? ' jump' : ''), lv >= hi ? 'livello massimo' : nx == null ? '' : `livello ${lv + 1}: ≈ +${nf(Math.round(nx))} CP${jump ? ' · sblocca un effetto' : ''}`);
+  box.append(st, bar, next);
+  if (jump) box.classList.add('nearjump');
   return box;
 }
 function drawSkills(box) {
   const L = CH.skills || [], byLv = (a, b) => (b.skillLevel || 0) - (a.skillLevel || 0);
+  const worth = skLive().reduce((a, s) => a + (skV(s.category, skLevel(s)) || 0), 0);
   const head = el('div', 'ihead'), t = el('div');
-  const lv = L.filter(skCounts).reduce((a, s) => a + skLevel(s), 0);
-  t.append(el('h3', null, 'Abilità'), el('p', 'meta', [CH.profile.className, `${nf(lv)} livelli in totale`, perText1()].filter(Boolean).join(' · ')));
+  t.append(el('h3', null, 'Abilità'), el('p', 'meta', [CH.profile.className, `${nf(skTotal())} livelli in totale`, W?.skills ? `valgono ≈ ${nf(Math.round(worth / 100) * 100)} CP` : ''].filter(Boolean).join(' · ')));
   head.append(t);
-  const tabs = el('div', 'sktabs'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Tipo di abilità');
+  // the three totals, always visible
+  const tots = el('div', 'sktots');
   for (const c of ['Active', 'Dp', 'Passive']) {
-    const b = el('button', null, `${SK_CAT[c]} `); b.type = 'button'; b.setAttribute('aria-pressed', String(SKTAB === c));
-    b.append(el('small', null, String(L.filter((s) => s.category === c && skCounts(s)).length)));
+    const b = el('button', null); b.type = 'button'; b.setAttribute('aria-pressed', String(SKTAB === c));
+    b.append(el('span', null, SK_CAT[c]), el('b', null, nf(skTotal(c))), el('small', null, `livelli · ${L.filter((s) => s.category === c && skCounts(s)).length} abilità`));
     if (EDITS.some((e) => e.kind === 'skill' && L.find((s) => 'skill|' + s.id === e.id)?.category === c)) b.classList.add('edited');
     b.addEventListener('click', () => { SKTAB = c; drawInsp(); });
-    tabs.append(b);
+    tots.append(b);
   }
-  const help = el('p', 'help', 'Ogni livello di abilità alza il Combat Power: circa 200 CP per livello, misurati sui cambi reali dei giocatori (la stima si affina da sola). ' +
-    'Il livello comprende i +livelli dati da equipaggiamento e Daevanion.');
+  tots.setAttribute('role', 'group'); tots.setAttribute('aria-label', 'Tipo di abilità');
+  const parts = [head, tots];
+  // where one more level gives the most CP right now
+  const best = skLive().map((s) => ({s, lv: skLevel(s)})).filter((x) => x.lv < skHi(x.s) && x.lv >= (SK_MIN[x.s.category] ?? 1))
+    .map((x) => ({...x, cp: skCP(x.s.category, x.lv, x.lv + 1)})).filter((x) => x.cp != null).sort((a, b) => b.cp - a.cp)[0];
+  if (best && W?.skills) {
+    const p = el('p', 'skbest');
+    p.append('Il prossimo livello che rende di più: ', el('b', null, best.s.name), ` (${SK_ONE[best.s.category]}, ${best.lv} → ${best.lv + 1}) ≈ +${nf(Math.round(best.cp))} CP.`);
+    parts.push(p);
+  }
+  const m = skModel(SKTAB);
+  const jumps = SK_THR.filter((x) => skJump(SKTAB, x));
+  const help = el('p', 'help', m ? `${SK_CAT[SKTAB]}: ogni livello vale circa ${nf(m.lin)} CP${m.over ? ` (oltre il 20: ${nf(m.over)})` : ''}` +
+    (jumps.length ? `, ma il CP salta quando un'abilità arriva a ${jumps.join(', ').replace(/, (\d+)$/, ' e $1')}: sono i livelli che sbloccano un effetto in più (${jumps.map((x) => `${x}° ≈ +${nf(Math.round(skCP(SKTAB, x - 1, x)))}`).join(', ')}).` : '.') +
+    ` Il livello comprende i +livelli da equipaggiamento e Daevanion. Stima dai cambi reali dei giocatori, si affina da sola.` : 'Il valore delle abilità è in calibrazione.');
   const grid = el('div', 'sks'), mine = L.filter((s) => s.category === SKTAB);
   grid.append(...mine.filter(skCounts).sort(byLv).map(skillTile));
-  const parts = [head, tabs, help, grid];
+  parts.push(help, grid);
   const off = mine.filter((s) => !skCounts(s));
   if (off.length) {
     const d = el('details', 'skmore'); d.append(el('summary', null, `Stigma non equipaggiate o non acquisite (${off.length})`));
@@ -349,7 +392,17 @@ function drawSkills(box) {
   }
   box.replaceChildren(...parts);
 }
-const perText1 = () => { const pp = perPoint('skill_' + SKTAB.toLowerCase()); return pp != null && W ? `1 livello ≈ ${nf(pp)} CP` : ''; };
+// a soul-bind line '+n Skill': priced where that skill's level sits (crossing 12/14/16/20 is worth much more than a low level)
+function lineSkillCP(from, to) {
+  const lvOf = (name) => (CH.skills || []).find((s) => s.name === name);
+  if (from?.sk && to?.kind === 'skill' && from.name === to.name) {
+    const s = lvOf(from.name), l = s?.skillLevel ?? from.v; return skCP(s?.category || from.cat, l, l - from.v + to.v);
+  }
+  let cp = 0;
+  if (from?.sk) { const s = lvOf(from.name), l = s?.skillLevel ?? from.v, x = skCP(s?.category || from.cat, l, l - from.v); if (x == null) return null; cp += x; }
+  if (to?.kind === 'skill') { const s = lvOf(to.name), l = s?.skillLevel || 0, x = skCP(s?.category || to.cat, l, l + to.v); if (x == null) return null; cp += x; }
+  return cp;
+}
 
 function chip(delta) {
   const c = el('span', 'chip');
@@ -376,7 +429,6 @@ function setEdit(id, label, text, from, to, same) {
 // a soul-bind line: a stat (from the piece's pool, value inside its range) OR a class skill +level — they share the same slots
 // (subStats + subSkills = subStatCount on every piece checked). A piece never has the same stat or skill twice: 'taken' = the other lines.
 const SKILL_ACTIVE = /^(Ring|Guard|Longsword|Greatsword|Dagger|Bow|Spellbook|Orb|Mace|Staff)/;     // weapons, guards, rings roll active skills; the rest passives
-const skillKey = (cat) => 'skill_' + String(cat || 'Passive').toLowerCase();
 function skillCat(it) {
   const own = (it.subSkills || []).map((x) => (CH.skills || []).find((k) => k.id === x.id)?.category).find(Boolean);
   return own || (SKILL_ACTIVE.test(it.categoryName || '') ? 'Active' : 'Passive');
@@ -407,7 +459,7 @@ function subRow(it, idx, orig, pool, random, taken) {
     return row;
   }
   const opct = orig.kind === 'stat' && isPct(orig.value), ov = orig.kind === 'skill' ? orig.level : num(orig.value);
-  const from = orig.kind === 'skill' ? {k: skillKey(orig.cat), v: orig.level} : {k: key(orig.name, opct ? '1%' : '1'), v: ov};
+  const from = orig.kind === 'skill' ? {sk: true, name: orig.name, cat: orig.cat, v: orig.level} : {k: key(orig.name, opct ? '1%' : '1'), v: ov};
   const cur = ed ? ed.to : orig.kind === 'skill' ? {kind: 'skill', name: orig.name, level: orig.level, cat: orig.cat} : {kind: 'stat', name: orig.name, raw: ov};
   const isSkill = cur.kind === 'skill', r = isSkill ? null : rOf(cur.name), pct = r ? r[3] : (!isSkill && opct);
   // the menu: the stats of the pool, then the class skills this slot can roll
@@ -438,7 +490,7 @@ function subRow(it, idx, orig, pool, random, taken) {
       const rr = rOf(to.name), p2 = rr ? rr[3] : (orig.kind === 'stat' && opct);
       let v = to.raw; if (rr) v = Math.max(rr[1], Math.min(rr[2], v)); v = snap(v, p2);
       to = {kind: 'stat', name: to.name, raw: v, pct: p2, k: key(to.name, p2 ? '1%' : '1'), v};
-    } else to = {...to, k: skillKey(to.cat), v: to.level};
+    } else to = {...to, v: to.level};
     setEdit(id, label, `${show(orig.kind === 'skill' ? orig : {...orig, pct: opct})} → ${show(to)}`, from, to, same(to));
   };
   sel.addEventListener('change', () => {
@@ -452,7 +504,7 @@ function subRow(it, idx, orig, pool, random, taken) {
   slide.addEventListener('change', () => commit({kind: 'stat', name: cur.name, raw: num(slide.value)}));
   const right = el('span', 'rgt');
   if (ed) right.append(chip(editDelta(ed)), undoBtn(id, label));
-  else right.append(el('span', 'per', isSkill ? (perPoint(skillKey(cur.cat)) != null && W ? `+1 = ${nf(perPoint(skillKey(cur.cat)), 1)} CP` : 'valore in misura') : perText(key(cur.name, pct ? '1%' : '1'))));
+  else right.append(el('span', 'per', isSkill ? (() => { const s = (CH.skills || []).find((k) => k.name === cur.name), l = s?.skillLevel || 0, x = W ? skCP(s?.category || cur.cat, l, l + 1) : null; return x != null ? `+1 livello ≈ ${nf(Math.round(x))} CP` : 'valore in misura'; })() : perText(key(cur.name, pct ? '1%' : '1'))));
   const ctl = el('div', 'rctl'); ctl.append(slide, info);
   row.append(el('span', 'lbl', label), sel, inp, el('span', 'unit', pct ? '%' : isSkill ? 'Lv' : ''), right, ctl);
   return row;
@@ -648,7 +700,7 @@ const WORTH = [['atk', 'Attack'], ['crit', 'Critical Hit'], ['acc', 'Accuracy'],
   ['pve damage boost%', 'PvE Damage Boost 1%'], ['multi-hit chance%', 'Multi-Hit Chance 1%'], ['perfect chance%', 'Perfect Chance 1%'], ['combat speed%', 'Combat Speed 1%'],
   ['move speed%', 'Move Speed 1%'], ['cooldown reduction%', 'Cooldown Reduction 1%'], ['atk%', 'Attack Increase 1%'], ['damage tolerance%', 'Damage Tolerance 1%'],
   ['status effect resist%', 'Status Effect Resist 1%'], ['Time', 'Time [Siel]'], ['Destruction', 'Destruction [Zikel]'], ['Death', 'Death [Triniel]'],
-  ['skill_active', 'Abilità attiva +1'], ['skill_passive', 'Abilità passiva +1'], ['skill_dp', 'Stigma +1'], ['flight power', 'Flight Power'], ['pvp attack', 'PvP Attack']];
+  ['flight power', 'Flight Power'], ['pvp attack', 'PvP Attack']];
 function drawWorth() {
   const box = $('worth');
   if (!W) {

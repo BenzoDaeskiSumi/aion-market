@@ -71,7 +71,11 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
 - The CP readout is the page's one loud element; under 980 px it becomes a bar fixed at the bottom while simulating.
 - Skills (23 Nov evening, the user asked after seeing shugo.gg): slot 'Abilità' under the gear (#gear-s, PICK 'skills') opens drawSkills() in the inspector: tabs Attive / Stigma / Passive
   (SKTAB), tiles with − level + (SK_MIN/SK_MAX: stigma 0-20, others 1-25), edits {id 'skill|<id>', kind 'skill', delta {skill_active|skill_passive|skill_dp: n}}; unequipped or not acquired
-  stigmas in a <details>, not editable (they count only when equipped). CH.skills = official skill.skillList (level incl. gear/Daevanion +levels). Weight ~200 CP per level (cpweights.json).
+  stigmas in a <details>, not editable (they count only when equipped). CH.skills = official skill.skillList (level incl. gear/Daevanion +levels).
+  Same evening (the user: 'levels 16-20 spike', 'show the total levels'): CP from cpweights.json 'skills' = lin per level to 20 + over per level above 20 + bonus at 12/14/16/20
+  (unlock levels): skV/skCP/skJump; edits carry delta {skillcp: CP} (cpOf adds it as is). Panel: three total cards .sktots (levels per type = tabs), 'Il prossimo livello che rende
+  di più', per tile a bar to 20 with threshold ticks + 'livello n: ≈ +x CP · sblocca un effetto'; the doll slot shows the totals per type. Soul-bind skill lines are priced
+  where that skill's level sits (lineSkillCP; from = {sk, name, cat, v}). skill_* rows left the 'Quanto vale' table.
 - 23 Nov fix (a member reported it): the gear column spilled over the inspector on PC with long item names. Every grid track in .board/.doll is minmax(0, ..)
   and its children min-width 0; slot names wrap to 2 lines (full name in the title); .rinfo wraps. Check long names (e.g. 'Splendent Ebony Dragon Lord Ring') at 1000-1920 px.
 
