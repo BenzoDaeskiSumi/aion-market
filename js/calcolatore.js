@@ -83,11 +83,45 @@ function charPct() {
   return p;
 }
 // CP of one point of a stat for this character (null = not measured yet)
-function perPoint(k) {
+// visible totals of the multiplied stats (gear, stones, Daevanion, equipped titles), x the character's %: what one more 'Attack increase 0.1%' acts on
+let TOT = null;
+function totals() {
+  if (TOT) return TOT;
+  const f = {}, add = (k, v) => { f[k] = (f[k] || 0) + v; };
+  for (const it of CH?.items || []) {
+    for (const x of it.mainStats || []) add(key(x.name, x.value), num(x.value) + num(x.extra));
+    for (const x of [...(it.subStats || []), ...(it.magicStoneStat || [])]) add(key(x.name, x.value), num(x.value));
+  }
+  for (const b of CH?.boards || []) for (const d of b.effects || []) { const r = parseDesc(d); if (r) add(r[0], r[1]); }
+  for (const t of CH?.titles?.titleList || []) for (const d of t.equipStatList || []) { const r = parseDesc(d.desc); if (r) add(r[0], r[1]); }
+  const p = charPct();
+  TOT = Object.fromEntries(Object.keys(MUL).map((k) => [k, (f[k] || 0) * (1 + (p[MUL[k]] || 0) / 100)]));
+  return TOT;
+}
+// what each point of a base stat (Might, Precision…) or god stat (Destruction, Time…) gives, read from the official profile:
+// 'Might 8 -> Attack increase +0.8%' = 0.1% per point (god stats 0.2% each of their two effects)
+function effectsPerPoint(k) {
+  const s = (CH?.stats || []).find((x) => x.type === k);
+  if (!s) return [];
+  return (s.statSecondList || []).map(parseDesc).filter(Boolean).map(([ek, v]) => [ek, s.value ? v / s.value : (GOD.indexOf(k) < 6 ? 0.1 : 0.2)]);
+}
+function directPoint(k) {
   const w = W?.weights?.[k];
   if (!w) return null;
   const p = MUL[k] ? (charPct()[MUL[k]] || 0) : 0;
   return w.w * (1 + p / 100);
+}
+function perPoint(k) {
+  if (!GOD.includes(k)) return directPoint(k);
+  // base / god stat: its own weight (if any) + the CP of the % it adds: '% of a multiplied stat' acts on that stat's total, any other % on its own weight
+  let cp = 0, known = false;
+  const own = W?.weights?.[k]; if (own && !GOD.slice(6).includes(k)) { cp += own.w; known = true; }   // base stats keep the Korean 'main stat' value
+  for (const [ek, v] of effectsPerPoint(k)) {
+    const base = Object.keys(MUL).find((m) => MUL[m] === ek);
+    if (base) { const w = W?.weights?.[base]; if (w) { cp += w.w * totals()[base] * v / 100; known = true; } }
+    else { const w = W?.weights?.[ek]; if (w) { cp += w.w * v; known = true; } }
+  }
+  return known ? cp : directPoint(k);
 }
 function cpOf(delta) {     // delta: {key: change} -> {cp, unknown: [keys]}
   let cp = 0; const unknown = [];
@@ -172,7 +206,7 @@ function open(server, id, push) {
   if (push) history.pushState(null, '', `?ch=${server}:${encodeURIComponent(id)}`);
   Promise.all([getJson(`${CAPI}/full?s=${server}&id=${encodeURIComponent(id)}`), weightsReady, rollsReady]).then(([d]) => {
     if (!d?.profile) throw new Error('empty');
-    CH = d; CHID = [server, id]; EDITS = []; PICK = (d.items.find((x) => x.slot === 'MainHand') || d.items[0])?.slot || null;
+    CH = d; CHID = [server, id]; EDITS = []; TOT = null; PICK = (d.items.find((x) => x.slot === 'MainHand') || d.items[0])?.slot || null;
     draw();
   }).catch(() => {
     $('cname').textContent = 'Non riesco a leggere questo personaggio';
