@@ -247,7 +247,7 @@ function setEdit(id, label, text, from, to, same) {
   redraw();
 }
 // a sub-stat (soul binding) row: only the stats this piece can roll, value inside its real range
-function subRow(it, idx, orig, pool, random) {
+function subRow(it, idx, orig, pool, random, taken) {      // taken = stats on the piece's other lines (a piece never has the same stat twice)
   const id = `${PICK}|sub|${idx}`, ed = EDITS.find((e) => e.id === id), label = `riga ${idx + 1}`;
   const opct = isPct(orig.value), ov = num(orig.value);
   const row = el('div', 'srow' + (ed ? ' changed' : ''));
@@ -262,7 +262,7 @@ function subRow(it, idx, orig, pool, random) {
   const cur = ed ? ed.to : {name: orig.name, raw: ov};
   const r = rOf(cur.name), pct = r ? r[3] : opct;
   const sel = el('select', 'rollk'); sel.setAttribute('aria-label', `Statistica della ${label}`);
-  const names = rows.length ? rows.map((x) => x[0]) : ROLLS.slice(); if (!names.includes(cur.name)) names.unshift(cur.name);
+  const names = (rows.length ? rows.map((x) => x[0]) : ROLLS.slice()).filter((n) => n === cur.name || !taken?.has(n)); if (!names.includes(cur.name)) names.unshift(cur.name);
   for (const n of names) { const x = rOf(n); sel.append(Object.assign(el('option', null, x ? `${n} · ${nf(x[4], 1)}%` : rows.length ? `${n} (attuale)` : n), {value: n})); }
   sel.value = cur.name;
   const inp = el('input', 'rollv'); inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = pct ? '0.1' : '1'; inp.value = String(cur.raw);
@@ -402,7 +402,8 @@ function drawInsp() {
     sec.append(el('p', 'help', !random ? 'Questo pezzo ha sotto-statistiche fisse: non si rollano.'
       : pool?.pool?.length ? `Scegli una statistica del pool di questo pezzo: il valore resta nel suo intervallo reale. Cambiando statistica tieni la stessa qualità del roll.${pool.near ? ` Pool preso da ${pool.near} (stesso tipo): gli intervalli possono variare un po'.` : ''}`
       : 'Il pool di questo pezzo non è ancora disponibile: puoi scegliere qualsiasi statistica e valore.'));
-    sub.forEach((s, i) => sec.append(subRow(it, i, s, random ? pool : null, random)));
+    const curName = (i) => EDITS.find((e) => e.id === `${PICK}|sub|${i}`)?.to.name || sub[i].name;
+    sub.forEach((s, i) => sec.append(subRow(it, i, s, random ? pool : null, random, new Set(sub.map((_, j) => j !== i ? curName(j) : null).filter(Boolean)))));
     const tot = Math.max(it.subStatCount || 0, pool?.n || 0);
     if (random && tot > sub.length) sec.append(el('p', 'muted', `${tot - sub.length} righe ancora da sbloccare su ${tot}.`));
     parts.push(sec);
