@@ -202,3 +202,8 @@ select:disabled { opacity: .5; }
 .csrv { flex: 0 0 auto; max-width: 42%; min-height: 50px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--field); font-size: 15px; }
 .csrv:focus { border-color: var(--accent); outline: none; }
 @media (max-width: 560px) { .find { flex-wrap: wrap; } .csrv { flex: 1 1 100%; max-width: none; min-height: 46px; } }
+.realbox { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 14px; padding: 12px; border-radius: var(--r-sm); background: var(--faint); }
+.realbox .help { grid-column: 1 / -1; margin: 0; }
+.realf { display: grid; gap: 4px; font-size: 12.5px; color: var(--dim); }
+.realf input { min-height: 34px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--field); text-align: right; font-variant-numeric: tabular-nums; min-width: 0; }
+.realf input:focus { border-color: var(--accent); outline: none; }

@@ -94,10 +94,13 @@ function totals() {
   }
   for (const b of CH?.boards || []) for (const d of b.effects || []) { const r = parseDesc(d); if (r) add(r[0], r[1]); }
   for (const t of CH?.titles?.titleList || []) for (const d of t.equipStatList || []) { const r = parseDesc(d.desc); if (r) add(r[0], r[1]); }
-  const p = charPct();
-  TOT = Object.fromEntries(Object.keys(MUL).map((k) => [k, (f[k] || 0) * (1 + (p[MUL[k]] || 0) / 100)]));
+  const p = charPct(), real = realTotals();
+  TOT = Object.fromEntries(Object.keys(MUL).map((k) => [k, real[k] || (f[k] || 0) * (1 + (p[MUL[k]] || 0) / 100)]));
   return TOT;
 }
+// the character's real Attack / Defense / HP from the in-game window (P), typed by the user: the armory hides part of them (base stats, breakthrough…)
+const REAL_KEY = () => 'aion-calc-real:' + (CHID ? CHID.join(':') : '');
+const realTotals = () => { try { return JSON.parse(lsGet(REAL_KEY()) || '{}'); } catch (e) { return {}; } };
 // what each point of a base stat (Might, Precision…) or god stat (Destruction, Time…) gives, read from the official profile:
 // 'Might 8 -> Attack increase +0.8%' = 0.1% per point (god stats 0.2% each of their two effects)
 function effectsPerPoint(k) {
@@ -587,7 +590,16 @@ function drawWorth() {
     : el('p', 'muted', `Misurato su ${nf(W.events)} cambi di equipaggiamento reali. Errore tipico ±${nf(W.holdout_median_abs_err || W.median_abs_err)} CP su un cambio. ` +
     `Per te i valori di Attacco, Critico, Difesa… includono le tue percentuali da statistiche base e divine.${when && !isNaN(when) ? ' Aggiornato il ' + when.toLocaleDateString(LOCALE) + '.' : ''}`);
   const star = el('p', 'muted', '* stima più grezza: la tabella coreana non le elenca. PvP e Flight Power non contano per il Combat Power.');
-  box.replaceChildren(rows.length ? tb : el('p', 'muted', 'Nessuna statistica ancora misurata.'), star, note);
+  // real totals: makes Might, Destruction, Justice… exact for this character
+  const real = realTotals(), form = el('div', 'realbox');
+  form.append(el('p', 'help', 'Più preciso: scrivi i tuoi valori dalla finestra del personaggio in gioco (tasto P). L\'armeria non li mostra tutti, e servono per Might, Destruction, Justice…'));
+  for (const [k, label] of [['atk', 'Attacco'], ['def', 'Difesa'], ['hp', 'HP']]) {
+    const lab = el('label', 'realf'), inp = el('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '0'; inp.placeholder = nf(Math.round(totals()[k] || 0));
+    inp.value = real[k] ? String(real[k]) : '';
+    inp.addEventListener('change', () => { const r = realTotals(); if (num(inp.value) > 0) r[k] = num(inp.value); else delete r[k]; lsSet(REAL_KEY(), JSON.stringify(r)); TOT = null; drawWorth(); redraw(); });
+    lab.append(el('span', null, label), inp); form.append(lab);
+  }
+  box.replaceChildren(rows.length ? tb : el('p', 'muted', 'Nessuna statistica ancora misurata.'), form, star, note);
 }
 
 fromURL();
