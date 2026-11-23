@@ -114,7 +114,17 @@ const item = (slot) => (CH?.items || []).find((x) => x.slot === slot);
 
 // ---------- search ----------
 let ST = null, SKEY = '';
-const cq = $('cq'), cres = $('cres');
+const cq = $('cq'), cres = $('cres'), csrv = $('csrv');
+// server filter (Elyos / Asmodian groups from the official server list), remembered in localStorage 'aion-calc-srv'
+getJson(`${CAPI}/meta`).then((m) => {
+  for (const [race, label] of [[2, 'Asmodiani'], [1, 'Elyos']]) {
+    const g = el('optgroup'); g.label = label;
+    for (const x of (m.servers || []).filter((x) => x.race === race).sort((a, b) => a.name.localeCompare(b.name))) g.append(Object.assign(el('option', null, x.name), {value: String(x.id)}));
+    csrv.append(g);
+  }
+  csrv.value = lsGet('aion-calc-srv') || '';
+}).catch(() => {});
+csrv.addEventListener('change', () => { lsSet('aion-calc-srv', csrv.value); const q = cq.value.trim(); if (q.length >= 2) search(q); });
 cq.addEventListener('input', () => {
   clearTimeout(ST);
   const q = cq.value.trim();
@@ -135,12 +145,12 @@ cres.addEventListener('keydown', (e) => {
 });
 document.addEventListener('click', (e) => { if (!e.target.closest('.find')) { cres.hidden = true; cq.setAttribute('aria-expanded', 'false'); } });
 function search(q) {
-  SKEY = q;
+  SKEY = q + '|' + csrv.value; const key = SKEY;
   cres.replaceChildren(el('p', 'muted', 'Cerco…')); cres.hidden = false; cq.setAttribute('aria-expanded', 'true');
-  getJson(`${CAPI}/search?q=${encodeURIComponent(q)}&p=1`).then((d) => {
-    if (SKEY !== q) return;
+  getJson(`${CAPI}/search?q=${encodeURIComponent(q)}&p=1${csrv.value ? '&s=' + csrv.value : ''}`).then((d) => {
+    if (SKEY !== key) return;
     const list = (d.list || []).filter((c) => c.level >= 1).slice(0, 12);
-    if (!list.length) { cres.replaceChildren(el('p', 'muted', 'Nessun personaggio con questo nome.')); return; }
+    if (!list.length) { cres.replaceChildren(el('p', 'muted', csrv.value ? 'Nessun personaggio con questo nome su questo server.' : 'Nessun personaggio con questo nome: prova a scegliere il server.')); return; }
     cres.replaceChildren(...list.map((c) => {
       const b = el('button'); b.type = 'button'; b.setAttribute('role', 'option');
       const f = el('span', 'mini');
@@ -150,7 +160,7 @@ function search(q) {
       b.addEventListener('click', () => { cres.hidden = true; cq.setAttribute('aria-expanded', 'false'); cq.value = c.name; open(c.server, c.id, true); });
       return b;
     }));
-  }).catch(() => { if (SKEY === q) cres.replaceChildren(el('p', 'err', 'Il sito ufficiale non risponde. Riprova tra poco.')); });
+  }).catch(() => { if (SKEY === key) cres.replaceChildren(el('p', 'err', 'Il sito ufficiale non risponde. Riprova tra poco.')); });
 }
 
 // ---------- load a character ----------
@@ -256,8 +266,17 @@ function skillCat(it) {
   const own = (it.subSkills || []).map((x) => (CH.skills || []).find((k) => k.id === x.id)?.category).find(Boolean);
   return own || (SKILL_ACTIVE.test(it.categoryName || '') ? 'Active' : 'Passive');
 }
+// the skills this piece can roll for this character's class (MetaBot.GG 'Random skill options': chance each, highest level);
+// without that data, the class's own skills of the slot's kind
+function skillPool(it) {
+  const all = R?.items?.[it.name]?.skills; if (!all) return null;
+  const cls = String(CH.profile?.className || '').toLowerCase().replace(/\s/g, '');
+  return Object.entries(all).find(([c]) => c.toLowerCase().replace(/\s/g, '') === cls)?.[1] || null;
+}
 function skillChoices(it) {
-  const cat = skillCat(it), seen = new Set();
+  const cat = skillCat(it), p = skillPool(it);
+  if (p?.list?.length) return p.list.map(([id, name]) => ({name, cat: (CH.skills || []).find((k) => k.id === id || k.name === name)?.category || cat, each: p.each, max: p.max}));
+  const seen = new Set();
   return (CH.skills || []).filter((k) => k.category === cat && !seen.has(k.name) && seen.add(k.name)).map((k) => ({name: k.name, cat}));
 }
 function subRow(it, idx, orig, pool, random, taken) {
@@ -282,19 +301,21 @@ function subRow(it, idx, orig, pool, random, taken) {
   const names = (rows.length ? rows.map((x) => x[0]) : ROLLS.slice()).filter((n) => n === cur.name || !taken?.has(n));
   if (!isSkill && !names.includes(cur.name)) names.unshift(cur.name);
   for (const n of names) { const x = rOf(n); gS.append(Object.assign(el('option', null, x ? `${n} · ${nf(x[4], 1)}%` : rows.length ? `${n} (attuale)` : n), {value: 'stat:' + n})); }
-  const gK = el('optgroup'); gK.label = 'Abilità +1';
+  const gK = el('optgroup'); gK.label = 'Abilità di classe';
   const sk = skillChoices(it).filter((k) => k.name === cur.name || !taken?.has(k.name));
   if (isSkill && !sk.some((k) => k.name === cur.name)) sk.unshift({name: cur.name, cat: cur.cat});
-  for (const k of sk) gK.append(Object.assign(el('option', null, `${k.name} +1`), {value: 'skill:' + k.name}));
+  for (const k of sk) gK.append(Object.assign(el('option', null, `${k.name}${k.each ? ` · ${nf(k.each, 1)}%` : ''}`), {value: 'skill:' + k.name}));
+  const maxLv = skillPool(it)?.max || 5;
   sel.append(gS); if (sk.length) sel.append(gK);
   sel.value = (isSkill ? 'skill:' : 'stat:') + cur.name;
   const inp = el('input', 'rollv'); inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = pct ? '0.1' : '1';
   inp.value = String(isSkill ? cur.level : cur.raw); inp.setAttribute('aria-label', isSkill ? `Livello di ${cur.name}` : `Valore di ${cur.name}`);
-  if (isSkill) { inp.min = 1; inp.max = 5; } else if (r) { inp.min = r[1]; inp.max = r[2]; }
+  if (isSkill) { inp.min = 1; inp.max = maxLv; } else if (r) { inp.min = r[1]; inp.max = r[2]; }
   const slide = el('input', 'rolls'); slide.type = 'range';
   if (r) { slide.min = r[1]; slide.max = r[2]; slide.step = pct ? '0.1' : '1'; slide.value = String(cur.raw); slide.setAttribute('aria-label', `Valore di ${cur.name} nel suo intervallo`); }
   else slide.hidden = true;
-  const info = el('span', 'rinfo', isSkill ? `abilità di classe · ${skillCat(it) === 'Active' ? 'attiva' : 'passiva'}`
+  const sp = skillPool(it);
+  const info = el('span', 'rinfo', isSkill ? `abilità di classe · ${skillCat(it) === 'Active' ? 'attiva' : 'passiva'}${sp ? ` · livello massimo ${sp.max}${sp.each ? ` · ognuna esce nel ${nf(sp.each, 1)}% dei roll abilità` : ''}` : ''}`
     : r ? `${nf(r[1], 1)}${pct ? '%' : ''} – ${nf(r[2], 1)}${pct ? '%' : ''} · ${nf(r[4], 1)}% di uscire` : rows.length ? 'non in questo pool' : 'intervallo non ancora disponibile');
   const same = (to) => to.kind === orig.kind && to.name === orig.name && (to.kind === 'skill' ? to.level === orig.level : to.raw === ov);
   const commit = (to) => {
@@ -311,7 +332,7 @@ function subRow(it, idx, orig, pool, random, taken) {
     const q = isSkill ? 0.5 : quality(cur.raw, rOf(cur.name)), rr = rOf(name);    // a new stat keeps the roll quality (from a skill: the middle of the range)
     commit({kind: 'stat', name, raw: rr ? rr[1] + q * (rr[2] - rr[1]) : (isSkill ? 0 : cur.raw)});
   });
-  inp.addEventListener('change', () => commit(isSkill ? {...cur, level: Math.max(1, Math.min(5, Math.round(num(inp.value))))} : {kind: 'stat', name: cur.name, raw: num(inp.value)}));
+  inp.addEventListener('change', () => commit(isSkill ? {...cur, level: Math.max(1, Math.min(maxLv, Math.round(num(inp.value))))} : {kind: 'stat', name: cur.name, raw: num(inp.value)}));
   slide.addEventListener('input', () => { inp.value = slide.value; });
   slide.addEventListener('change', () => commit({kind: 'stat', name: cur.name, raw: num(slide.value)}));
   const right = el('span', 'rgt');

@@ -195,3 +195,10 @@ select:disabled { opacity: .5; }
 .credit { margin: 22px 0 0; color: var(--dim); font-size: 13px; }
 
 .prov { border-left: 3px solid var(--accent); padding-left: 10px; }
+
+/* server filter next to the name */
+.find { display: flex; gap: 8px; max-width: 720px; }
+.find input { flex: 1 1 auto; min-width: 0; }
+.csrv { flex: 0 0 auto; max-width: 42%; min-height: 50px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--field); font-size: 15px; }
+.csrv:focus { border-color: var(--accent); outline: none; }
+@media (max-width: 560px) { .find { flex-wrap: wrap; } .csrv { flex: 1 1 100%; max-width: none; min-height: 46px; } }
