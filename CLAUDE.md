@@ -331,6 +331,11 @@ each legion will get its own section later; verification like MarchutanEU; separ
     cron: 10 vlinks per run (refresh, nick follows an in-game rename if the nick still was the old name), deletes other people's messages in ✅・verifica.
     KV vlink:<uid> {server,id,name,t}, vchar:<server>:<id> = uid, vreq:<uid> = 'channel:message' of the pending card. /sweep?k&from&n = manual batches (used for the migration
     of the old /collega links, 11 Nov). Staff = Admin/Moderatore/Helper or admin/manage-server/manage-roles/moderate perms (lib isStaff).
+  * Gear commands (23 Nov 2026, the user asked; ita/gear.js, same data/rules as aion2italia.com/calcolatore.html): /gear [personaggio] (equipment embed + menu gp:<server>:<id>
+    -> ephemeral piece detail: sub-stats with range bar/chance/CP, stones, set), /roll pezzo statistica valore [riga] [personaggio] (autocomplete: own pieces first, then
+    data/rolls.json items; stat = that item's pool; quality %, chance, CP alone and vs the weakest/chosen line), /consiglio [personaggio] (best roll per line + best stone per
+    grade, by CP; stats whose weight is only a rough guess are left out; pieces below max enchant listed). Own character = vlink. CP tier roles 'CP 100k+'…'CP 300k+'
+    (separator 'Combat Power', ita.py) set by applyVerify/refresh like GS. Gettulio's weekly report head has a 🏆 podium of CP gained.
   * Legions (Alberto): button 🏰 lg:open in 🎫・ticket -> private thread (verified only; legion = official profile.regionName) with ✅ lg:ok:<uid> (staff) / 🔒 lg:close;
     approve (or /legione leader:@x) = Legion Leader role + role '🏰 <legion>' (created once, under Legion Leader) on every verified member whose vlink.legion matches (35 at once,
     the cron does the rest); refresh() keeps exactly the member's legion role (KV legrole:<server>:<legion> = {role, leader, name}). vlink.legion filled by refresh.
