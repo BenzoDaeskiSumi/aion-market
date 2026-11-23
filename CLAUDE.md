@@ -36,6 +36,17 @@ Overview for a new model: docs/HANDOFF.md (architecture, how-to, Mauro, rules). 
   data/patterns.json (dispatch with post=no to refresh it without posting on Discord). Item detail on both sites: '#when' panel 'Quando conviene comprare'
   (drawWhen in js/market.js: best/worst cell + 7x4 heatmap, green = cheaper; EN/ES/FR entries + one EN_RE/ES_RE/FR_RE pattern); italia hides it on Elyos servers.
 
+## Gear calculator + Combat Power study (23 Nov 2026, the user asked: better than kisk.app, exact CP per stat roll)
+- Page on aion2italia.com only (italia-site calcolatore.html, see its CLAUDE.md). Worker routes /char/full and /char/item (bot/src/index.js charApi).
+- Official armory facts: /api/character/equipment/item?id&enchantLevel&characterId&serverId&slotPos&lang=en-US&region=eu gives mainStats (value + extra = enchant
+  bonus), subStats, magicStoneStat, subSkills, set, sources; works for OTHER enchant levels too, but only with the character context (gameconst/item 404s).
+  /api/character/daevanion/detail?...&boardId=<id> = nodes with effect texts. info.stat.statList = base + god stats only (with their % in statSecondList), NO final
+  Attack/Crit totals. NCSOFT never published the CP formula (server side); KR table (Attack 1.25, Def 1, Crit .25, HP .05, 1% = 100) does NOT fit global data.
+- Cross-section (scripts/cp/collect.py -> 'Combat Power sample', 450 chars) explains CP only to ~7% (hidden collections etc.): so CP weights are MEASURED from
+  changes: scripts/cp/track.py follows a panel of 500 level-45 characters (kept by sha256(server:id), no ids/names stored) every 4 h (started by sync.yml),
+  records CP change vs stat change (events.jsonl.gz on the 'cpdata' branch), scripts/cp/fit.py (robust least squares, multipliers from base/god %) ->
+  data/cpweights.json on main (read by the page). Stat keys: scripts/cp/parse.py norm() = js/calcolatore.js norm() on italia-site.
+
 ## Copyright (13 Nov 2026, the user asked, after someone copied Gettulio's Ludra list)
 - Everything we made is '© 2026 BenzoDaeskiSumi, all rights reserved': LICENSE (IT+EN, proprietary, third-party data/libs excluded) on main and italia-site,
   a one-line header comment on every authored .js/.mjs/.py/.css/.html/workflow (keep it on new files), visible line in the site footers (i18n 'Tutti i diritti riservati'),
