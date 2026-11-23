@@ -494,7 +494,7 @@ function drawWorth() {
   const when = W.updated ? new Date(W.updated.replace('Z', ':00Z')) : null;
   const note = W.provisional
     ? el('p', 'muted prov', 'Stima provvisoria: la community coreana ha ricostruito quanto CP dà ogni statistica; confrontandola con 450 personaggi europei va moltiplicata per circa 5. ' +
-      'È indicativa (può sbagliare anche del 30–40% su una singola statistica): stiamo misurando i valori veri sui cambi reali dei giocatori e la tabella si aggiornerà da sola.')
+      'È indicativa (su una singola statistica può sbagliare anche della metà): stiamo misurando i valori veri sui cambi reali dei giocatori e la tabella si aggiornerà da sola.')
     : el('p', 'muted', `Misurato su ${nf(W.events)} cambi di equipaggiamento reali. Errore tipico ±${nf(W.holdout_median_abs_err || W.median_abs_err)} CP su un cambio. ` +
     `Per te i valori di Attacco, Critico, Difesa… includono le tue percentuali da statistiche base e divine.${when && !isNaN(when) ? ' Aggiornato il ' + when.toLocaleDateString(LOCALE) + '.' : ''}`);
   box.replaceChildren(rows.length ? tb : el('p', 'muted', 'Nessuna statistica ancora misurata.'), note);
