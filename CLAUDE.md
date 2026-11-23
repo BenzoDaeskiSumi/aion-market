@@ -43,7 +43,7 @@ Overview for a new model: docs/HANDOFF.md (architecture, how-to, Mauro, rules). 
   /api/character/daevanion/detail?...&boardId=<id> = nodes with effect texts. info.stat.statList = base + god stats only (with their % in statSecondList), NO final
   Attack/Crit totals. NCSOFT never published the CP formula (server side); KR table (Attack 1.25, Def 1, Crit .25, HP .05, 1% = 100) does NOT fit global data.
 - Cross-section (scripts/cp/collect.py -> 'Combat Power sample', 450 chars) explains CP only to ~7% (hidden collections etc.): so CP weights are MEASURED from
-  changes: scripts/cp/track.py follows a panel of 500 level-45 characters (kept by sha256(server:id), no ids/names stored) every 4 h (started by sync.yml),
+  changes: scripts/cp/track.py follows a panel of 2,000 level-45 characters (kept by sha256(server:id), no ids/names stored; known ones first, new ones within the time budget) every 2 h (started by sync.yml),
   records CP change vs stat change (events.jsonl.gz on the 'cpdata' branch), scripts/cp/fit.py (robust least squares, multipliers from base/god %) ->
   data/cpweights.json on main (read by the page). Since 23 Nov snapshots also keep skc (skill levels per category) so events give dskc and the fit measures skill_active/passive/dp. Roll pools: scripts/cp/rolls.py ('Roll pools', weekly) -> data/rolls.json (MetaBot.GG item pages, with permission:
   random stats per item + manastone values seen on players; checked 23 Nov: 13,474 real sub-stats all in their item's pool). Stat keys: scripts/cp/parse.py norm() = js/calcolatore.js norm() on italia-site.
