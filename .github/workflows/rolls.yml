@@ -1,0 +1,19 @@
+# © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE.
+# Gear calculator: random-stat pools of worn items (MetaBot.GG, with permission) + manastone values -> data/rolls.json on main
+name: Roll pools
+on:
+  workflow_dispatch: {}
+  schedule: [{cron: '41 5 * * 1'}]
+permissions:
+  contents: write
+jobs:
+  rolls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch -q origin cpdata && git show origin/cpdata:cp_sample.json.gz > /tmp/cp_sample.json.gz
+      - run: python3 -u scripts/cp/rolls.py /tmp/cp_sample.json.gz data/rolls.json
+      - run: |
+          git config user.name BenzoDaeskiSumi && git config user.email 173538282+BenzoDaeskiSumi@users.noreply.github.com
+          git add data/rolls.json && git commit -qm "Roll pools for the gear calculator" && git pull -q --rebase origin main && git push -q origin HEAD:main || echo "no change"
