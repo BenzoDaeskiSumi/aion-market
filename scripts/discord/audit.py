@@ -10,16 +10,4 @@ def api(m, p, b=None):
 me = api('GET', '/users/@me')['id']
 ch = next(c for c in api('GET', f'/guilds/{G}/channels') if c['type'] in (0, 5) and 'patch-e-news' in c['name'])
 msg = next(m for m in api('GET', f"/channels/{ch['id']}/messages?limit=30") if m['author']['id'] == me and m.get('embeds') and m['embeds'][0].get('title') == 'Tico Direct: cosa cambia e cosa arriva')
-emb = msg['embeds']
-for e in emb:                                   # keep the embeds as posted (drop read-only fields Discord adds)
-    e.pop('type', None); e.pop('content_scan_version', None)
-    if e.get('image'): e['image'] = {'url': e['image']['url']}
-emb[-1]['image'] = {'url': 'attachment://' + NAME}
-payload = {'embeds': emb, 'attachments': [{'id': 0, 'filename': NAME, 'description': 'Roadmap della Season 2 di AION 2: dicembre, gennaio, febbraio'}]}
-b = uuid.uuid4().hex
-body = (f'--{b}\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n{json.dumps(payload)}\r\n'
-        f'--{b}\r\nContent-Disposition: form-data; name="files[0]"; filename="{NAME}"\r\nContent-Type: image/jpeg\r\n\r\n').encode() + open(IMG, 'rb').read() + f'\r\n--{b}--\r\n'.encode()
-r = urllib.request.Request(f"https://discord.com/api/v10/channels/{ch['id']}/messages/{msg['id']}", method='PATCH', data=body,
-                           headers={'Authorization': 'Bot ' + T, 'Content-Type': f'multipart/form-data; boundary={b}', 'User-Agent': 'DiscordBot (aion-market, 1)'})
-out = json.loads(urllib.request.urlopen(r, timeout=60).read())
-print('edited', bool(out.get('id')), 'attachments', len(out.get('attachments') or []), 'embeds', len(out.get('embeds') or []))
+print('attachments', [a.get('filename') for a in msg.get('attachments') or []]); print('images', [((e.get('image') or {}).get('url') or '')[:60] for e in msg['embeds']])
