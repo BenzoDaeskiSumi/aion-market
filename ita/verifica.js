@@ -15,7 +15,7 @@ const PICK = {Interessi: [['PvE', '🐉', 'dungeon, boss, raid'], ['PvP', '⚔�
 const SITE = 'https://benzodaeskisumi.github.io/aion-market';
 const BANNER = {Interessi: 'interessi', Ping: 'ping', 'Force PvP': 'force', auto: 'auto'};
 // Combat Power tiers (23 Nov 2026, the user asked): one role at a time, like Gear Score
-const CP_TIERS = [300000, 250000, 200000, 150000, 100000];
+const CP_TIERS = Array.from({length: 28}, (_, i) => 300000 - i * 10000);   // 24 Nov (the user asked): one tier every 10k, 300k+ … 30k+ (below 30k: none)
 const cpTier = (cp) => CP_TIERS.find((t) => cp >= t);
 const GROUPS = {Verificato: ['Verificato'], Fazione: FACTIONS, Classe: CLASSES, 'Gear Score': GS_TIERS.map((t) => `GS ${t}+`), 'Combat Power': CP_TIERS.map((t) => `CP ${t / 1000}k+`), Interessi: PICK.Interessi.map((x) => x[0]), Ping: PICK.Ping.map((x) => x[0]), 'Force PvP': PICK['Force PvP'].map((x) => x[0])};
 const CARD_COLOR = {Elyos: 0x7fc8f8, Asmodiani: 0xb565d8};

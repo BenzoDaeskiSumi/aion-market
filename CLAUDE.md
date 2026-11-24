@@ -344,8 +344,9 @@ each legion will get its own section later; verification like MarchutanEU; separ
   * Gear commands (23 Nov 2026, the user asked; ita/gear.js, same data/rules as aion2italia.com/calcolatore.html): /gear [personaggio] (equipment embed + menu gp:<server>:<id>
     -> ephemeral piece detail: sub-stats with range bar/chance/CP, stones, set), /roll pezzo statistica valore [riga] [personaggio] (autocomplete: own pieces first, then
     data/rolls.json items; stat = that item's pool; quality %, chance, CP alone and vs the weakest/chosen line), /consiglio [personaggio] (best roll per line + best stone per
-    grade, by CP; stats whose weight is only a rough guess are left out; pieces below max enchant listed). Own character = vlink. CP tier roles 'CP 100k+'…'CP 300k+'
-    (separator 'Combat Power', ita.py) set by applyVerify/refresh like GS. Gettulio's weekly report head has a 🏆 podium of CP gained.
+    grade, by CP; stats whose weight is only a rough guess are left out; pieces below max enchant listed). Own character = vlink. CP tier roles (separator 'Combat Power', ita.py) set by applyVerify/refresh like GS:
+    since 24 Nov (the user asked) one every 10k, 'CP 300k+' … 'CP 30k+' (28; below 30k none; level-45 panel: 1% < 35k, 99% < 250k). Created/ordered by a one-off: single-role position
+    PATCHes don't converge, one BULK PATCH that permutes the same position numbers of the roles under Mauro's top role works (a full ita-apply would also move legion/team roles). Gettulio's weekly report head has a 🏆 podium of CP gained.
   * Legions (Alberto): button 🏰 lg:open in 🎫・ticket -> private thread (verified only; legion = official profile.regionName) with ✅ lg:ok:<uid> (staff) / 🔒 lg:close;
     approve (or /legione leader:@x) = Legion Leader role + role '🏰 <legion>' (created once, under Legion Leader) on every verified member whose vlink.legion matches (35 at once,
     the cron does the rest); refresh() keeps exactly the member's legion role (KV legrole:<server>:<legion> = {role, leader, name}). vlink.legion filled by refresh.
