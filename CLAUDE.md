@@ -367,7 +367,14 @@ each legion will get its own section later; verification like MarchutanEU; separ
     with '🔒 Chiudi vocali (staff)' (lr:<id>:close, shown while R.voice exists); KV kept 30 days while voices exist (EXP).
     Full room = 2 TEMPORARY voice channels in VOCALI (one per party: its 5 + staff + Gettulio; overwrites follow changes).
     Staff edit: '✏️ Gestisci (staff)' -> ephemeral user select le:<id> -> place select lm:<id>:<uid> (party+role or out); same place() as the buttons, board PATCHed,
-    a short note under the board. Gettulio's role has Manage Channels + Manage Roles + voice perms (audit.py one-off, 12 Nov). /tick = cleanup + roomsTick.
+    a short note under the board.
+    24 Nov (the user asked: 'from the edit button change ANY setting, the team too' + 'one single reserve button'): the button is now '✏️ Modifica' -> async editPanel(env, ...)
+    = place select lm (after picking) · user select le · team select lx:<id> ('Nessun team' + up to 24 teams; sets/clears R.team, seats recomputed, moved() + fullCall like place) ·
+    buttons lz:<id>:form (modal lf:<id>: titolo, quando via parseQuando, note; renames the room role and party voices, a time change resets pinged/called and TAGS the room role
+    under the board) and lz:<id>:ping (Ping Ludra again while seats are free, R.lastPing, 30 min apart). Staff get everything; the room's creator (R.by) only the form.
+    Reserve row of 4 buttons -> ONE '🪑 Riserva' (lr:<id>:res, control row: Riserva | Ritira | Modifica | Annulla | [Chiudi vocali]): role from the member's class role
+    (Templar tank, Cleric, Chanter, other classes DPS; classGuess), ephemeral confirmation with select lv:<id> to change it; no class role -> the select first.
+    Old boards' r:<k> buttons still work; GET /tick?redraw=1 re-renders every open board with the current buttons. Gettulio's role has Manage Channels + Manage Roles + voice perms (audit.py one-off, 12 Nov). /tick = cleanup + roomsTick.
     Teams (18 Nov, the user asked): /team crea|aggiungi|togli|lista|elimina (staff, default perm Manage Messages; KV teams = {slug: {name, m: [uid]}}, up to 5 users per call);
     /raid team:<autocomplete> copies the team into the room (R.team = {id, name, m}); seat() puts team members first in each role queue (teamFirst), so a team
     member takes a non-member's seat and the non-member slides to the other party or the reserves (moved() posts '⬇️ … sei in riserva'); members marked ⭐ on the

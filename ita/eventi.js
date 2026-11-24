@@ -7,7 +7,8 @@
 //    Gettulio tags the role 1 hour before and again 15 minutes before; the role is deleted VOICE_TTL after the start.
 //    The party voice channels are visible to every verified member (only the party + staff can join) and stay until the staff presses 🔒 Chiudi vocali.
 //  * When the room is full: two TEMPORARY voice channels (one per party, only its 5 members + staff), kept in sync while people change.
-//  * Staff (Admin/Moderatore/Helper) edit the list with ✏️ Gestisci: ephemeral user select le:<id> -> place select lm:<id>:<uid> (party + role, or out).
+//  * ✏️ Modifica (24 Nov): ephemeral panel = move people (le:/lm:), team (lx:), title/time/notes (lz:form -> modal lf:), call Ping Ludra again (lz:ping); staff only,
+//    the room's creator gets title/time/notes. 🪑 Riserva = ONE button: role from the class role (Templar tank, Cleric, Chanter, else DPS), menu lv: to change it.
 //  * Teams (18 Nov, the user asked): the staff builds named teams with /team; /raid team:<name> gives that team's members PRIORITY: when one of them takes
 //    a seat held by a non-member, the non-member slides to the other party (same role, if free) or to the reserves, and gets a message. Rooms keep a copy
 //    of the team (R.team = {id, name, m}) that /team changes update while the room is open.
@@ -61,13 +62,12 @@ function board(R, prefix) {
       description: [`🕙 <t:${ts}:F> · <t:${ts}:R>`, R.note ? `\n${R.note}` : '',
         '\nScegli party e ruolo. Ogni party: 1 tank, 1 cleric, 1 chanter, 2 DPS.',
         R.team ? `👥 Priorità al team **${R.team.name}** (⭐): se uno di loro prende il tuo posto passi nell'altro party o in **riserva**, e torni dentro appena si libera un posto.` : '',
-        'Se il tuo posto è preso ma nell\'altro party c\'è spazio per il tuo ruolo, ti metto lì; altrimenti vai in **riserva**. Se vuoi venire solo come riserva, usa i pulsanti **Riserva**.',
+        'Se il tuo posto è preso ma nell\'altro party c\'è spazio per il tuo ruolo, ti metto lì; altrimenti vai in **riserva**. Se vuoi venire solo come riserva, premi **Riserva**: il ruolo lo prendo dalla tua classe e puoi cambiarlo.',
         R.role ? `Chi è in lista riceve il ruolo <@&${R.role}>: lo tagghiamo **un\'ora prima** e **15 minuti prima**.` : '',
         `\n**${taken}/${TOT}** posti presi${taken === TOT ? ' · 🔊 stanza piena: i vocali dei party sono qui sotto' : ' · quando la stanza è piena creo i vocali dei due party'}`].join('\n'),
       fields, footer: {text: (past ? 'Iscrizioni chiuse' : `${R.byName ? `Organizza ${R.byName} · ` : ''}Premi un altro pulsante per cambiare party o ruolo · lo staff può modificare la lista`) + `\n© 2026 BenzoDaeskiSumi · sistema di iscrizione originale di Gettulio: vietato copiarlo`}}],
     components: [...R.p.map((_, pi) => ({type: 1, components: LU_ROLES.map(([k, label, emo]) => btn(`${pi}:${k}`, `${pi + 1} · ${label}`, emo, STY[k]))})),
-      {type: 1, components: LU_ROLES.map(([k, label, emo]) => btn(`r:${k}`, `Riserva · ${label}`, emo, 2))},
-      {type: 1, components: [btn('out', 'Ritira', '✖️', 2), btn('edit', 'Gestisci (staff)', '✏️', 2), btn('del', 'Annulla', '🗑️', 2), ...(R.voice ? [btn('close', 'Chiudi vocali (staff)', '🔒', 4, false)] : [])]}],
+      {type: 1, components: [btn('res', 'Riserva', '🪑', 2), btn('out', 'Ritira', '✖️', 2), btn('edit', 'Modifica', '✏️', 2), btn('del', 'Annulla', '🗑️', 2), ...(R.voice ? [btn('close', 'Chiudi vocali (staff)', '🔒', 4, false)] : [])]}],
     allowed_mentions: {parse: []}};
 }
 
@@ -161,50 +161,157 @@ async function press(i, env, ctx) {
     return Response.json({type: 7, data: board(R, `lr:${key}`)});
   }
   if (a === 'edit') {
-    if (!await isStaff(env, i)) return oops('Solo lo staff può modificare la lista. Per cambiare il tuo posto premi un altro pulsante.');
+    const staff = await isStaff(env, i);
+    if (!staff && uid !== R.by) return oops('Solo lo staff (o chi ha aperto la stanza) può modificarla. Per cambiare il tuo posto premi un altro pulsante.');
     await env.KV.put(kvKey, JSON.stringify(R), EXP(R));
-    return Response.json({type: 4, data: editPanel(key, R, null, 'Chi vuoi spostare, aggiungere o togliere?')});
+    return Response.json({type: 4, data: await editPanel(env, key, R, null, staff ? 'Cosa vuoi cambiare? Persone, team, titolo, orario o note.' : 'Puoi cambiare titolo, orario e note della tua stanza.', staff)});
   }
   if (Date.now() > R.t) return oops('Le iscrizioni sono chiuse: è già iniziato.');
+  if (a === 'res') {                                          // one reserve button: role from the class, or ask
+    const k = await classGuess(env, i);
+    if (!k) return Response.json({type: 4, data: {flags: 64, content: `🪑 Con che ruolo vuoi stare in **riserva** per **${R.title}**?`, components: [resMenu(key, null)]}});
+    return Response.json({type: 4, data: await reserveAs(env, ctx, R, key, uid, k)});
+  }
   if (a !== 'out' && ((a !== 'r' && !R.p[+a]) || !LU_ROLES.some((r) => r[0] === b))) return oops('Pulsante non valido.');
   await place(env, ctx, R, kvKey, uid, a === 'out' ? 'out' : `${a}:${b}`);
   return Response.json({type: 7, data: board(R, `lr:${key}`)});
 }
 
-// ---------- staff edit panel (ephemeral): pick a member, then where to put them ----------
-function editPanel(key, R, uid, text) {
-  const userRow = {type: 1, components: [{type: 5, custom_id: `le:${key}`, placeholder: uid ? 'Scegli un altro membro' : 'Scegli un membro', min_values: 1, max_values: 1}]};
-  const rows = [userRow];
-  if (uid) {
-    const now = seat(R), where = (() => { for (const [pi, P] of R.p.entries()) for (const [k] of LU_ROLES) if (P[k].includes(uid)) return `${pi}:${k}`; for (const [k] of LU_ROLES) if (R.r?.[k]?.includes(uid)) return `r:${k}`; return 'out'; })();
-    rows.unshift({type: 1, components: [{type: 3, custom_id: `lm:${key}:${uid}`, placeholder: `Ora: ${PLACE(where)}`, options: [
+// ---------- staff edit panel (ephemeral): every setting of the room (24 Nov, the user asked: 'from the edit button change any setting, the team too') ----------
+// rows: place select lm:<key>:<uid> (after picking someone) · user select le:<key> · team select lx:<key> · buttons lz:<key>:form (modal lf:<key>: title, time, notes) and
+// lz:<key>:ping (calls Ping Ludra again while seats are free, at most every 30 min). The room's creator can open it too, but only for title/time/notes.
+async function editPanel(env, key, R, uid, text, staff = true) {
+  const rows = [];
+  if (staff && uid) {
+    const where = (() => { for (const [pi, P] of R.p.entries()) for (const [k] of LU_ROLES) if (P[k].includes(uid)) return `${pi}:${k}`; for (const [k] of LU_ROLES) if (R.r?.[k]?.includes(uid)) return `r:${k}`; return 'out'; })();
+    rows.push({type: 1, components: [{type: 3, custom_id: `lm:${key}:${uid}`, placeholder: `Ora: ${PLACE(where)}`, options: [
       ...R.p.flatMap((_, pi) => LU_ROLES.map(([k, label, emo]) => ({label: `Party ${pi + 1} · ${label}`, value: `${pi}:${k}`, emoji: {name: emo}, default: where === `${pi}:${k}`}))),
       ...LU_ROLES.map(([k, label, emo]) => ({label: `Riserva · ${label}`, value: `r:${k}`, emoji: {name: '🪑'}, default: where === `r:${k}`})),
       {label: 'Togli dalla lista', value: 'out', emoji: {name: '✖️'}, default: where === 'out'}]}]});
   }
-  return {flags: 64, content: `✏️ **${R.title}** delle ${hhmm(R.t)}\n${text}`, components: rows, allowed_mentions: {parse: []}};
+  if (staff) {
+    rows.push({type: 1, components: [{type: 5, custom_id: `le:${key}`, placeholder: uid ? 'Sposta, aggiungi o togli un altro membro' : 'Sposta, aggiungi o togli un membro', min_values: 1, max_values: 1}]});
+    const teams = await getTeams(env);
+    const opts = Object.entries(teams).sort((a, b) => a[1].name.localeCompare(b[1].name, 'it')).slice(0, 24)
+      .map(([id, T]) => ({label: `Team ${T.name}`.slice(0, 100), value: id, description: `${teamCount(T)} membri · priorità in lista`, emoji: {name: '👥'}, default: R.team?.id === id}));
+    rows.push({type: 1, components: [{type: 3, custom_id: `lx:${key}`, placeholder: 'Team con la priorità', options: [{label: 'Nessun team', value: '-', emoji: {name: '➖'}, default: !R.team}, ...opts]}]});
+  }
+  rows.push({type: 1, components: [{type: 2, style: 1, custom_id: `lz:${key}:form`, label: 'Titolo, orario e note', emoji: {name: '📝'}},
+    ...(staff ? [{type: 2, style: 2, custom_id: `lz:${key}:ping`, label: 'Richiama Ping Ludra', emoji: {name: '📣'}, disabled: free(R) === 0 || Date.now() > R.t}] : [])]});
+  return {flags: 64, content: `✏️ **${R.title}** · ${dayName(R.t)} alle ${hhmm(R.t)}${R.team ? ` · 👥 team ${R.team.name}` : ''}\n${text}`, components: rows, allowed_mentions: {parse: []}};
 }
+const roomOf = async (env, key) => JSON.parse(await env.KV.get('raid:' + key) || 'null');
+const byName = (i) => i.member?.nick || i.member?.user?.global_name || i.member?.user?.username;
+const noteUnder = (env, R, content, mentions = {parse: []}) => R.msg ? dapi(env, 'POST', `/channels/${R.ch}/messages`, {content, allowed_mentions: mentions,
+  message_reference: {message_id: R.msg, fail_if_not_exists: false}}).catch(() => {}) : null;
 async function editPick(i, env) {                             // le:<key>  (user select)
-  if (!await isStaff(env, i)) return oops('Solo lo staff può modificare la lista.');
-  const key = i.data.custom_id.split(':')[1], R = JSON.parse(await env.KV.get('raid:' + key) || 'null');
+  if (!await isStaff(env, i)) return oops('Solo lo staff può spostare le persone nella lista.');
+  const key = i.data.custom_id.split(':')[1], R = await roomOf(env, key);
   if (!R) return oops('Questa stanza non esiste più.');
   const uid = i.data.values[0], u = i.data.resolved?.users?.[uid];
-  if (u?.bot) return Response.json({type: 7, data: editPanel(key, R, null, 'I bot non possono iscriversi. Scegli un membro.')});
-  return Response.json({type: 7, data: editPanel(key, R, uid, `Dove metto <@${uid}>? Se il posto è occupato va nell'altro party o in riserva, come con i pulsanti.`)});
+  if (u?.bot) return Response.json({type: 7, data: await editPanel(env, key, R, null, 'I bot non possono iscriversi. Scegli un membro.')});
+  return Response.json({type: 7, data: await editPanel(env, key, R, uid, `Dove metto <@${uid}>? Se il posto è occupato va nell'altro party o in riserva, come con i pulsanti.`)});
 }
 async function editMove(i, env, ctx) {                        // lm:<key>:<uid>  (place select)
-  if (!await isStaff(env, i)) return oops('Solo lo staff può modificare la lista.');
-  const [, key, uid] = i.data.custom_id.split(':'), kvKey = 'raid:' + key, R = JSON.parse(await env.KV.get(kvKey) || 'null');
+  if (!await isStaff(env, i)) return oops('Solo lo staff può spostare le persone nella lista.');
+  const [, key, uid] = i.data.custom_id.split(':'), kvKey = 'raid:' + key, R = await roomOf(env, key);
   if (!R) return oops('Questa stanza non esiste più.');
   if (!R.msg) return oops('Non trovo il messaggio della lista: chiedi a qualcuno di premere un pulsante della lista, poi riprova.');
   const dest = i.data.values[0];
   await place(env, ctx, R, kvKey, uid, dest);
   const r = await dapi(env, 'PATCH', `/channels/${R.ch}/messages/${R.msg}`, board(R, `lr:${key}`));
   if (!r.ok) await putErr(env, 'ev_err', `edit board ${r.status}`);
-  const by = i.member?.nick || i.member?.user?.global_name || i.member?.user?.username;
-  ctx.waitUntil(dapi(env, 'POST', `/channels/${R.ch}/messages`, {content: `✏️ ${by} ha messo <@${uid}> ${dest === 'out' ? 'fuori dalla lista' : 'in ' + PLACE(dest)} di **${R.title}**.`,
-    allowed_mentions: {users: [uid]}, message_reference: {message_id: R.msg, fail_if_not_exists: false}}).catch(() => {}));
-  return Response.json({type: 7, data: editPanel(key, R, null, `✅ <@${uid}> → ${PLACE(dest)}. Vuoi modificare qualcun altro?`)});
+  ctx.waitUntil(noteUnder(env, R, `✏️ ${byName(i)} ha messo <@${uid}> ${dest === 'out' ? 'fuori dalla lista' : 'in ' + PLACE(dest)} di **${R.title}**.`, {users: [uid]}));
+  return Response.json({type: 7, data: await editPanel(env, key, R, null, `✅ <@${uid}> → ${PLACE(dest)}. Vuoi cambiare altro?`)});
+}
+async function teamPick(i, env, ctx) {                        // lx:<key>  (team select)
+  if (!await isStaff(env, i)) return oops('Solo lo staff può scegliere il team con la priorità.');
+  const key = i.data.custom_id.split(':')[1], kvKey = 'raid:' + key, R = await roomOf(env, key);
+  if (!R) return oops('Questa stanza non esiste più.');
+  const v = i.data.values[0], before = mains(R), wasFull = free(R) === 0;
+  if (v === '-') R.team = null;
+  else {
+    const T = (await getTeams(env))[v];
+    if (!T) return Response.json({type: 7, data: await editPanel(env, key, R, null, 'Questo team non esiste più: scegline un altro.')});
+    R.team = {id: v, name: T.name, m: [...T.m], r: {...(T.r || {})}};
+  }
+  const created = await syncVoice(env, R);
+  await env.KV.put(kvKey, JSON.stringify(R), EXP(R));
+  if (R.msg) await dapi(env, 'PATCH', `/channels/${R.ch}/messages/${R.msg}`, board(R, `lr:${key}`));
+  ctx.waitUntil(noteUnder(env, R, R.team ? `👥 ${byName(i)} ha dato la priorità al team **${R.team.name}** in **${R.title}**.` : `👥 ${byName(i)} ha tolto la priorità del team in **${R.title}**.`));
+  if (R.team) ctx.waitUntil(moved(env, R, before, null));
+  if (created && !wasFull) ctx.waitUntil(fullCall(env, R));
+  return Response.json({type: 7, data: await editPanel(env, key, R, null, R.team ? `✅ Priorità al team **${R.team.name}**: i suoi membri passano davanti nel loro ruolo.` : '✅ Nessun team con la priorità.')});
+}
+async function panelButton(i, env, ctx) {                     // lz:<key>:form | lz:<key>:ping
+  const [, key, what] = i.data.custom_id.split(':'), R = await roomOf(env, key), staff = await isStaff(env, i);
+  if (!R) return oops('Questa stanza non esiste più.');
+  if (what === 'form') {
+    if (!staff && uidOf(i) !== R.by) return oops('Solo chi ha aperto la stanza o lo staff può cambiarne titolo, orario e note.');
+    const input = (id, label, style, value, max, req, ph) => ({type: 1, components: [{type: 4, custom_id: id, label, style, max_length: max, required: req, ...(value ? {value} : {}), ...(ph ? {placeholder: ph} : {})}]});
+    return Response.json({type: 9, data: {custom_id: `lf:${key}`, title: 'Modifica la stanza', components: [
+      input('titolo', 'Titolo', 1, R.title, 60, true),
+      input('quando', 'Quando (ora italiana)', 1, `${ddmm(R.t)} ${hhmm(R.t)}`, 40, true, 'es. 21:00 · domani 21 · sabato 21:30 · 25/11 21:00'),
+      input('note', 'Note', 2, R.note || '', 300, false, 'facoltative')]}});
+  }
+  if (what === 'ping') {
+    if (!staff) return oops('Solo lo staff può richiamare Ping Ludra.');
+    if (Date.now() > R.t) return oops('La stanza è già iniziata.');
+    const left = free(R);
+    if (!left) return Response.json({type: 7, data: await editPanel(env, key, R, null, 'La stanza è piena: non serve richiamare nessuno.')});
+    if (R.lastPing && Date.now() - R.lastPing < 30 * 6e4) return Response.json({type: 7, data: await editPanel(env, key, R, null, `Ping Ludra è già stato richiamato <t:${Math.floor(R.lastPing / 1000)}:R>: aspetta mezz'ora tra un richiamo e l'altro.`)});
+    const ping = await roleId(env, 'Ping Ludra');
+    if (!ping || !R.msg) return Response.json({type: 7, data: await editPanel(env, key, R, null, 'Non trovo il ruolo Ping Ludra o il messaggio della lista.')});
+    R.lastPing = Date.now();
+    await env.KV.put('raid:' + key, JSON.stringify(R), EXP(R));
+    ctx.waitUntil(noteUnder(env, R, `<@&${ping}> servono ancora **${left}** ${left === 1 ? 'posto' : 'posti'} per **${R.title}** <t:${Math.floor(R.t / 1000)}:R>: firmate nella lista qui sopra!`, {roles: [ping]}));
+    return Response.json({type: 7, data: await editPanel(env, key, R, null, `📣 Ping Ludra richiamato: mancano ${left} ${left === 1 ? 'posto' : 'posti'}.`)});
+  }
+  return oops('Pulsante non valido.');
+}
+async function formSave(i, env, ctx) {                        // lf:<key>  (modal: title, time, notes)
+  const key = i.data.custom_id.split(':')[1], kvKey = 'raid:' + key, R = await roomOf(env, key), staff = await isStaff(env, i);
+  if (!R) return oops('Questa stanza non esiste più.');
+  if (!staff && uidOf(i) !== R.by) return oops('Solo chi ha aperto la stanza o lo staff può cambiarne titolo, orario e note.');
+  const val = (id) => String((i.data.components || []).flatMap((r) => r.components || [r.component]).find((c) => c?.custom_id === id)?.value ?? '').trim();
+  const title = val('titolo').slice(0, 60) || R.title, note = val('note').slice(0, 300), q = val('quando');
+  const t = q && q !== `${ddmm(R.t)} ${hhmm(R.t)}` ? parseQuando(q) : R.t;
+  if (!t) return oops('Non ho capito l\'orario. Esempi: `21:00`, `domani 21`, `sabato 21:30`, `25/11 21:00` (ora italiana).');
+  if (t !== R.t && t < Date.now()) return oops('Il nuovo orario è già passato.');
+  const changes = [];
+  if (title !== R.title) changes.push(`titolo **${title}**`);
+  if (t !== R.t) changes.push(`orario <t:${Math.floor(t / 1000)}:F> (<t:${Math.floor(t / 1000)}:R>)`);
+  if (note !== (R.note || '')) changes.push(note ? 'note aggiornate' : 'note tolte');
+  if (!changes.length) return Response.json({type: 7, data: await editPanel(env, key, R, null, 'Nessun cambiamento.', staff)});
+  const timeMoved = t !== R.t;
+  Object.assign(R, {title, t, note});
+  if (timeMoved) { R.pinged = false; R.called = false; R.done = false; }          // the 1 h / 15 min tags start again for the new time
+  if (R.role) ctx.waitUntil(dapi(env, 'PATCH', `/guilds/${GUILD}/roles/${R.role}`, {name: `🔥 ${title} ${ddmm(t)} ${hhmm(t)}`.slice(0, 100)}, 'Stanza modificata'));
+  for (const [p, id] of (R.voice || []).entries()) ctx.waitUntil(dapi(env, 'PATCH', `/channels/${id}`, {name: `🔥 ${title} ${hhmm(t)} · Party ${p + 1}`.slice(0, 100)}, 'Stanza modificata'));
+  await env.KV.put(kvKey, JSON.stringify(R), EXP(R));
+  if (R.msg) await dapi(env, 'PATCH', `/channels/${R.ch}/messages/${R.msg}`, board(R, `lr:${key}`));
+  ctx.waitUntil(noteUnder(env, R, `✏️ ${timeMoved && R.role ? `<@&${R.role}> ` : ''}${byName(i)} ha modificato la stanza: ${changes.join(' · ')}.`, timeMoved && R.role ? {roles: [R.role]} : {parse: []}));
+  return Response.json({type: 7, data: await editPanel(env, key, R, null, `✅ Modificato: ${changes.join(' · ')}.${timeMoved && R.role ? ' Ho avvisato chi è in lista.' : ''}`, staff)});
+}
+// ---------- one reserve button (24 Nov, the user asked): the role comes from the member's class (Templar -> tank, Cleric, Chanter, the rest DPS); a menu only they see changes it ----------
+const CLASS_ROLE = {Templar: 't', Cleric: 'c', Chanter: 'ch'};
+async function classGuess(env, i) {
+  const mine = new Set(i.member?.roles || []);
+  for (const c of ['Templar', 'Cleric', 'Chanter', 'Gladiator', 'Assassin', 'Ranger', 'Sorcerer', 'Spiritmaster']) { const id = await roleId(env, c); if (id && mine.has(id)) return CLASS_ROLE[c] || 'd'; }
+  return null;
+}
+const resMenu = (key, k) => ({type: 1, components: [{type: 3, custom_id: `lv:${key}`, placeholder: 'Con che ruolo stai in riserva?', options: LU_ROLES.map(([r, label, emo]) => ({label, value: r, emoji: {name: emo}, default: r === k}))}]});
+async function reserveAs(env, ctx, R, key, uid, k) {
+  await place(env, ctx, R, 'raid:' + key, uid, `r:${k}`);
+  if (R.msg) ctx.waitUntil(dapi(env, 'PATCH', `/channels/${R.ch}/messages/${R.msg}`, board(R, `lr:${key}`)));
+  return {flags: 64, content: `🪑 Sei in **riserva** come **${roleOf(k)[1]}** per **${R.title}** delle ${hhmm(R.t)}: se si libera un posto per il tuo ruolo entri da solo. Ruolo sbagliato? Cambialo qui sotto.`, components: [resMenu(key, k)]};
+}
+async function resPick(i, env, ctx) {                         // lv:<key>  (reserve role select)
+  const key = i.data.custom_id.split(':')[1], R = await roomOf(env, key), k = i.data.values[0];
+  if (!R) return oops('Questa stanza non esiste più.');
+  if (Date.now() > R.t) return oops('Le iscrizioni sono chiuse: è già iniziato.');
+  if (!roleOf(k)) return oops('Ruolo non valido.');
+  return Response.json({type: 7, data: await reserveAs(env, ctx, R, key, uidOf(i), k)});
 }
 
 // ---------- cron: tags 1 hour and 15 minutes before, cleanup after ----------
@@ -679,7 +786,9 @@ export default {
     if (url.pathname === '/news') return new Response(await (url.searchParams.get('redo') ? newsRedo(env) : steamNews(env)).catch((e) => 'err ' + e));
     if (url.pathname === '/tick') { let err = null; const conv = await convertDaily(env).catch((e) => 'err ' + e); await dropOldDaily(env).catch(() => {}); await roomsTick(env).catch((e) => { err = String(e?.stack || e).slice(0, 300); }); if (!err) await env.KV.delete('raid_err');
       const rooms = [];
-      for (const {name: k} of (await env.KV.list({prefix: 'raid:'})).keys) { const R = JSON.parse(await env.KV.get(k) || 'null'); if (R) rooms.push({k, keys: R.v === 2 ? undefined : Object.keys(R).join(','), list: R.v === 2 ? undefined : JSON.stringify(Object.fromEntries(Object.entries(R).filter(([x, y]) => Array.isArray(y) || (y && typeof y === 'object')).map(([x, y]) => [x, Array.isArray(y) ? y.length : Object.keys(y).length]))), v: R.v || 1, when: R.t ? new Date(R.t).toISOString() : null, n: Array.isArray(R.p) ? allIn(R).size : null, role: !!R.role, msg: !!R.msg, done: !!R.done}); }
+      for (const {name: k} of (await env.KV.list({prefix: 'raid:'})).keys) { const R = JSON.parse(await env.KV.get(k) || 'null');
+        if (R && url.searchParams.get('redraw') && R.v === 2 && R.msg && !R.done && Date.now() < R.t) { const r = await dapi(env, 'PATCH', `/channels/${R.ch}/messages/${R.msg}`, board(R, `lr:${k.slice(5)}`)); rooms.push({k, redrawn: r.status}); continue; }   // ?redraw=1: open boards get the current buttons
+        if (R) rooms.push({k, keys: R.v === 2 ? undefined : Object.keys(R).join(','), list: R.v === 2 ? undefined : JSON.stringify(Object.fromEntries(Object.entries(R).filter(([x, y]) => Array.isArray(y) || (y && typeof y === 'object')).map(([x, y]) => [x, Array.isArray(y) ? y.length : Object.keys(y).length]))), v: R.v || 1, when: R.t ? new Date(R.t).toISOString() : null, n: Array.isArray(R.p) ? allIn(R).size : null, role: !!R.role, msg: !!R.msg, done: !!R.done}); }
       return Response.json({raid: err, conv, rooms, teams: await teamBoard(env).catch((e) => 'err ' + e), spaces: await teamSpacesTick(env, 4).catch((e) => 'err ' + e)}); }
     if (req.method !== 'POST') return new Response('Gettulio: ok');
     const body = await req.text();
@@ -698,6 +807,10 @@ export default {
       if (i.type === 3 && i.data.custom_id.startsWith('lr:')) return await press(i, env, ctx);
       if (i.type === 3 && i.data.custom_id.startsWith('le:')) return await editPick(i, env);
       if (i.type === 3 && i.data.custom_id.startsWith('lm:')) return await editMove(i, env, ctx);
+      if (i.type === 3 && i.data.custom_id.startsWith('lx:')) return await teamPick(i, env, ctx);
+      if (i.type === 3 && i.data.custom_id.startsWith('lz:')) return await panelButton(i, env, ctx);
+      if (i.type === 3 && i.data.custom_id.startsWith('lv:')) return await resPick(i, env, ctx);
+      if (i.type === 5 && i.data.custom_id.startsWith('lf:')) return await formSave(i, env, ctx);
       if (i.type === 3 && i.data.custom_id.startsWith('lu:')) return oops('La lista automatica non c\'è più: le stanze del Ludra si aprono con /raid.');
       if (i.type === 3 && i.data.custom_id.startsWith('rs:')) return oops('Questa vecchia lista non è più attiva: crea una stanza nuova con /raid.');
       return oops('Comando sconosciuto.');
