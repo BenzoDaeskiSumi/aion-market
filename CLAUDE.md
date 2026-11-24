@@ -386,10 +386,11 @@ each legion will get its own section later; verification like MarchutanEU; separ
     embed = type emoji/colour, translated title, italic summary, 'In breve' bullets, image, link button to Steam; English fallback if the model fails. /news?redo=1 rewrites already posted ones.
     The official Discord's announcements: the user follows them with Discord's 'Follow' button (no API for bots outside that server).
     Team spaces (24 Nov, the user asked: 'each static team its own text channel, e.g. le carrozzine, give them the role, private channel'): syncTeamSpace() gives role '👥 <name>'
-    (mentionable) to the members and keeps a private text channel '👥・<slug>' in category 『👥 𝐓𝐄𝐀𝐌』 (created by Gettulio after ⚔️ GIOCO, KV team_cat; @everyone denied, team role allowed,
+    (mentionable) to the members and keeps a private text channel '👥・<slug>' in category 『👥 𝐓𝐄𝐀𝐌』 (created by Gettulio, KV team_cat; Gettulio can't reorder categories it can't see (STAFF), so Mauro moved it after ⚔️ GIOCO on 24 Nov; @everyone denied, team role allowed,
     Gettulio member overwrite; admins see it anyway, Moderatore/Helper don't). KV teams[slug].role/.ch/.sv (members already given the role: only the difference is synced).
     Runs after /team crea|aggiungi|togli|imposta; the */15 cron syncs 1 team out of sync per run (subrequest budget), GET /tick up to 4; errors KV team_err (/status 'team').
     /team elimina deletes the role and ARCHIVES the channel ('🗄️・<slug>', admins only, note posted): channels are never deleted by the bot.
+    First one, 24 Nov: 'Le carrozzine' (10/10) -> role 👥 Le carrozzine + #👥・le-carrozzine, set up by the cron right after deploy. Gettulio has no member-list access (403): counts go through Mauro.
     Read-only channel '👥・team' (ita.py, after 🔥・ludra): ONE Gettulio message listing every team (teamBoard(), KV teams_msg = 'channel:message'), rewritten after each
     /team change and by /tick; the cron posts it once if missing (re-posts only when the message is gone: 404).
   * Ciro (was Marcello) = ita-mod (mod.js): /avverti (3rd = 1 h timeout) /avvertimenti /azzera-avvertimenti /timeout /togli-timeout /kick /ban /sban /pulisci, all logged in 🧹・log;
