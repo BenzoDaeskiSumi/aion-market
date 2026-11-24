@@ -12,7 +12,7 @@
 //    a seat held by a non-member, the non-member slides to the other party (same role, if free) or to the reserves, and gets a message. Rooms keep a copy
 //    of the team (R.team = {id, name, m}) that /team changes update while the room is open.
 // KV: raid:<id> = {title, t, ch, msg, note, by, byName, p, role, voice: [id, id] | null, pinged, called, done, team}; teams = {slug: {name, m: [uid]}}.
-import {GUILD, verified, dapi, djson, oops, defer, hook, opt, uidOf, roleId, channelId, channels, isStaff, putErr, localDay, atLocal, TZ, STAFF_ROLES, charProfile, CLASS_EMOJI} from './lib.js';
+import {GUILD, verified, dapi, djson, oops, defer, hook, opt, uidOf, roleId, channelId, channels, isStaff, putErr, localDay, atLocal, TZ, STAFF_ROLES, charProfile, CLASS_EMOJI, plainBold} from './lib.js';
 
 const LUDRA = {parties: 2};
 const VOICE_TTL = 3 * 36e5;                 // after this the room's role is deleted; the voice channels stay until an admin closes them
@@ -331,7 +331,7 @@ async function teamBoard(env) {
     return {name: `⭐ ${T.name} · ${teamCount(T)}`, value: v, inline: true};
   });
   const body = {content: '', allowed_mentions: {parse: []}, embeds: [{color: 0xe8603c, title: '👥 Team del Ludra',
-    description: ['Ogni team ha al massimo 2 tank, 2 cleric, 2 chanter e 4 DPS. Quando lo staff apre una stanza con `/raid` e sceglie un team, i suoi membri hanno la **precedenza** nel loro ruolo: se uno di loro prende un posto già occupato, chi c\'era passa nell\'altro party o in riserva, e torna dentro appena si libera un posto.',
+    description: ['Ogni team ha al massimo 2 tank, 2 cleric, 2 chanter e 4 DPS, un suo ruolo 👥 e un canale privato che vedono solo i suoi membri. Quando lo staff apre una stanza con `/raid` e sceglie un team, i suoi membri hanno la **precedenza** nel loro ruolo: se uno di loro prende un posto già occupato, chi c\'era passa nell\'altro party o in riserva, e torna dentro appena si libera un posto.',
       '', teams.length ? 'Questa lista si aggiorna da sola.' : 'Non c\'è ancora nessun team.'].join('\n'),
     fields, footer: {text: `I team li gestisce lo staff con /team\n© 2026 BenzoDaeskiSumi · sistema di iscrizione originale di Gettulio: vietato copiarlo`}, timestamp: new Date().toISOString()}]};
   const old = await env.KV.get('teams_msg');
@@ -343,6 +343,83 @@ async function teamBoard(env) {
   if (!m) return 'post failed';
   await env.KV.put('teams_msg', `${ch}:${m.id}`);
   return 'posted';
+}
+// ---------- private space per team (24 Nov, the user asked: 'every static team gets its own text channel, e.g. le carrozzine: give them the role, make the channel private') ----------
+// role '👥 <name>' (mentionable) on every member + text channel '👥・<slug>' in the category 『👥 𝐓𝐄𝐀𝐌』 (after ⚔️ GIOCO), visible only to that role (admins see all anyway).
+// KV teams[slug].role / .ch / .sv (the members the role was last given to: the sync adds/removes only the difference). syncTeamSpace() runs after every /team change,
+// the */15 cron catches up teams not in sync (1 per run) and /tick does all. /team elimina deletes the role and ARCHIVES the channel ('🗄️・<slug>', admins only): the chat is never deleted.
+const P = {VIEW: 1n << 10n, SEND: 1n << 11n, EMBED: 1n << 14n, ATTACH: 1n << 15n, HIST: 1n << 16n, EXT_EMOJI: 1n << 18n, REACT: 1n << 6n, MANAGE_CH: 1n << 4n,
+  PUB_THREADS: 1n << 35n, EXT_STICKERS: 1n << 37n, SEND_THREADS: 1n << 38n};
+const pb = (...k) => String(k.reduce((a, x) => a | P[x], 0n));
+const TEAM_CAT = '『👥 𝐓𝐄𝐀𝐌』';
+const MEMBER_BITS = pb('VIEW', 'SEND', 'HIST', 'EMBED', 'ATTACH', 'REACT', 'EXT_EMOJI', 'EXT_STICKERS', 'PUB_THREADS', 'SEND_THREADS');
+const teamSynced = (T) => T.role && T.ch && [...(T.sv || [])].sort().join() === [...T.m].sort().join();
+async function teamCategory(env) {
+  const known = await env.KV.get('team_cat');
+  if (known && (await dapi(env, 'GET', `/channels/${known}`)).ok) return known;
+  const all = await djson(env, 'GET', `/guilds/${GUILD}/channels`) || [];
+  let cat = all.find((c) => c.type === 4 && c.name === TEAM_CAT);
+  if (!cat) {
+    cat = await djson(env, 'POST', `/guilds/${GUILD}/channels`, {name: TEAM_CAT, type: 4, permission_overwrites: [
+      {id: GUILD, type: 0, allow: '0', deny: pb('VIEW')},
+      {id: env.DISCORD_APP_ID, type: 1, allow: pb('VIEW', 'SEND', 'HIST', 'MANAGE_CH'), deny: '0'}]}, 'Categoria dei canali privati dei team');
+    if (!cat) return null;
+    const cats = all.filter((c) => c.type === 4).sort((a, b) => a.position - b.position), gi = cats.findIndex((c) => /GIOCO/.test(plainBold(c.name)));
+    if (gi >= 0) { cats.splice(gi + 1, 0, cat); await dapi(env, 'PATCH', `/guilds/${GUILD}/channels`, cats.map((c, j) => ({id: c.id, position: j})), 'Team dopo GIOCO'); }
+  }
+  await env.KV.put('team_cat', cat.id);
+  return cat.id;
+}
+async function syncTeamSpace(env, slug) {
+  const T = (await getTeams(env))[slug];
+  if (!T) return 'gone';
+  const out = {role: T.role, ch: T.ch, sv: [...(T.sv || [])]};
+  // the role
+  const allRoles = await djson(env, 'GET', `/guilds/${GUILD}/roles`) || [];
+  if (!out.role || !allRoles.some((r) => r.id === out.role)) {
+    const r = await djson(env, 'POST', `/guilds/${GUILD}/roles`, {name: `👥 ${T.name}`.slice(0, 100), mentionable: true, permissions: '0'}, `Team ${T.name}`);
+    if (!r) return 'role failed';
+    out.role = r.id; out.sv = [];
+  }
+  // the private channel
+  const chan = out.ch ? await djson(env, 'GET', `/channels/${out.ch}`) : null;
+  if (!chan) {
+    const cat = await teamCategory(env);
+    const c = await djson(env, 'POST', `/guilds/${GUILD}/channels`, {name: `👥・${slug}`.slice(0, 100), type: 0, parent_id: cat || undefined,
+      topic: `Canale privato del team ${T.name}: lo vedono solo i suoi membri.`,
+      permission_overwrites: [{id: GUILD, type: 0, allow: '0', deny: pb('VIEW')},
+        {id: env.DISCORD_APP_ID, type: 1, allow: pb('VIEW', 'SEND', 'HIST', 'MANAGE_CH'), deny: '0'},
+        {id: out.role, type: 0, allow: MEMBER_BITS, deny: '0'}]}, `Team ${T.name}: canale privato`);
+    if (!c) return 'channel failed';
+    out.ch = c.id;
+    await dapi(env, 'POST', `/channels/${c.id}/messages`, {allowed_mentions: {parse: []}, embeds: [{color: 0xe8603c, title: `👥 ${T.name}`,
+      description: `Questo è il canale privato del vostro team: lo vedete solo voi (e gli admin del server).\nPer chiamarvi tutti insieme taggate <@&${out.role}>.\n\nIl ruolo lo dà e lo toglie Gettulio quando lo staff cambia il team con \`/team\`.`,
+      footer: {text: '© 2026 BenzoDaeskiSumi · Gettulio'}}]});
+  } else if (!(chan.permission_overwrites || []).some((o) => o.id === out.role)) {
+    await dapi(env, 'PUT', `/channels/${out.ch}/permissions/${out.role}`, {type: 0, allow: MEMBER_BITS, deny: '0'}, `Team ${T.name}`);
+  }
+  // the members: only the difference since the last sync
+  const add = T.m.filter((u) => !out.sv.includes(u)), rem = out.sv.filter((u) => !T.m.includes(u));
+  for (const u of add) { const r = await dapi(env, 'PUT', `/guilds/${GUILD}/members/${u}/roles/${out.role}`, undefined, `Team ${T.name}`); if (r.ok || r.status === 404) out.sv.push(u); }
+  for (const u of rem) { const r = await dapi(env, 'DELETE', `/guilds/${GUILD}/members/${u}/roles/${out.role}`, undefined, `Fuori dal team ${T.name}`); if (r.ok || r.status === 404) out.sv = out.sv.filter((x) => x !== u); }
+  const fresh = await getTeams(env);             // write on the latest list (a /team command may have run meanwhile)
+  if (!fresh[slug]) return 'gone';
+  Object.assign(fresh[slug], out);
+  await env.KV.put('teams', JSON.stringify(fresh));
+  return `ok +${add.length} -${rem.length}`;
+}
+async function archiveTeamSpace(env, slug, T) {
+  if (T.role) await dapi(env, 'DELETE', `/guilds/${GUILD}/roles/${T.role}`, undefined, `Team ${T.name} eliminato`);
+  if (T.ch) {
+    await dapi(env, 'PATCH', `/channels/${T.ch}`, {name: `🗄️・${slug}`.slice(0, 100), topic: `Archivio del team ${T.name} (eliminato): lo vedono solo gli admin.`}, `Team ${T.name} eliminato`);
+    await dapi(env, 'POST', `/channels/${T.ch}/messages`, {content: `🗄️ Il team **${T.name}** è stato eliminato: questo canale resta come archivio, visibile solo agli admin. Se non serve più, un admin può cancellarlo a mano.`, allowed_mentions: {parse: []}});
+  }
+}
+async function teamSpacesTick(env, max = 1) {     // the cron does one team per run: the Worker has ~50 calls per run in all
+  const teams = await getTeams(env), todo = Object.keys(teams).filter((k) => !teamSynced(teams[k])).slice(0, max), res = {};
+  for (const k of todo) res[k] = await syncTeamSpace(env, k).catch((e) => 'err ' + String(e?.message || e).slice(0, 120));
+  if (Object.values(res).some((v) => !String(v).startsWith('ok'))) await putErr(env, 'team_err', JSON.stringify(res).slice(0, 300)); else if (todo.length) await env.KV.delete('team_err');
+  return res;
 }
 async function teamCmd(i, env, ctx) {
   if (!await isStaff(env, i)) return oops('Solo lo staff può gestire i team.');
@@ -360,8 +437,8 @@ async function teamCmd(i, env, ctx) {
     if (teams[id]) return say(`Il team **${teams[id].name}** esiste già.`);
     teams[id] = {name: name.slice(0, 40), m: [], r: {}};
     await env.KV.put('teams', JSON.stringify(teams));
-    ctx.waitUntil(teamBoard(env));
-    return say(`✅ Team **${teams[id].name}** creato. Aggiungi i membri con \`/team aggiungi\` (scegli il ruolo: massimo 2 tank, 2 cleric, 2 chanter, 4 DPS), poi sceglilo quando apri una stanza con \`/raid\`.`);
+    ctx.waitUntil(teamBoard(env)); ctx.waitUntil(syncTeamSpace(env, id).catch(() => {}));
+    return say(`✅ Team **${teams[id].name}** creato, con il suo ruolo **👥 ${teams[id].name}** e un canale privato (arrivano tra qualche secondo). Aggiungi i membri con \`/team aggiungi\` (scegli il ruolo: massimo 2 tank, 2 cleric, 2 chanter, 4 DPS): ricevono il ruolo e vedono il canale. Poi sceglilo quando apri una stanza con \`/raid\`.`);
   }
   let key2 = key;
   if (!key2 && sub === 'imposta' && slugT(name)) { key2 = slugT(name); teams[key2] = {name: name.slice(0, 40), m: [], r: {}}; }   // imposta also creates the team
@@ -370,8 +447,8 @@ async function teamCmd(i, env, ctx) {
   if (sub === 'elimina') {
     delete teams[key2];
     await env.KV.put('teams', JSON.stringify(teams));
-    ctx.waitUntil(syncTeamRooms(env, ctx, key2, null)); ctx.waitUntil(teamBoard(env));
-    return say(`🗑️ Team **${T.name}** eliminato. Nelle stanze già aperte con questo team non c'è più la priorità.`);
+    ctx.waitUntil(syncTeamRooms(env, ctx, key2, null)); ctx.waitUntil(teamBoard(env)); ctx.waitUntil(archiveTeamSpace(env, key2, T).catch(() => {}));
+    return say(`🗑️ Team **${T.name}** eliminato: tolto il ruolo, il canale resta come archivio visibile solo agli admin (cancellalo a mano se non serve). Nelle stanze già aperte con questo team non c'è più la priorità.`);
   }
   if (sub === 'imposta') {               // the whole team in one command: one user option per seat, the seat gives the role
     const SLOTS = [['tank', 't'], ['tank2', 't'], ['cleric', 'c'], ['cleric2', 'c'], ['chanter', 'ch'], ['chanter2', 'ch'], ['dps', 'd'], ['dps2', 'd'], ['dps3', 'd'], ['dps4', 'd']];
@@ -390,7 +467,7 @@ async function teamCmd(i, env, ctx) {
     T.m = [...keep, ...picks.map(([u]) => u)];
     T.r = Object.fromEntries([...keep.map((u) => [u, T.r[u]]).filter(([, r]) => r), ...picks]);
     await env.KV.put('teams', JSON.stringify(teams));
-    ctx.waitUntil(syncTeamRooms(env, ctx, key2, T)); ctx.waitUntil(teamBoard(env));
+    ctx.waitUntil(syncTeamRooms(env, ctx, key2, T)); ctx.waitUntil(teamBoard(env)); ctx.waitUntil(syncTeamSpace(env, key2).catch(() => {}));
     return say(`✅ Team **${T.name}** ${fresh ? 'rifatto da capo' : 'aggiornato'} (${teamCount(T)}):\n${teamLines(T)}\nLe stanze già aperte con questo team si aggiornano.`);
   }
   const users = ['utente', 'utente2', 'utente3', 'utente4', 'utente5'].map((n) => opt(i.data, n)).filter(Boolean).filter((u) => !i.data.resolved?.users?.[u]?.bot);
@@ -407,7 +484,7 @@ async function teamCmd(i, env, ctx) {
   }
   if (sub === 'togli') { T.m = T.m.filter((u) => !users.includes(u)); users.forEach((u) => delete T.r[u]); }
   await env.KV.put('teams', JSON.stringify(teams));
-  ctx.waitUntil(syncTeamRooms(env, ctx, key2, T)); ctx.waitUntil(teamBoard(env));
+  ctx.waitUntil(syncTeamRooms(env, ctx, key2, T)); ctx.waitUntil(teamBoard(env)); ctx.waitUntil(syncTeamSpace(env, key2).catch(() => {}));
   const rk = sub === 'aggiungi' ? roleOf(opt(i.data, 'ruolo')) : null;
   return say(`${sub === 'aggiungi' ? '➕' : '➖'} ${users.map((u) => `<@${u}>`).join(' ')} ${sub === 'aggiungi' ? 'aggiunt' : 'tolt'}${users.length > 1 ? 'i' : 'o'} ${sub === 'aggiungi' ? `al team **${T.name}** come ${rk[2]} ${rk[1]}` : `dal team **${T.name}**`} (${teamCount(T)}). Le stanze già aperte con questo team si aggiornano.`);
 }
@@ -594,16 +671,16 @@ async function newsRedo(env) {          // rewrites Gettulio's already posted ne
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(Promise.allSettled([weeklyTick(env).then((r) => env.KV.put('wk_state', r)).catch((e) => putErr(env, 'wk_err', String(e?.stack || e).slice(0, 300))), env.KV.get('teams_msg').then((m) => m ? null : teamBoard(env)).catch(() => {}), convertDaily(env).catch(() => {}).then(() => dropOldDaily(env)).catch(() => {}), roomsTick(env).catch((e) => putErr(env, 'raid_err', String(e?.stack || e).slice(0, 300))), steamNews(env).then(() => env.KV.get('news_err').then((e) => e && env.KV.delete('news_err'))).catch((e) => putErr(env, 'news_err', String(e?.message || e).slice(0, 200)))]));
+    ctx.waitUntil(Promise.allSettled([weeklyTick(env).then((r) => env.KV.put('wk_state', r)).catch((e) => putErr(env, 'wk_err', String(e?.stack || e).slice(0, 300))), env.KV.get('teams_msg').then((m) => m ? null : teamBoard(env)).catch(() => {}), teamSpacesTick(env).catch((e) => putErr(env, 'team_err', String(e?.message || e).slice(0, 200))), convertDaily(env).catch(() => {}).then(() => dropOldDaily(env)).catch(() => {}), roomsTick(env).catch((e) => putErr(env, 'raid_err', String(e?.stack || e).slice(0, 300))), steamNews(env).then(() => env.KV.get('news_err').then((e) => e && env.KV.delete('news_err'))).catch((e) => putErr(env, 'news_err', String(e?.message || e).slice(0, 200)))]));
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    if (url.pathname === '/status') return Response.json({weekly: await env.KV.get('wk_state'), wk_err: await env.KV.get('wk_err'), ludra: await env.KV.get('ludra_err'), raid: await env.KV.get('raid_err'), voice: await env.KV.get('voice_err'), ev: await env.KV.get('ev_err'), news: await env.KV.get('news_err')});
+    if (url.pathname === '/status') return Response.json({weekly: await env.KV.get('wk_state'), wk_err: await env.KV.get('wk_err'), ludra: await env.KV.get('ludra_err'), raid: await env.KV.get('raid_err'), voice: await env.KV.get('voice_err'), ev: await env.KV.get('ev_err'), news: await env.KV.get('news_err'), team: await env.KV.get('team_err')});
     if (url.pathname === '/news') return new Response(await (url.searchParams.get('redo') ? newsRedo(env) : steamNews(env)).catch((e) => 'err ' + e));
     if (url.pathname === '/tick') { let err = null; const conv = await convertDaily(env).catch((e) => 'err ' + e); await dropOldDaily(env).catch(() => {}); await roomsTick(env).catch((e) => { err = String(e?.stack || e).slice(0, 300); }); if (!err) await env.KV.delete('raid_err');
       const rooms = [];
       for (const {name: k} of (await env.KV.list({prefix: 'raid:'})).keys) { const R = JSON.parse(await env.KV.get(k) || 'null'); if (R) rooms.push({k, keys: R.v === 2 ? undefined : Object.keys(R).join(','), list: R.v === 2 ? undefined : JSON.stringify(Object.fromEntries(Object.entries(R).filter(([x, y]) => Array.isArray(y) || (y && typeof y === 'object')).map(([x, y]) => [x, Array.isArray(y) ? y.length : Object.keys(y).length]))), v: R.v || 1, when: R.t ? new Date(R.t).toISOString() : null, n: Array.isArray(R.p) ? allIn(R).size : null, role: !!R.role, msg: !!R.msg, done: !!R.done}); }
-      return Response.json({raid: err, conv, rooms, teams: await teamBoard(env).catch((e) => 'err ' + e)}); }
+      return Response.json({raid: err, conv, rooms, teams: await teamBoard(env).catch((e) => 'err ' + e), spaces: await teamSpacesTick(env, 4).catch((e) => 'err ' + e)}); }
     if (req.method !== 'POST') return new Response('Gettulio: ok');
     const body = await req.text();
     if (!(await verified(req, body, env))) return new Response('bad signature', {status: 401});
