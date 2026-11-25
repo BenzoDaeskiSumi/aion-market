@@ -169,7 +169,8 @@ def run(region, out, sample):
                 {'id': it['id'], 'enchantLevel': it.get('enchantLevel', 0), 'slotPos': it['slotPos'], **q})) or {}
             out.append({'slot': it.get('slotPosName'), 'g': group(d.get('categoryName')), 'rnd': d.get('subStatRandom'), 'bind': d.get('soulBindRate'),
                         'lines': [[x.get('name'), x.get('value')] for x in d.get('subStats') or [] if not x.get('added')],     # 'added' lines are extra, not rerolled
-                        'skills': [[x.get('name'), x.get('level')] for x in d.get('subSkills') or []]})
+                        'skills': [[x.get('name'), x.get('level') or 1] for x in d.get('subSkills') or [] if not x.get('added')],
+                        'skmax': d.get('subSkillCountMax') or 0})
         return cls, cp, out
     BUDGET = float(os.environ.get('META_BUDGET', '4800'))
     got = []
@@ -181,18 +182,27 @@ def run(region, out, sample):
             except Exception: pass
             if len(got) % 100 == 0: print(len(got), 'players read', calls[0], 'calls', round(time.time() - t0), 's', flush=True)
         for f in futs: f.cancel()
+    build(got, region, cap, out, sample)
+    print('calls', calls[0], round(time.time() - t0), 's')
+
+def build(got, region, cap, out, sample):
+    """got = [(class, combat power, [piece: {g, rnd, bind, lines, skills, skmax}])] -> data/meta.json"""
+    import gzip
     # 5) shares
     binds = collections.Counter(str(it['bind']) for _, _, g in got for it in g if it['rnd'])
     print('soulBindRate on random pieces:', binds.most_common(8), flush=True)
-    lines, skills, pieces, players = {}, {}, {}, collections.Counter()
+    # every soul-bind line of a piece is EITHER a stat or a class skill (stats + skills = the item's line count, checked on 6,500 EU pieces), so both
+    # shares use the same base: the pieces of that slot that have random lines
+    lines, skills, pieces, players, nlines = {}, {}, {}, collections.Counter(), collections.Counter()
     for cls, cp, g in got:
         players[cls] += 1
         for it in g:
             grp = it['g']
-            if it['rnd'] and it['lines']:
-                pieces.setdefault(cls, collections.Counter())[grp] += 1
-                for n, v in it['lines']:
-                    if n and not n.startswith('PvP'): lines.setdefault(cls, {}).setdefault(grp, collections.Counter())[n] += 1
+            if not ((it['rnd'] and it['lines']) or it['skills']): continue
+            pieces.setdefault(cls, collections.Counter())[grp] += 1
+            nlines[grp] = max(nlines[grp], len(it['lines']) + len(it['skills']))
+            for n, v in it['lines']:
+                if n and not n.startswith('PvP'): lines.setdefault(cls, {}).setdefault(grp, collections.Counter())[n] += 1
             for n, lv in it['skills']:
                 if n: skills.setdefault(cls, {}).setdefault(grp, collections.Counter())[n] += 1
     R = json.load(open('data/rolls.json'))
@@ -212,10 +222,29 @@ def run(region, out, sample):
                 if top: res.setdefault(cls, {})[grp] = {k: round(min(1, x), 3) for k, x in top}
         return res
     LINES = tab(lines, lambda c, g: pieces[c][g], 10)
-    SKILLS = tab(skills, lambda c, g: players[c] * (2 if g in ('bracelet', 'earrings', 'ring') else 1), 10)
+    SKILLS = tab(skills, lambda c, g: pieces[c][g], 10)
+    # highest skill level a line can have per slot: roll pools (per class, take the highest) and what the EU sample shows (Arcana are not in the pools)
+    smax = collections.Counter()
+    for name, it in R['items'].items():
+        for c, v in (it.get('skills') or {}).items(): smax[group(it.get('cat'))] = max(smax[group(it.get('cat'))], v.get('max') or 1)
+    # from the EU sample: highest skill levels, most lines per slot, and how often a rolled line is a skill instead of a stat
+    sk_lines = all_lines = 0
+    try:
+        for c in json.load(gzip.open(sample, 'rt')):
+            for it in c.get('items') or []:
+                grp = group(it.get('categoryName')); sk = [x for x in it.get('subSkills') or [] if not x.get('added')]
+                st = [x for x in it.get('subStats') or [] if not x.get('added')]
+                for x in sk: smax[grp] = max(smax[grp], x.get('level') or 1)
+                nlines[grp] = max(nlines[grp], len(sk) + len(st))
+                pool = R['items'].get(it.get('name')) or {}
+                if pool.get('n') and len(st) + len(sk) == pool['n']: sk_lines += len(sk); all_lines += pool['n']     # rollable pieces only
+    except Exception as e: print('sample for skill levels:', e)
+    for g, n in nmax.items(): nlines[g] = max(nlines[g], n)
     meta = {'updated': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'region': region, 'level': cap, 'players': dict(sorted(players.items())),
             'pieces': {c: dict(v) for c, v in sorted(pieces.items())}, 'lines': LINES, 'skills': SKILLS,
-            'max': {g: {k: v for k, v in sorted(d.items())} for g, d in sorted(mx.items())}, 'nmax': dict(sorted(nmax.items()))}
+            'max': {g: {k: v for k, v in sorted(d.items())} for g, d in sorted(mx.items())}, 'nmax': dict(sorted(nmax.items())),
+            'smax': dict(sorted(smax.items())), 'nlines': dict(sorted((g, n) for g, n in nlines.items() if n)),
+            'qskill': round(sk_lines / all_lines, 3) if all_lines else .25}
     # grade cut-offs: scores of the EU players of the CP sample (top third of each class by Combat Power), same formula as the pages
     try:
         C = json.load(gzip.open(sample, 'rt'))
@@ -226,29 +255,34 @@ def run(region, out, sample):
             L.sort(key=lambda c: -(c.get('cp') or 0))
             for c in L[:max(5, len(L) // 3)]:
                 for it in c.get('items') or []:
-                    sc = piece_score(meta, cls, group(it.get('categoryName')), [[x.get('name'), x.get('value')] for x in it.get('subStats') or [] if not x.get('added')])
-                    if sc is not None and (it.get('subStats') or []): S.append(sc)
+                    ls = [[x.get('name'), x.get('value')] for x in it.get('subStats') or [] if not x.get('added')]
+                    sk = [[x.get('name'), x.get('level') or 1] for x in it.get('subSkills') or [] if not x.get('added')]
+                    sc = piece_score(meta, cls, group(it.get('categoryName')), ls, sk)
+                    if sc is not None and (ls or sk): S.append(sc)
         S.sort()
         pc = lambda p: round(S[min(len(S) - 1, int(p * len(S)))], 1)
         meta['grades'] = {'BiS': 90, 'S+': pc(.9), 'S': pc(.75), 'A': pc(.5), 'B': pc(.25), 'C': pc(.1), 'from': len(S)}
     except Exception as e:
         print('grade cut-offs failed:', e)
     with open(out, 'w') as f: json.dump(meta, f, ensure_ascii=False, separators=(',', ':'))
-    print('saved', out, 'players', dict(players), 'grades', meta.get('grades'), 'calls', calls[0], round(time.time() - t0), 's')
+    print('saved', out, 'players', dict(players), 'grades', meta.get('grades'), 'qskill', meta['qskill'])
 
 def num(v):
     try: return float(str(v).replace('%', '').replace('+', '').replace(',', ''))
     except ValueError: return 0.0
-def best(meta, cls, grp):
+def best(meta, cls, grp):          # the best possible piece of the slot: its line count filled with the most-carried stats (highest roll) or skills (highest level)
     sh, mx = (meta['lines'].get(cls) or {}).get(grp) or {}, meta['max'].get(grp) or {}
-    vals = sorted((v for k, v in sh.items() if k in mx), reverse=True)
-    return sum(vals[:meta['nmax'].get(grp) or 4])
-def piece_score(meta, cls, grp, lines):
-    """0-100: the piece's lines (share among the top players of the class x roll / highest roll of the slot) against the best possible piece"""
+    vals = [v for k, v in sh.items() if k in mx] + list(((meta.get('skills') or {}).get(cls) or {}).get(grp, {}).values())
+    return sum(sorted(vals, reverse=True)[:(meta.get('nlines') or {}).get(grp) or 0])
+def piece_score(meta, cls, grp, lines, skills=()):
+    """0-100: the piece's lines against the best possible piece of the slot. Stat line = share among the top players of the class x roll / highest roll
+    of the slot; skill line = share x level / highest level of the slot. Same formula as js/meta.js and ita/meta.js."""
     b = best(meta, cls, grp)
     if not b: return None
     sh, mx = (meta['lines'].get(cls) or {}).get(grp) or {}, meta['max'].get(grp) or {}
-    return min(100, 100 * sum(sh.get(n, 0) * min(1, num(v) / mx[n]) for n, v in lines if mx.get(n)) / b)
+    ssh, smx = ((meta.get('skills') or {}).get(cls) or {}).get(grp) or {}, (meta.get('smax') or {}).get(grp) or 1
+    v = sum(sh.get(n, 0) * min(1, num(x) / mx[n]) for n, x in lines if mx.get(n)) + sum(ssh.get(n, 0) * min(1, num(l) / smx) for n, l in skills)
+    return min(100, 100 * v / b)
 
 if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'probe'
