@@ -1,9 +1,10 @@
 /* © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. */
-// Gettulio — events of the Italian Aion 2 community. Only Ludra for now: every list is a Ludra room of 10, opened with /raid (12 Nov, the user asked:
-// no automatic daily list any more). A room = 2 parties of 1 tank + 1 cleric + 1 chanter + 2 DPS; members pick party and role; extras fill the same role's
-// empty slot in the other party, else reserves.
-//  * /raid quando [titolo] [note] [ping]: the board is posted in #🔥・ludra (KV raid:<id>, buttons lr:<id>:<party>:<role> / out / del / edit).
-//  * Each room has its own Discord role ('🔥 Ludra 12/11 21:30'), given to everyone on the list (reserves too) and taken away when they leave:
+// Gettulio — events of the Italian Aion 2 community: raid rooms of 10, opened with /raid (12 Nov, the user asked: no automatic daily list any more).
+// Raids (RAIDS): Ludra, and since 25 Nov 2026 Corroded Decontamination Facility (the user asked; on Global every Sanctuary is 10 players in two parties of 5).
+// A room = 2 parties of 1 tank + 1 cleric + 1 chanter + 2 DPS; members pick party and role; extras fill the same role's empty slot in the other party, else reserves.
+//  * /raid quando [raid] [titolo] [note] [ping]: the board is posted in #🔥・ludra for every raid (KV raid:<id>, buttons lr:<id>:<party>:<role> / out / del / edit);
+//    R.raid = key of RAIDS (missing = Ludra: rooms opened before 25 Nov); each raid has its emoji and colour, Ping Ludra is tagged for all of them.
+//  * Each room has its own Discord role ('🔥 Ludra 12/11 21:30', '☣️ Corroded …'), given to everyone on the list (reserves too) and taken away when they leave:
 //    Gettulio tags the role 1 hour before and again 15 minutes before; the role is deleted VOICE_TTL after the start.
 //    The party voice channels are visible to every verified member (only the party + staff can join) and stay until the staff presses 🔒 Chiudi vocali.
 //  * When the room is full: two TEMPORARY voice channels (one per party, only its 5 members + staff), kept in sync while people change.
@@ -16,6 +17,14 @@
 import {GUILD, verified, dapi, djson, oops, defer, hook, opt, uidOf, roleId, channelId, channels, isStaff, putErr, localDay, atLocal, TZ, STAFF_ROLES, charProfile, CLASS_EMOJI, plainBold} from './lib.js';
 
 const LUDRA = {parties: 2};
+// the raids a room can be for. info(t) = an extra line on the board (the Corroded event of 25 Nov - 16 Dec 2026: stats normalized to the event boss,
+// Item Level 2,100; official patch notes of 25 Nov). A new raid = one more entry here + one more choice of /raid in commands.mjs.
+const RAIDS = {
+  ludra: {name: 'Ludra', emo: '🔥', color: 0xe8603c},
+  corroded: {name: 'Corroded Decontamination Facility', emo: '☣️', color: 0x6fb43f,
+    info: (t) => (t < Date.UTC(2026, 11, 16, 6) ? '☣️ **Evento fino al 16 dicembre**: statistiche livellate a quelle del boss, si entra con Item Level 2.100.' : '')},
+};
+const RA = (R) => RAIDS[R.raid] || RAIDS.ludra;
 const VOICE_TTL = 3 * 36e5;                 // after this the room's role is deleted; the voice channels stay until an admin closes them
 // KV lifetime: a day after the end, or 30 days while the room still has voice channels (so 'Chiudi vocali' keeps working)
 const EXP = (R) => ({expiration: Math.floor(Math.max(R.t + VOICE_TTL + 864e5, R.voice ? Date.now() + 30 * 864e5 : 0) / 1000)});
@@ -58,8 +67,9 @@ function board(R, prefix) {
   fields.push({name: `🪑 Riserve (${rs.length})`, inline: false, value: rs.join('\n') || '—'});
   const taken = TOT - free(R), btn = (id, label, emo, style, off = past) => ({type: 2, style, custom_id: `${prefix}:${id}`, label, emoji: {name: emo}, disabled: off});
   const STY = {t: 1, c: 3, ch: 3, d: 4};
-  return {content: '', embeds: [{title: `🔥 ${R.title} · ${dayName(R.t)}`, color: past ? 0x5c5f66 : 0xe8603c,
-      description: [`🕙 <t:${ts}:F> · <t:${ts}:R>`, R.note ? `\n${R.note}` : '',
+  const A = RA(R), info = A.info?.(R.t);
+  return {content: '', embeds: [{title: `${A.emo} ${R.title} · ${dayName(R.t)}`, color: past ? 0x5c5f66 : A.color,
+      description: [...(R.title !== A.name ? [`${A.emo} **${A.name}**`] : []), `🕙 <t:${ts}:F> · <t:${ts}:R>`, ...(info ? [`\n${info}`] : []), R.note ? `\n${R.note}` : '',
         '\nScegli party e ruolo. Ogni party: 1 tank, 1 cleric, 1 chanter, 2 DPS.',
         R.team ? `👥 Priorità al team **${R.team.name}** (⭐): se uno di loro prende il tuo posto passi nell'altro party o in **riserva**, e torni dentro appena si libera un posto.` : '',
         'Se il tuo posto è preso ma nell\'altro party c\'è spazio per il tuo ruolo, ti metto lì; altrimenti vai in **riserva**. Se vuoi venire solo come riserva, premi **Riserva**: il ruolo lo prendo dalla tua classe e puoi cambiarlo.',
@@ -91,7 +101,7 @@ async function syncVoice(env, R) {      // returns true when R changed (voice id
     const cat = (await channels(env)).find((c) => c.type === 4 && /VOCALI/.test(c.name.normalize('NFKD')) || (c.type === 4 && c.name.includes('𝐕𝐎𝐂𝐀𝐋𝐈')));
     const ids = [];
     for (let p = 0; p < parties.length; p++) {
-      const c = await djson(env, 'POST', `/guilds/${GUILD}/channels`, {name: `🔥 ${R.title} ${hhmm(R.t)} · Party ${p + 1}`.slice(0, 100), type: 2, user_limit: 6,
+      const c = await djson(env, 'POST', `/guilds/${GUILD}/channels`, {name: `${RA(R).emo} ${R.title} ${hhmm(R.t)} · Party ${p + 1}`.slice(0, 100), type: 2, user_limit: 6,
         parent_id: cat?.id, permission_overwrites: await voiceOverwrites(env, parties[p])}, `${R.title}: stanza piena`);
       if (!c) { await putErr(env, 'voice_err', 'create failed (Manage Channels?)'); for (const id of ids) await dapi(env, 'DELETE', `/channels/${id}`); return false; }
       ids.push(c.id);
@@ -104,7 +114,7 @@ async function syncVoice(env, R) {      // returns true when R changed (voice id
   return false;
 }
 async function dropVoice(env, R) {
-  for (const id of R.voice || []) await dapi(env, 'DELETE', `/channels/${id}`, undefined, 'Fine del Ludra');
+  for (const id of R.voice || []) await dapi(env, 'DELETE', `/channels/${id}`, undefined, `Fine di ${R.title}`);
   R.voice = null;
 }
 async function fullCall(env, R) {            // once, when the room fills up: tag the 10 with their channel
@@ -286,8 +296,8 @@ async function formSave(i, env, ctx) {                        // lf:<key>  (moda
   const timeMoved = t !== R.t;
   Object.assign(R, {title, t, note});
   if (timeMoved) { R.pinged = false; R.called = false; R.done = false; }          // the 1 h / 15 min tags start again for the new time
-  if (R.role) ctx.waitUntil(dapi(env, 'PATCH', `/guilds/${GUILD}/roles/${R.role}`, {name: `🔥 ${title} ${ddmm(t)} ${hhmm(t)}`.slice(0, 100)}, 'Stanza modificata'));
-  for (const [p, id] of (R.voice || []).entries()) ctx.waitUntil(dapi(env, 'PATCH', `/channels/${id}`, {name: `🔥 ${title} ${hhmm(t)} · Party ${p + 1}`.slice(0, 100)}, 'Stanza modificata'));
+  if (R.role) ctx.waitUntil(dapi(env, 'PATCH', `/guilds/${GUILD}/roles/${R.role}`, {name: `${RA(R).emo} ${title} ${ddmm(t)} ${hhmm(t)}`.slice(0, 100)}, 'Stanza modificata'));
+  for (const [p, id] of (R.voice || []).entries()) ctx.waitUntil(dapi(env, 'PATCH', `/channels/${id}`, {name: `${RA(R).emo} ${title} ${hhmm(t)} · Party ${p + 1}`.slice(0, 100)}, 'Stanza modificata'));
   await env.KV.put(kvKey, JSON.stringify(R), EXP(R));
   if (R.msg) await dapi(env, 'PATCH', `/channels/${R.ch}/messages/${R.msg}`, board(R, `lr:${key}`));
   ctx.waitUntil(noteUnder(env, R, `✏️ ${timeMoved && R.role ? `<@&${R.role}> ` : ''}${byName(i)} ha modificato la stanza: ${changes.join(' · ')}.`, timeMoved && R.role ? {roles: [R.role]} : {parse: []}));
@@ -348,7 +358,7 @@ async function roomsTick(env) {
         (free(R) ? `\nMancano ancora **${free(R)}** posti.` : '')});
     } else if (!R.called && R.t - now <= 16 * 6e4 && R.t - now > -5 * 6e4) {
       R.called = true; dirty = true;
-      if (allIn(R).size) await dapi(env, 'POST', `/channels/${R.ch}/messages`, {allowed_mentions: am, content: `🔥 ${tag} **${R.title}** tra 15 minuti! Entrate nel vocale del vostro party.\n` + lineup(R)});
+      if (allIn(R).size) await dapi(env, 'POST', `/channels/${R.ch}/messages`, {allowed_mentions: am, content: `${RA(R).emo} ${tag} **${R.title}** tra 15 minuti! Entrate nel vocale del vostro party.\n` + lineup(R)});
     }
     if (dirty) await env.KV.put(k, JSON.stringify(R), EXP(R));
   }
@@ -390,7 +400,7 @@ async function dropOldDaily(env) {        // the automatic daily list was switch
   await env.KV.delete('cfg:ludra_msg'); await env.KV.delete('cfg:ludra_day');
 }
 
-// ---------- /raid = an extra Ludra room ----------
+// ---------- /raid = a raid room (Ludra or Corroded Decontamination Facility, RAIDS) ----------
 const GIORNI = {dom: 0, domenica: 0, lun: 1, lunedi: 1, 'lunedì': 1, mar: 2, martedi: 2, 'martedì': 2, mer: 3, mercoledi: 3, 'mercoledì': 3, gio: 4, giovedi: 4, 'giovedì': 4, ven: 5, venerdi: 5, 'venerdì': 5, sab: 6, sabato: 6};
 function parseQuando(txt, now = Date.now()) {
   const t = String(txt || '').toLowerCase().trim().replace(/\s+alle\s+|\s+ore\s+/g, ' ');
@@ -437,7 +447,7 @@ async function teamBoard(env) {
     if (v.length > 1024) v = v.slice(0, 1000).replace(/\n[^\n]*$/, '') + '\n…';
     return {name: `⭐ ${T.name} · ${teamCount(T)}`, value: v, inline: true};
   });
-  const body = {content: '', allowed_mentions: {parse: []}, embeds: [{color: 0xe8603c, title: '👥 Team del Ludra',
+  const body = {content: '', allowed_mentions: {parse: []}, embeds: [{color: 0xe8603c, title: '👥 Team dei raid',
     description: ['Ogni team ha al massimo 2 tank, 2 cleric, 2 chanter e 4 DPS, un suo ruolo 👥 e un canale privato che vedono solo i suoi membri. Quando lo staff apre una stanza con `/raid` e sceglie un team, i suoi membri hanno la **precedenza** nel loro ruolo: se uno di loro prende un posto già occupato, chi c\'era passa nell\'altro party o in riserva, e torna dentro appena si libera un posto.',
       '', teams.length ? 'Questa lista si aggiorna da sola.' : 'Non c\'è ancora nessun team.'].join('\n'),
     fields, footer: {text: `I team li gestisce lo staff con /team\n© 2026 BenzoDaeskiSumi · sistema di iscrizione originale di Gettulio: vietato copiarlo`}, timestamp: new Date().toISOString()}]};
@@ -600,7 +610,8 @@ async function raidCreate(i, env) {
   const t = parseQuando(opt(i.data, 'quando'));
   if (!t) return {content: 'Non ho capito quando. Esempi: `21:00`, `domani 21`, `sabato 21:30`, `25/11 21:00` (ora italiana).'};
   const id = crypto.randomUUID().slice(0, 8), u = i.member?.user || i.user, ch = await channelId(env, '・ludra') || i.channel_id;
-  const title = String(opt(i.data, 'titolo') || 'Ludra').slice(0, 60);
+  const raid = RAIDS[opt(i.data, 'raid')] ? opt(i.data, 'raid') : 'ludra', A = RAIDS[raid];
+  const title = String(opt(i.data, 'titolo') || A.name).slice(0, 60);
   let team = null;
   if (opt(i.data, 'team') && !await isStaff(env, i)) return {content: 'Le stanze con un team con la priorità le apre solo lo staff: rifai `/raid` senza la casella team.'};
   if (opt(i.data, 'team')) {
@@ -608,9 +619,9 @@ async function raidCreate(i, env) {
     if (!k) return {content: `Non trovo il team **${opt(i.data, 'team')}**: scegli dai suggerimenti (i team si creano con \`/team crea\`).`};
     team = {id: k, name: teams[k].name, m: [...teams[k].m], r: {...(teams[k].r || {})}};
   }
-  const role = await djson(env, 'POST', `/guilds/${GUILD}/roles`, {name: `🔥 ${title} ${ddmm(t)} ${hhmm(t)}`.slice(0, 100), color: 0xe8603c, mentionable: true, hoist: false}, `Stanza /raid di ${u.username}`);
+  const role = await djson(env, 'POST', `/guilds/${GUILD}/roles`, {name: `${A.emo} ${title} ${ddmm(t)} ${hhmm(t)}`.slice(0, 100), color: A.color, mentionable: true, hoist: false}, `Stanza /raid di ${u.username}`);
   if (!role) await putErr(env, 'ev_err', 'role create failed (Manage Roles?)');
-  const R = {title, t, note: String(opt(i.data, 'note') || '').slice(0, 300), by: u.id, byName: i.member?.nick || u.global_name || u.username,
+  const R = {raid, title, t, note: String(opt(i.data, 'note') || '').slice(0, 300), by: u.id, byName: i.member?.nick || u.global_name || u.username,
     ch, msg: null, role: role?.id || null, p: emptyParties(), voice: null, pinged: false, called: false, v: 2, ui: 5, team};
   const msg = board(R, `lr:${id}`), ping = opt(i.data, 'ping') !== false ? await roleId(env, 'Ping Ludra') : null;
   if (ping) { msg.content = `<@&${ping}> nuova stanza **${R.title}** <t:${Math.floor(t / 1000)}:R>: firmate qui sotto!`; msg.allowed_mentions = {roles: [ping]}; }

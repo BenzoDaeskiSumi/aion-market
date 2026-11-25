@@ -84,8 +84,8 @@ cats = [
                       ('・patch-e-news', 'patch notes e novità di Aion 2'), ('・ticket', 'apri un ticket privato con lo staff o chiedi il ruolo Legion Leader')]),
     ('💬 COMMUNITY', GREEN, [('・chiacchiere', 'chiacchiere libere'), ('・domande', 'forum: una domanda per post, con il tag giusto'),
                             ('・screenshot-e-clip', 'i vostri screenshot e le vostre clip'), ('・meme', 'meme su Aion e dintorni')]),
-    ('⚔️ GIOCO', RED, [('・cerca-gruppo', 'cerchi party per dungeon, raid, spedizioni? scrivilo qui o apri una stanza Ludra con `/raid`'),
-                      ('・ludra', 'le stanze del Ludra aperte con `/raid`: ti iscrivi con i pulsanti e vieni taggato 1 ora e 15 minuti prima'),
+    ('⚔️ GIOCO', RED, [('・cerca-gruppo', 'cerchi party per dungeon, raid, spedizioni? scrivilo qui o apri una stanza raid con `/raid`'),
+                      ('・ludra', 'le stanze dei raid (Ludra e Corroded Decontamination Facility) aperte con `/raid`: ti iscrivi con i pulsanti e vieni taggato 1 ora e 15 minuti prima'),
                       ('・pvp-abisso', 'PvP, Abisso, arene · qui si taggano i ruoli Force PvP per formare le force'),
                       ('・assedi', 'organizzazione degli assedi'), ('・guide', 'forum: guide e build, con il tag della classe')]),
     ('💰 MARKET', CYAN, [('・market', f'il nostro sito [aion2italia.com]({IT}): prezzi di ogni server, storico, crafting, mappa e guide'),
@@ -131,7 +131,7 @@ replace('・comandi-bot', [{'embeds': [{'color': CYAN, 'image': {'url': IMG + 'c
         '`/consiglio [personaggio]` · gli upgrade che ti danno più Combat Power',
         f"Interessi, ping e Force PvP: con i pulsanti in {link('・ruoli')}"])},
     {'color': RED, 'title': '🤡 Gettulio · eventi', 'description': '\n'.join([
-        '`/raid quando [titolo] [note] [ping]` · apre una stanza Ludra da 10 (2 party: tank, cleric, chanter, 2 DPS)',
+        '`/raid quando [raid] [titolo] [note] [ping]` · apre una stanza da 10 per il Ludra o la Corroded Decontamination Facility (2 party: tank, cleric, chanter, 2 DPS)',
         f"La lista compare in {link('・ludra')}: chi si iscrive riceve il ruolo della stanza ed è taggato 1 ora e 15 minuti prima; quando è piena ogni party ha il suo vocale. Lo staff può modificare la lista con ✏️ Gestisci."])},
     {'color': 0x95a5a6, 'title': '👮 Ciro · moderazione', 'description': f"Ticket privati con lo staff in {link('・ticket')}. Gli altri comandi sono solo per lo staff."},
     {'color': CYAN, 'description': '-# Le risposte che vedi solo tu restano nascoste, così il canale resta pulito.'}]}], pin_last=True)
@@ -140,11 +140,11 @@ replace('・comandi-bot', [{'embeds': [{'color': CYAN, 'image': {'url': IMG + 'c
 replace('・cerca-gruppo', [{'embeds': [{'color': VIOLET, 'image': {'url': IMG + 'cercagruppo.png' + V}},
     {'color': VIOLET, 'title': 'Come cercare un gruppo', 'description': '\n'.join([
         '**Al volo:** scrivi cosa fai, quando e chi ti serve. Esempio: `Spedizione stasera 21:30 · cerco 1 cleric e 1 tank · GS 1400+`',
-        f"**Ludra:** `/raid quando` apre una stanza da 10 (2 party da 1 tank, 1 cleric, 1 chanter, 2 DPS) in {link('・ludra')} e tagga {R('Ping Ludra')}. Chi si iscrive riceve il ruolo della stanza ed è taggato un'ora e 15 minuti prima; quando la stanza è piena Gettulio crea un vocale per party.",
-        f"Il Ludra non ha più una lista automatica: chiunque può aprirne una con `/raid`.", '',
+        f"**Raid:** `/raid quando` apre una stanza da 10 (2 party da 1 tank, 1 cleric, 1 chanter, 2 DPS) in {link('・ludra')} e tagga {R('Ping Ludra')}; con `raid: Corroded Decontamination Facility` la stanza è per il nuovo raid invece che per il Ludra. Chi si iscrive riceve il ruolo della stanza ed è taggato un'ora e 15 minuti prima; quando la stanza è piena Gettulio crea un vocale per party.",
+        f"Non c'è una lista automatica: chiunque può aprire una stanza con `/raid`.", '',
         f"Vuoi essere chiamato quando qualcuno cerca gente? Prendi {R('Ping Dungeon')} in {link('・ruoli')}."])}]}], pin_last=True)
 
-api('PATCH', f"/channels/{ch('・ludra')['id']}", {'topic': 'Le stanze del Ludra: aprine una con /raid, iscriviti con i pulsanti.'})
+api('PATCH', f"/channels/{ch('・ludra')['id']}", {'topic': 'Le stanze dei raid (Ludra, Corroded Decontamination Facility): aprine una con /raid, iscriviti con i pulsanti.'})
 
 # ---------------- forums ----------------
 forum_post('・domande', '📌 Come fare una domanda', '\n'.join([

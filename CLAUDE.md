@@ -392,7 +392,7 @@ each legion will get its own section later; verification like MarchutanEU; separ
     the reply has a '▶️ Continua (n rimasti)' button lgf (staff, 40 per press, fresh run each) and the */15 cron drains the queue (30 per run, skipping that run's profile sweep).
     Mates come from vlink.legion (read at each refresh); /sweep (audit.py one-off) refreshes everybody at once when needed.
   * 18 Nov (the user asked): '🔥・ludra' is OPEN to writing (members chat there and the command box shows, so anyone can /raid there); /raid team: stays staff-only.
-  * Gettulio (was Fabrizio) = ita-eventi (eventi.js), Ludra only. 12 Nov evening (the user asked): NO automatic daily list any more (the old board was deleted
+  * Gettulio (was Fabrizio) = ita-eventi (eventi.js), raid rooms (Ludra; Corroded Decontamination Facility since 25 Nov, see below). 12 Nov evening (the user asked): NO automatic daily list any more (the old board was deleted
     by dropOldDaily; lu: buttons answer 'use /raid'). /raid quando [titolo] [note] [ping] posts a room of 10 in 🔥・ludra (read-only; the command works from any channel,
     deferred answer): 2 parties of 1 tank + 1 cleric + 1 chanter + 2 DPS, buttons lr:<id>:<p>:<role>|r:<role> (chosen reserve, R.r; never seated by itself, staff move them)|out|del|edit, KV raid:<id> {.., ch, msg, role, voice, pinged, called, done}.
     Each room gets its own mentionable role '🔥 <titolo> dd/mm hh:mm' (created by /raid, given to whoever is on the list incl. reserves, removed when they leave):
@@ -435,6 +435,11 @@ each legion will get its own section later; verification like MarchutanEU; separ
     First one, 24 Nov: 'Le carrozzine' (10/10) -> role 👥 Le carrozzine + #👥・le-carrozzine, set up by the cron right after deploy. Gettulio has no member-list access (403): counts go through Mauro.
     Read-only channel '👥・team' (ita.py, after 🔥・ludra): ONE Gettulio message listing every team (teamBoard(), KV teams_msg = 'channel:message'), rewritten after each
     /team change and by /tick; the cron posts it once if missing (re-posts only when the message is gone: 404).
+    Corroded Decontamination Facility (25 Nov 2026, the user asked: 'nel comando raid aggiungi il nuovo raid'): /raid has an optional choice 'raid' (ludra = default |
+    corroded). RAIDS in eventi.js = {name, emo, color, info(t)}; rooms keep R.raid (missing = Ludra). Same room of 10 (on Global every Sanctuary is 10 players in
+    two parties of 5), same channel #🔥・ludra, same Ping Ludra; Corroded rooms use ☣️ and green for the board, the room role and the party voices, and the board adds
+    a line about the Global event (25 Nov - 16 Dec 2026, official patch notes: stats normalized to the event boss Bargott, Item Level 2,100+) until 16 Dec 07:00 Rome.
+    Team board title is now '👥 Team dei raid'. Discord guide texts (ita_msgs.py, ita.py topics) updated in the sources only: not re-posted.
   * Ciro (was Marcello) = ita-mod (mod.js): /avverti (3rd = 1 h timeout) /avvertimenti /azzera-avvertimenti /timeout /togli-timeout /kick /ban /sban /pulisci, all logged in 🧹・log;
     tickets in 🎫・ticket (tk:open:segnalazione|idea|aiuto -> private thread, tk:close:<uid>); /setup also owns the AutoMod rules (mention spam 15, invite links, Kinah selling,
     spam; the single-instance types are taken over from older rules). Its role got Manage Server for AutoMod.

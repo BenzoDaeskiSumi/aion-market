@@ -27,11 +27,13 @@ const RAW = {
         o(B, 'post', 'Apri/aggiorna il post nel forum legioni (sì se vuoto)', {required: false})]},
   ],
   eventi: [
-    {name: 'raid', description: 'Apri una stanza Ludra da 10 in #ludra: chi si iscrive viene taggato 1 ora e 15 minuti prima',
-      options: [o(S, 'quando', "Es. 21:00, domani 21, sabato 21:30, 25/11 21:00 (ora italiana)"), o(S, 'titolo', 'Nome della stanza (Ludra se vuoto)', {required: false}),
+    {name: 'raid', description: 'Apri una stanza da 10 per Ludra o Corroded in #ludra: chi si iscrive è taggato 1 ora e 15 min prima',
+      options: [o(S, 'quando', "Es. 21:00, domani 21, sabato 21:30, 25/11 21:00 (ora italiana)"),
+        o(S, 'raid', 'Quale raid (Ludra se vuoto)', {required: false, choices: [{name: 'Ludra', value: 'ludra'}, {name: 'Corroded Decontamination Facility', value: 'corroded'}]}),
+        o(S, 'titolo', 'Nome della stanza (il nome del raid se vuoto)', {required: false}),
         o(S, 'note', 'Note (requisiti, punto di ritrovo…)', {required: false}), o(B, 'ping', 'Tagga Ping Ludra (sì se vuoto)', {required: false}),
         o(S, 'team', 'Team con la priorità: i suoi membri passano davanti agli altri', {required: false, autocomplete: true})]},
-    {name: 'team', description: 'Staff: team di giocatori con la priorità nelle stanze Ludra', default_member_permissions: MSG, options: [
+    {name: 'team', description: 'Staff: team di giocatori con la priorità nelle stanze dei raid', default_member_permissions: MSG, options: [
       {type: 1, name: 'crea', description: 'Crea un team', options: [o(S, 'nome', 'Nome del team')]},
       {type: 1, name: 'imposta', description: 'Componi il team in un colpo solo: una casella per posto (2 tank, 2 cleric, 2 chanter, 4 DPS)', options: [o(S, 'nome', 'Il team', {autocomplete: true}),
         ...[['tank', 'Tank'], ['tank2', '2° Tank'], ['cleric', 'Cleric'], ['cleric2', '2° Cleric'], ['chanter', 'Chanter'], ['chanter2', '2° Chanter'],
@@ -71,8 +73,8 @@ const EN = {
   roll: 'Rerolled? How good the roll is, how likely it was and how much CP it gives',
   consiglio: 'The sub-stat and stone upgrades that give you the most Combat Power',
   legione: "Admin: name a Legion Leader, create the legion's role and open its forum post",
-  raid: 'Open a 10-player Ludra room in #ludra: sign-ups are pinged 1 hour and 15 minutes before',
-  team: 'Staff: player teams with priority in Ludra rooms',
+  raid: 'Open a 10-player Ludra or Corroded room in #ludra: sign-ups are pinged 1 hour and 15 minutes before',
+  team: 'Staff: player teams with priority in raid rooms',
   'team crea': 'Create a team',
   'team imposta': 'Set up the whole team at once: one box per seat (2 tank, 2 cleric, 2 chanter, 4 DPS)',
   'team aggiungi': 'Add members to a team (max 2 tank, 2 cleric, 2 chanter, 4 DPS)',
