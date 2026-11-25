@@ -155,6 +155,12 @@ export async function gearPiece(i, env, ctx) {
             `${goalTxt(M, gp) ? `\n${goalTxt(M, gp)[0].toUpperCase()}${goalTxt(M, gp).slice(1)}.` : ''}${d.soulBindRate != null && d.soulBindRate < 100 ? '\n-# Lega il pezzo dopo i reroll: una riga cambiata dopo il legame va legata di nuovo.' : ''}`
           : !gp.rows.length ? 'Righe fisse: questo pezzo non si rerolla. Per salire di voto serve un altro pezzo.' : 'Le righe di questo pezzo sono già le migliori che può avere.';
         fields.push({name: `🧭 Voto \`${gp.grade}\` · ${nf(gp.score)} su 100 per un ${b.p.className}`, value: adv.slice(0, 1024)});
+        // the ideal piece of the slot, ticked where this one has the line (like the site's inspector); lines this item can't roll are said
+        const idl = GEAR.ideal(M, gp.F, gp.lines.map((l) => l.name)), cls = b.p.className;
+        const rolls = (x) => !pool || pool.near || (x.kind === 'skill' ? !!pool.skills?.[cls]?.list?.some(([, n]) => n === x.name) : !!pool.pool?.some((r) => r[0] === x.name));
+        if (idl.length) fields.push({name: `✨ Pezzo ideale per un ${cls} · ne hai ${idl.filter((x) => x.on).length} su ${idl.length}`,
+          value: idl.map((x) => `${x.on ? '✅' : '▫️'} ${x.on ? `**${x.name}**` : x.name}${x.kind === 'skill' ? ` (abilità) +${x.top}` : ` ${nf(x.top, 1)}${x.pct ? '%' : ''}`}` +
+            ` · ${nf(Math.round(x.share * 100))}%${!x.on && !gp.arcana && !rolls(x) ? ' · *non esce su questo pezzo*' : ''}`).join('\n').slice(0, 1024)});
       }
       if (main.length) fields.push({name: 'Statistiche principali', value: main.join('\n').slice(0, 1024)});
       if (subs.length) fields.push({name: random ? 'Sotto-statistiche (soul bind)' : 'Sotto-statistiche (fisse)', value: subs.join('\n').slice(0, 1024)});
@@ -281,7 +287,7 @@ export async function adviceCmd(i, env, ctx) {
       const low = dets.filter(([it, d]) => d?.maxEnchantLevel && (it.enchantLevel || 0) < d.maxEnchantLevel).map(([it, d]) => `${slotIt(it.slotPosName)} +${it.enchantLevel || 0}/${d.maxEnchantLevel}`);
       const free = dets.filter(([, d]) => d && (d.magicStoneSlotCount || 0) > (d.magicStoneStat || []).length).map(([it]) => slotIt(it.slotPosName));
       const when = M.updated ? new Date(M.updated.replace('Z', ':00Z')) : null;
-      const desc = `**Voti dei tuoi pezzi:** ${grades}\n-# Ogni pezzo confrontato con il migliore possibile per un ${cls}: le righe che usano di più i giocatori coreani più forti della classe, al roll più alto.\n\n` +
+      const desc = `**Voti dei tuoi pezzi:** ${grades}\n-# Ogni pezzo confrontato con il migliore possibile per un ${cls}: le righe che usano di più i giocatori coreani più forti della classe, al roll più alto (adattate agli oggetti del global, che su alcuni slot hanno righe diverse).\n\n` +
         (rows.length ? rows.join('\n') : 'Nessun reroll da consigliare: le righe dei tuoi pezzi sono già le migliori che possono avere. 💪') +
         (free.length ? `\n\n💎 **Slot pietra liberi:** ${free.slice(0, 10).join(' · ')}` : '') +
         (low.length ? `\n🔨 **Potenziamento ancora possibile:** ${low.slice(0, 10).join(' · ')}` : '') +

@@ -239,6 +239,7 @@ def build(got, region, cap, out, sample):
     # every soul-bind line of a piece is EITHER a stat or a class skill (stats + skills = the item's line count, checked on 6,500 EU pieces), so both
     # shares use the same base: the pieces of that slot that have random lines
     lines, skills, pieces, players, nlines = {}, {}, {}, collections.Counter(), collections.Counter()
+    allp, seen = collections.Counter(), collections.defaultdict(collections.Counter)      # what Korean items of each slot roll at all (every class)
     for cls, cp, g in got:
         players[cls] += 1
         for it in g:
@@ -246,7 +247,9 @@ def build(got, region, cap, out, sample):
             if not ((it['rnd'] and it['lines']) or it['skills']): continue
             pieces.setdefault(cls, collections.Counter())[grp] += 1
             nlines[grp] = max(nlines[grp], len(it['lines']) + len(it['skills']))
+            allp[grp] += 1
             for n, v in it['lines']:
+                if n: seen[grp][n] += 1
                 if n and not n.startswith('PvP'): lines.setdefault(cls, {}).setdefault(grp, collections.Counter())[n] += 1
             for n, lv in it['skills']:
                 if n: skills.setdefault(cls, {}).setdefault(grp, collections.Counter())[n] += 1
@@ -259,25 +262,32 @@ def build(got, region, cap, out, sample):
                 top = [(k, v / n) for k, v in c.most_common() if v / n >= .03][:keep]
                 if top: res.setdefault(cls, {})[grp] = {k: round(min(1, x), 3) for k, x in top}
         return res
+    kr = {'lines': tab(lines, lambda c, g: pieces[c][g], 10), 'skills': tab(skills, lambda c, g: pieces[c][g], 10),
+          'pool': {g: {k: round(v / allp[g], 3) for k, v in c.most_common() if v / allp[g] >= .005} for g, c in sorted(seen.items())}}
     meta = {'updated': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'region': region, 'level': cap, 'players': dict(sorted(players.items())),
-            'pieces': {c: dict(v) for c, v in sorted(pieces.items())}, 'lines': tab(lines, lambda c, g: pieces[c][g], 10), 'skills': tab(skills, lambda c, g: pieces[c][g], 10)}
-    finish(meta, sample)
+            'pieces': {c: dict(v) for c, v in sorted(pieces.items())}, 'kr': kr, 'lines': kr['lines'], 'skills': kr['skills']}
+    finish(meta, sample)          # turns the Korean shares into shares for global items (globalize)
     with open(out, 'w') as f: json.dump(meta, f, ensure_ascii=False, separators=(',', ':'))
     print('saved', out, 'players', dict(players), 'grades', meta.get('grades'), 'qskill', meta['qskill'], 'nlines', meta['nlines'])
 
 def finish(meta, sample):
-    """what the scoring needs besides the shares, all about the GLOBAL game: highest roll per slot and stat (data/rolls.json), line count of the best global
-    item of each slot, highest skill level, how often a rolled line is a skill, grade cut-offs from the EU players of the CP sample.
-    (Korean items have up to 6 lines and Korea-only slots: the global pieces are scored against the best GLOBAL piece, as on kisk.)"""
+    """what the scoring needs besides the Korean shares, all about the GLOBAL game: highest roll per slot and stat (data/rolls.json), line count of the best
+    global item of each slot, highest skill level, how often a rolled line is a skill, the shares turned into shares for global items (globalize), grade
+    cut-offs from the EU players of the CP sample. (Korean items have up to 6 lines, Korea-only slots and other pools: global pieces are scored against the best
+    GLOBAL piece.) Safe to re-run: the shares are always rebuilt from meta.kr."""
     import gzip
     R = json.load(open('data/rolls.json'))
     mx, nmax, smax, nlines = {}, collections.Counter(), collections.Counter(), collections.Counter()
+    gsk, pct_st = collections.defaultdict(dict), set()          # class skills global items of a slot can roll; stats rolled as a %
     for name, it in R['items'].items():
         grp = group(it.get('cat'))
         nmax[grp] = max(nmax[grp], it.get('n') or 0)
         for st, lo, hi, pct, ch in it.get('pool') or []:
             mx.setdefault(grp, {})[st] = max(mx.get(grp, {}).get(st, 0), hi)
-        for c, v in (it.get('skills') or {}).items(): smax[grp] = max(smax[grp], v.get('max') or 1)
+            if pct: pct_st.add(st)
+        for c, v in (it.get('skills') or {}).items():
+            smax[grp] = max(smax[grp], v.get('max') or 1)
+            gsk[grp].setdefault(c, set()).update(n for _, n in v.get('list') or [])
     C = json.load(gzip.open(sample, 'rt'))
     sk_lines = all_lines = 0
     for c in C:
@@ -291,7 +301,8 @@ def finish(meta, sample):
     for g, n in nmax.items(): nlines[g] = max(nlines[g], n)
     meta.update({'max': {g: {k: v for k, v in sorted(d.items())} for g, d in sorted(mx.items())}, 'nmax': dict(sorted((g, n) for g, n in nmax.items() if n)),
                  'smax': dict(sorted(smax.items())), 'nlines': dict(sorted((g, n) for g, n in nlines.items() if n)),
-                 'qskill': round(sk_lines / all_lines, 3) if all_lines else .25})
+                 'qskill': round(sk_lines / all_lines, 3) if all_lines else .25, 'pct': sorted(pct_st)})
+    globalize(meta, mx, gsk)
     # grade cut-offs: scores of the EU players of the CP sample (top third of each class by Combat Power), same formula as the pages; only pieces that can
     # change (rollable lines, Arcana): fixed-line pieces (most EU bracelets, crafted weapons) are not graded
     S, by = [], collections.defaultdict(list)
@@ -310,6 +321,59 @@ def finish(meta, sample):
     g = {'BiS': 90, 'S+': pc(.9), 'S': pc(.75), 'A': pc(.5), 'B': pc(.25), 'C': pc(.1)}
     if g['C'] <= 0: g['C'] = round(g['B'] / 2, 1)            # D must stay for pieces with almost nothing the best players use
     meta['grades'] = {**g, 'from': len(S)}
+
+def globalize(meta, mx, gsk):
+    """Korean shares -> shares for GLOBAL items (meta.lines / meta.skills; the Korean ones stay in meta.kr).
+    Korea is patches ahead and some of its slots roll other stats. Seen 25 Nov 2026 (Korea at level 55): Korean accessories no longer roll Might,
+    Precision, Combat Speed or Move Speed (a Korea-only brooch has Might and Precision), Double Chance moved from shoulders to torso, Perfect Chance
+    from torso to cape. Global items still roll the old ones (6,700 EU pieces: Might on 91 of 893 rings, Perfect Chance on tops, never on capes).
+    Before this the global ring's Might scored 0 and the advice was to reroll it away (the user noticed, with kisk.app's ideal pieces next to ours).
+      * a stat or skill that no global item of the slot can roll: dropped;
+      * a MUST-HAVE stat (>= 90% somewhere for most classes in Korea) that global items of the slot roll but no Korean player carries there: the share the
+        same class gives it where Korean items have it (highest), e.g. Might on a global ring = Might on Korean weapons, guards and brooches (~98%),
+        Perfect Chance on a global torso = on legs/gloves/boots. Only must-haves: if a top Korean player could roll one on that slot he would carry it, so
+        its absence means Korean items of the slot can't roll it. A lesser stat nobody carries (Accuracy on weapons) may just be worse than the rest: kept at 0.
+        25 Nov this moves exactly: Might + Precision to necklace, earrings, ring; Combat Speed to necklace; Move Speed to earrings; Double Chance to
+        shoulders; Perfect Chance to torso.
+      * anything else: the Korean share of that slot.
+    'Carried there' = seen on >= 1% of Korean pieces of the slot (meta.kr.pool, runs from 26 Nov on) or by >= 3% of some class's top players."""
+    kr = meta.get('kr') or {'lines': meta.get('lines') or {}, 'skills': meta.get('skills') or {}}
+    meta['kr'] = kr
+    KL, KS = kr['lines'], kr.get('skills') or {}
+    can = collections.defaultdict(set)
+    for g, d in (kr.get('pool') or {}).items(): can[g].update(k for k, v in d.items() if v >= .01)
+    for gg in KL.values():
+        for g, sh in gg.items(): can[g].update(sh)
+    must = collections.Counter()                # classes that carry the stat on >= 90% of some Korean slot
+    for gg in KL.values():
+        for st in {k for sh in gg.values() for k, v in sh.items() if v >= .9}: must[st] += 1
+    must = {k for k, n in must.items() if n * 2 > len(KL)}
+    lines, moved = {}, collections.defaultdict(set)
+    for cls, gg in KL.items():
+        for g, sh in gg.items():
+            pool = mx.get(g)
+            if not pool:                        # Korea-only slots (brooch) and Arcana (no stat lines here): as read
+                lines.setdefault(cls, {})[g] = sh
+                continue
+            out = {}
+            for st in pool:
+                if st.startswith('PvP'): continue
+                if st in can[g] or st not in must: v = sh.get(st, 0)
+                else:
+                    v = max((gg[o].get(st, 0) for o in gg if o != g and st in can[o]), default=0)
+                    if v >= .03: moved[g].add(st)
+                if v >= .03: out[st] = round(v, 3)
+            out = dict(sorted(out.items(), key=lambda x: -x[1])[:10])
+            if out: lines.setdefault(cls, {})[g] = out
+    skills = {}
+    for cls, gg in KS.items():
+        for g, sh in gg.items():
+            ok = (gsk.get(g) or {}).get(cls)
+            keep = {k: v for k, v in sh.items() if not ok or k in ok}
+            if keep: skills.setdefault(cls, {})[g] = keep
+    meta['lines'], meta['skills'] = lines, skills
+    meta['moved'] = {g: sorted(v) for g, v in sorted(moved.items())}
+    print('globalize: stats taken from other Korean slots:', meta['moved'])
 
 def num(v):
     try: return float(str(v).replace('%', '').replace('+', '').replace(',', ''))

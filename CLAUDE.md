@@ -107,19 +107,33 @@ Overview for a new model: docs/HANDOFF.md (architecture, how-to, Mauro, rules). 
   smax (highest skill level), nlines = line count of the best GLOBAL item of the slot (pools; Korean items have up to 6 lines and Korea-only slots: scoring is
   against the best global piece, as on kisk), qskill, players, grades = cut-offs measured on the EU CP sample's top third per class (S+ p90, S p75, A p50, B p25,
   C p10, only pieces that can change: rollable lines or Arcana). First full run 25 Nov: 8 classes x 100 players (Korea, level 55), ~20 min per class job at 3 calls/s
-  (no 429), grades S+ 52.8, S 37.4, A 22.3, B 10.5, C 0.6 (kisk's are 55/35/22/12/5). 'python3 scripts/cp/meta.py finish data/meta.json cp_sample.json.gz' recomputes
+  (no 429), grades S+ 52.8, S 37.4, A 22.3, B 10.5, C 0.6, after globalize S+ 54.2, S 37.9, A 22.4, B 11.6, C 1.2 (kisk's are 55/35/22/12/5). 'python3 scripts/cp/meta.py finish data/meta.json cp_sample.json.gz' recomputes
   the global parts (max rolls, nlines, smax, qskill, grades) of an existing file without reading Korea again. Pieces with fixed lines get NO grade (nothing to reroll).
   Slot group = item category (weapons merged as 'weapon'; guard, top, legs, helm, pauldrons, gloves, shoes, cloak, necklace, earrings, ring, bracelet, Arcana types).
   Korean armory (found 25 Nov with the probe): same host and paths as the EU one, lang=en gives English names, NO region parameter; search =
   api-search.plaync.com/aion2/search/v2/character (keyword, page, size, localeInfo=ko-KR); its characterId comes URL-encoded (unquote before reuse).
   Korea is ahead (level cap 55 on 25 Nov, more patches): its line choices are the 'finished' meta, which is why kisk uses it too. Nothing personal is stored.
-- Engine: italia-site js/meta.js (GEAR: group, frame, value, score, grade, cut, top, plan) and ita/meta.js = an exact COPY (only the header and 'export'
+- KOREAN POOLS ARE NOT GLOBAL ONES (25 Nov evening, the user: 'on armor Perfect Chance isn't among the BiS', 'Might on accessories is a MUST', 'why remove Move Speed',
+  with kisk.app's ideal pieces next to ours). Korea at level 55 rolls other lines on some slots: its accessories no longer have Might, Precision, Combat Speed or
+  Move Speed (a Korea-only brooch has Might + Precision), Double Chance moved shoulders -> torso, Perfect Chance torso -> cape. Global items still roll the old ones
+  (6,700 EU pieces: Might on rings/earrings/necklaces, PC on tops, DC on pauldrons, PC never on capes). kisk's tables (cielui, Korea 19 Oct) still had the old layout.
+  Before the fix Might/Combat Speed/Move Speed on accessories scored 0 and were the first line to reroll. Fix = globalize() in meta.py (run by finish/build):
+  raw Korean shares stay in meta.kr {lines, skills, pool}; meta.lines/skills = shares for GLOBAL items: lines no global item of the slot rolls are dropped, a
+  MUST-HAVE stat (>= 90% somewhere for most classes) that nobody carries on the Korean slot but global items roll takes the class's highest share from another
+  Korean slot (it is absent because Korean items can't roll it there); lesser stats nobody carries stay 0 (Accuracy on weapons may just be worse). 25 Nov this moves
+  exactly: Might + Precision -> necklace/earrings/ring, Combat Speed -> necklace, Move Speed -> earrings, Double Chance -> pauldrons, Perfect Chance -> top
+  (meta.moved). Checked against kisk's Spiritmaster table: same ideal stat lines on every slot; Korea now carries class skills more than flat Attack (kisk's
+  October data had Attack higher), so a 4th/5th line can differ (skill vs Attack). Skills are filtered to the class skills global items of the slot roll (rolls.json).
+  meta.kr.pool (share of ALL Korean pieces of a slot with each stat) is written from the next weekly run; until then 'carried' = >= 3% of some class.
+- Engine: italia-site js/meta.js (GEAR: group, frame, value, score, grade, cut, top, ideal, plan) and ita/meta.js = an exact COPY (only the header and 'export'
   differ): edit js/meta.js on italia-site, then regenerate ita/meta.js (replace '/* exported GEAR */\nconst GEAR' with 'export const GEAR').
+  ideal(M, F, have) = the slot's ideal piece (line count filled with the most-carried lines, stats at the slot's top roll, skills +smax; meta.pct = stats rolled as %).
 - Alberto (ita/gear.js): /consiglio = grades of every piece + the 6 best rerolls (line, targets in tiers, points per try, S+ route or 'massimo X'),
-  empty stone slots, pieces below max enchant (the CP-based list of before is gone: CP ignores Perfect & co.); /gear piece detail = grade field + advice,
-  per line 'la usa il x% dei migliori'; /roll = points of the new line vs the weakest/chosen line (keep or not), the CP line stays as information.
-- Site: calculator grade tags on every slot, 'Voto per un <class>' block in the inspector (score bar, advice, what the strongest players use), 'Reroll consigliati'
-  cards under the gear (italia-site CLAUDE.md). Simulated sub-stat edits count.
+  empty stone slots, pieces below max enchant (the CP-based list of before is gone: CP ignores Perfect & co.); /gear piece detail = grade field + advice +
+  '✨ Pezzo ideale' (ticked lines, 'non esce su questo pezzo' when the item can't roll one), per line 'la usa il x% dei migliori'; /roll = points of the new line
+  vs the weakest/chosen line (keep or not), the CP line stays as information.
+- Site: calculator grade tags on every slot, 'Voto per un <class>' block in the inspector (score bar, advice, 'Pezzo ideale per un <class>' list ticked like
+  kisk's 'Yours has x of these n' + the next 3 lines), 'Reroll consigliati' cards under the gear (italia-site CLAUDE.md). Simulated sub-stat edits count.
 
 ## Copyright (13 Nov 2026, the user asked, after someone copied Gettulio's Ludra list)
 - Everything we made is '© 2026 BenzoDaeskiSumi, all rights reserved': LICENSE (IT+EN, proprietary, third-party data/libs excluded) on main and italia-site,
