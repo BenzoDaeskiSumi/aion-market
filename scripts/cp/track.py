@@ -7,7 +7,7 @@ import gzip, hashlib, json, os, random, string, sys, time, threading, urllib.req
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(__file__))
 from parse import features, godstats
-H = {'User-Agent': 'aion-market-tracker (+https://benzodaeskisumi.github.io/aion-market)', 'Accept': 'application/json',
+H = {'User-Agent': 'aion-market-tracker (+https://aion2italia.com)', 'Accept': 'application/json',
      'Origin': 'https://aion2.plaync.com', 'Referer': 'https://aion2.plaync.com/en-us/characters/index'}
 PANEL = int(os.environ.get('CP_PANEL', '2000')); BUDGET = float(os.environ.get('CP_BUDGET_MIN', '140')) * 60; T0 = time.time()
 SERVERS = [2305, None]          # Marchutan, then every EU server (no server filter)

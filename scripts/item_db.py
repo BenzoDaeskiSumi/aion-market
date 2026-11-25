@@ -10,7 +10,7 @@ Run weekly by the 'Item database' workflow. Polite: one request at a time with a
 import json, os, sys, time, urllib.request
 from datetime import datetime, timezone
 
-UA = 'aion-market-tracker (+https://benzodaeskisumi.github.io/aion-market)'
+UA = 'aion-market-tracker (+https://aion2italia.com)'
 URL = 'https://tw.ncsoft.com/aion2_tw/v2.0/dict/search/item?locale=en-US&size=50&page={}&grades={}'
 ICON = 'https://assets.playnccdn.com/static-aion2-gamedata/resources/'
 GRADES = ['Epic', 'Unique', 'Legend', 'Rare', 'Common']        # dictionary grade names, best first

@@ -8,7 +8,7 @@ Run from the 'Official icons' workflow. Polite: one request at a time with a pau
 import io, json, re, sys, time, urllib.request
 from PIL import Image
 
-UA = 'aion-market-tracker (+https://benzodaeskisumi.github.io/aion-market)'
+UA = 'aion-market-tracker (+https://aion2italia.com)'
 DICT = 'https://tw.ncsoft.com/aion2_tw/v2.0/dict/search/item?page={}&size=50'
 
 

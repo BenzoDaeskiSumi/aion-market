@@ -3,7 +3,7 @@
 # (reused with permission: the page credits MetaBot.GG with a followed link), and the real manastone values by grade seen on players' gear.
 # Items = everything worn by the characters of the Combat Power sample/tracker. Output: data/rolls.json, read by aion2italia.com/calcolatore.html.
 import gzip, html, json, os, re, sys, time, urllib.request, collections
-UA = 'aion-market-tracker (+https://benzodaeskisumi.github.io/aion-market)'
+UA = 'aion-market-tracker (+https://aion2italia.com)'
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', s.lower().replace("'", '')).strip('-')
 WORD = {'Common': 'Common', 'Rare': 'Rare', 'Legend': 'Epic', 'Unique': 'Unique', 'Epic': 'Legendary'}   # official grade -> MetaBot's word (gradeName)
 SRC, OUT = sys.argv[1], sys.argv[2]

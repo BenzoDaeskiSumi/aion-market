@@ -3,7 +3,7 @@
 # to fit how each stat feeds Combat Power. Output is ANONYMOUS (no names, no character ids): cp_sample.json.gz (workflow artifact).
 import gzip, json, os, random, string, sys, time, threading, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
-H = {'User-Agent': 'aion-market-tracker (+https://benzodaeskisumi.github.io/aion-market)', 'Accept': 'application/json',
+H = {'User-Agent': 'aion-market-tracker (+https://aion2italia.com)', 'Accept': 'application/json',
      'Origin': 'https://aion2.plaync.com', 'Referer': 'https://aion2.plaync.com/en-us/characters/index'}
 N = int(os.environ.get('CP_N', '350')); SERVERS = [int(x) for x in os.environ.get('CP_SERVERS', '2305').split(',')]
 lock = threading.Lock(); calls = [0]

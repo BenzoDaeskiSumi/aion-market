@@ -8,6 +8,7 @@ compatibility_date = "2025-09-01"
 crons = ["*/15 * * * *"]      # price alerts
 
 [vars]
-SITE = "https://benzodaeskisumi.github.io/aion-market"
+SITE = "https://benzodaeskisumi.github.io/aion-market"     # where the DATA is read (JSON, icons); never shown as a link
+LINK = "https://aion2italia.com"                         # every link people click (25 Nov 2026: the old GitHub site is no longer linked anywhere)
 DEFAULT_SERVER = "12305"
 SUPABASE_URL = "https://xmtenkcpocwwqcpfhkgr.supabase.co"

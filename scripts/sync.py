@@ -23,7 +23,7 @@ KEEPALIVE = timedelta(hours=12)
 OVERRIDE = json.load(open('data/names_override.json', encoding='utf-8')) if os.path.exists('data/names_override.json') else {}
 placeholder = lambda it: f"{(it.get('category') or {}).get('name') or 'Item'} #{it.get('item_key')}"
 ROME = ZoneInfo('Europe/Rome')
-UA = 'aion-market-tracker (+https://benzodaeskisumi.github.io/aion-market)'
+UA = 'aion-market-tracker (+https://aion2italia.com)'
 
 CAT = {'Greatswords': 'Greatsword', 'Longswords': 'Longsword', 'Daggers': 'Dagger', 'Bows': 'Bow', 'Orbs': 'Orb',
        'Spellbooks': 'Spellbook', 'Staves': 'Staff', 'Maces': 'Mace', 'Guards': 'Guard', 'Helms': 'Helm',

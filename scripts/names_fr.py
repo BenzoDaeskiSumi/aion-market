@@ -8,7 +8,7 @@ not already in data/names_fr.json (pass --all to redo every item).
 Writes data/names_fr.json {English name: French name}. Run from the 'French names' workflow."""
 import html, json, os, re, sys, time, urllib.error, urllib.request
 
-UA = 'aion-market-tracker (+https://benzodaeskisumi.github.io/aion-market)'
+UA = 'aion-market-tracker (+https://aion2italia.com)'
 URL = 'https://metabot.gg/fr_FR/aion-2/items/{}'
 OUT = 'data/names_fr.json'
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', s.lower().replace("'", '')).strip('-')

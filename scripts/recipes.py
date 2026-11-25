@@ -10,7 +10,7 @@ version when the game has one (e.g. Truth Orb -> Splendent Truth Orb), which is 
 import html, json, re, sys, time, urllib.request
 from datetime import datetime, timezone
 
-UA = 'aion-market-tracker (+https://benzodaeskisumi.github.io/aion-market)'
+UA = 'aion-market-tracker (+https://aion2italia.com)'
 BASE = 'https://metabot.gg'
 
 

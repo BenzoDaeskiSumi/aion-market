@@ -150,9 +150,9 @@ async function itemView(name, sid, view, env) {
   return chartEmbed(name, r, hs[name], view, sid, sname, ico, env);
 }
 
-// links people click: the Italian community's site (aion2italia.com, all servers, Italian) inside its Discord, the English one elsewhere.
-// Data is always read from env.SITE (the Italian site has no data of its own).
-const siteOf = (env) => env.LINK || env.SITE;
+// links people click: always aion2italia.com (env.LINK, wrangler.toml; Italian and English, every server) since 25 Nov 2026.
+// Data is always read from env.SITE (GitHub Pages; aion2italia.com has no data of its own).
+const siteOf = (env) => env.LINK || 'https://aion2italia.com';
 const itemUrl = (env, sid, name) => `${siteOf(env)}/market.html?s=${sid}&item=${encodeURIComponent(name)}`;
 const serverName = (srv, sid) => srv.find((s) => s.id === sid)?.name || String(sid);
 
@@ -234,7 +234,7 @@ async function affari(i, env) {
     : `**${i + 1}. [${n}](${itemUrl(env, sid, n)})** — buy at ${kin(r.p)}, avg ${kin(r.a)} → **+${kin(r.f)}**`);
   return reply({embeds: [{
     title: kind === 'vendi' ? `Sell now · ${sname}` : `Deals to buy · ${sname}`,
-    url: env.SITE, color: kind === 'vendi' ? 0xff5c6c : 0x62e07a,
+    url: siteOf(env), color: kind === 'vendi' ? 0xff5c6c : 0x62e07a,
     description: lines.join('\n') || 'No deals right now.',
     footer: {text: `${top.length} in total · materials and consumables · data aion2.exchange · © BenzoDaeskiSumi`},
   }]});
@@ -584,7 +584,7 @@ async function stats(env) {
 // ---------- characters: the official AION 2 character pages (aion2.plaync.com, global EU) ----------
 // The official site only answers its own pages (CORS), so the Worker relays the public data for our page and the bot.
 // Nothing is stored: answers are only kept in Cloudflare's cache for a few minutes.
-const NC_HEAD = {'User-Agent': 'aion-market-tracker (+https://benzodaeskisumi.github.io/aion-market)', Accept: 'application/json',
+const NC_HEAD = {'User-Agent': 'aion-market-tracker (+https://aion2italia.com)', Accept: 'application/json',
   Origin: 'https://aion2.plaync.com', Referer: 'https://aion2.plaync.com/en-us/characters/index'};
 async function nc(url, ttl) {
   const r = await fetch(url, {headers: NC_HEAD, cf: {cacheTtl: ttl, cacheEverything: true}});
@@ -693,7 +693,7 @@ async function charView(server, id, view, uid, env) {
   const by = Object.fromEntries(gear.map((x) => [x.slotPosName, x]));
   const il = stats.find((x) => x.type === 'ItemLevel')?.value;
   const race = pr.raceName === 'Elyos' ? 'Elyos' : pr.raceName === 'Asmodian' || pr.raceId === 2 ? 'Asmodian' : pr.raceName;
-  const url = `${siteOf(env)}/${env.LINK ? 'market.html' : ''}?v=char&ch=${server}:${encodeURIComponent(id)}`;
+  const url = `${siteOf(env)}/calcolatore.html?ch=${server}:${encodeURIComponent(id)}`;      // the gear calculator (the site's Personaggi view was removed 25 Nov 2026)
   const base = {
     author: {name: `${pr.className || ''} · Lv ${pr.characterLevel ?? '?'}`, icon_url: classIcon(pr.className)},
     title: pr.characterName || 'Character', url, color: CLASS_COLOR[String(pr.className || '').toLowerCase().replace(/[^a-z]/g, '')] ?? (pr.raceId === 2 ? 0xb06cff : 0xf0c43f),
@@ -2249,7 +2249,7 @@ async function watchDigest(env) {
     const lines = favs.map((n) => { const r = sum[n]; if (!r) return `**${n}** — no data`;
       return `**${n}** — ${r.p > 0 ? kin(r.p) : 'not on sale'}${r.t7 != null ? ` · 7d ${r.t7 > 0 ? '▲ +' : r.t7 < 0 ? '▼ ' : ''}${pct(r.t7)}` : ''}${r.s === 'Compra per rivendere' ? ' · 🟢 buy' : r.s === 'Vendi ora' ? ' · 🔴 sell' : ''}`; });
     const ch = await (await dapi(env, 'POST', '/users/@me/channels', {recipient_id: uid})).json().catch(() => null);
-    if (ch?.id) await dapi(env, 'POST', `/channels/${ch.id}/messages`, {embeds: [{title: '👀 Your favourites today · Marchutan', url: env.SITE, color: 0x5b8cff,
+    if (ch?.id) await dapi(env, 'POST', `/channels/${ch.id}/messages`, {embeds: [{title: '👀 Your favourites today · Marchutan', url: siteOf(env), color: 0x5b8cff,
       description: lines.join('\n').slice(0, 4000), footer: {text: 'Daily watch · /watch to turn it off'}}]}).catch(() => {});
   }
 }
