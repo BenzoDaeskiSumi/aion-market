@@ -33,8 +33,19 @@ def probe():
         for m in re.findall(r'(?:https://[a-z0-9.-]*plaync\.com)?/(?:api|search)/[A-Za-z0-9_/{}$.-]{3,80}', js or ''):
             found.add(m)
     for m in sorted(found)[:120]: print('  path', m)
+    hosts, ctx = set(), []
+    for s in srcs[:40]:
+        u = s if s.startswith('http') else urllib.parse.urljoin('https://aion2.plaync.com/', s)
+        st2, js = get(u, raw=True)
+        hosts |= set(re.findall(r'https://[a-z0-9.-]+\.(?:plaync|ncsoft)\.com', js or ''))
+        for m in re.finditer(r'character/info', js or ''):
+            ctx.append(re.sub(r'\s+', ' ', js[max(0, m.start() - 260):m.end() + 160]))
+    print('hosts', sorted(hosts))
+    for c in ctx[:4]: print('  ctx', c)
     # 2) servers, search and one character, Korean and EU
     for name, u in [('servers ko', 'https://aion2.plaync.com/ko-kr/api/gameinfo/servers?lang=ko-KR'),
+                    ('servers root ko', 'https://aion2.plaync.com/api/gameinfo/servers?lang=ko-KR'),
+                    ('servers root ko lower', 'https://aion2.plaync.com/api/gameinfo/servers?lang=ko-kr'),
                     ('servers ko+kr', 'https://aion2.plaync.com/ko-kr/api/gameinfo/servers?lang=ko-KR&region=kr'),
                     ('servers eu', 'https://aion2.plaync.com/en-us/api/gameinfo/servers?lang=en-US&region=eu')]:
         st, d = get(u)
@@ -53,7 +64,8 @@ def probe():
         lv = sorted({c.get('level') for c in hit if c.get('level')})
         print('levels seen', lv[-5:], 'classes', sorted({str(c.get('className') or c.get('classId') or c.get('pcId')) for c in hit})[:12])
         c = next((c for c in hit if (c.get('level') or 0) >= 45), hit[0])
-        for name, extra in [('info ko', 'lang=ko-KR'), ('info ko+kr', 'lang=ko-KR&region=kr'), ('info en+kr', 'lang=en-US&region=kr')]:
+        for name, extra in [('info ko', 'lang=ko-KR'), ('info ko lower', 'lang=ko-kr'), ('info ko+kr', 'lang=ko-KR&region=kr'), ('info ko+KR', 'lang=ko-KR&region=KR'),
+                            ('info en+kr', 'lang=en-US&region=kr'), ('info none', 'x=1')]:
             q = f"{extra}&characterId={urllib.parse.quote(str(c.get('characterId')), safe='')}&serverId={c.get('serverId')}"
             st, d = get('https://aion2.plaync.com/api/character/info?' + q)
             pr = (d or {}).get('profile') or {}
