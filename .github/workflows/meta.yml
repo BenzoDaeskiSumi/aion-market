@@ -2,9 +2,10 @@
 # Gear meta: which random lines the strongest players of each class carry on each slot (official armory) -> data/meta.json, used for the upgrade advice
 name: Gear meta
 on:
+  schedule: [{cron: '17 4 * * 2'}]
   workflow_dispatch:
     inputs:
-      mode: {description: 'probe = check the official endpoints only; run = build data/meta.json', default: 'probe'}
+      mode: {description: 'probe = check the official endpoints only; run = build data/meta.json', default: 'run'}
       region: {description: 'kr or eu', default: 'kr'}
 permissions:
   contents: write
@@ -15,4 +16,13 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - run: timeout 100m python3 -u scripts/cp/meta.py "${{ inputs.mode }}" "${{ inputs.region }}"
+      - run: git fetch -q origin cpdata && git show origin/cpdata:cp_sample.json.gz > /tmp/cp_sample.json.gz
+      - run: timeout 100m python3 -u scripts/cp/meta.py "${{ inputs.mode || 'run' }}" "${{ inputs.region || 'kr' }}" data/meta.json /tmp/cp_sample.json.gz
+      - if: (inputs.mode || 'run') == 'run'
+        run: |
+          git config user.name BenzoDaeskiSumi && git config user.email 173538282+BenzoDaeskiSumi@users.noreply.github.com
+          git add data/meta.json && git commit -qm "Gear meta: lines of the top players per class" && git pull -q --rebase origin main && git push -q origin HEAD:main || echo "no change"
+      - if: (inputs.mode || 'run') == 'run'
+        name: Publish the site (a push made with GITHUB_TOKEN does not start other workflows)
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main
