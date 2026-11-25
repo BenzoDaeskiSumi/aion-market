@@ -76,6 +76,12 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   (unlock levels): skV/skCP/skJump; edits carry delta {skillcp: CP} (cpOf adds it as is). Panel: three total cards .sktots (levels per type = tabs), 'Il prossimo livello che rende
   di più', per tile a bar to 20 with threshold ticks + 'livello n: ≈ +x CP · sblocca un effetto'; the doll slot shows the totals per type. Soul-bind skill lines are priced
   where that skill's level sits (lineSkillCP; from = {sk, name, cat, v}). skill_* rows left the 'Quanto vale' table.
+- 25 Nov 2026 (CP check, the user asked): data/cpweights.json is now MEASURED (version 2; original repo CLAUDE.md 'CP check'). totals() = {pre, m, fin} per multiplied stat:
+  pre = visible flat + hidden base (W.base) or the typed in-game total / m; m = 1 + (base/god % + gear %)/100. A flat point = weight x m, '+1% Attack' = weight x pre / 100,
+  a base/god point = own weight + its effects (effectsPerPoint: profile texts, 'Cooldown -x%' = Cooldown Reduction, else the fixed GODEFF table, 0.1% each).
+  Skills: v2 'lv' table (CP of reaching each level) — skV/skCP/skJump (a level worth >= 2x its neighbours = unlocks an effect)/skJumps; drawSkills shows the measured scale
+  as pills (.skscale, unlock levels in gold). Labels: no '≈' and no 'stima provvisoria' with v2; the 'Quanto vale' note shows the cross-validated typical miss (W.cv.new.median);
+  real totals box: Attack, Critical Hit, Accuracy, Defense, HP (placeholders = our estimate). v1 files still work (old formulas), so the two deploys can land in any order.
 - 23 Nov fix (a member reported it): the gear column spilled over the inspector on PC with long item names. Every grid track in .board/.doll is minmax(0, ..)
   and its children min-width 0; slot names wrap to 2 lines (full name in the title); .rinfo wraps. Check long names (e.g. 'Splendent Ebony Dragon Lord Ring') at 1000-1920 px.
 

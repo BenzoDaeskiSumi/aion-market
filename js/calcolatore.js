@@ -2,7 +2,8 @@
 /* Gear calculator: one character's equipment piece by piece (official armory, through Mauro's Worker /char/full and /char/item),
    and what a different roll would do to its Combat Power.
    CP weights come from data/cpweights.json (original repo, scripts/cp/fit.py): measured on real characters, comparing each CP change
-   with the stats that changed. Stat keys follow scripts/cp/parse.py (norm) exactly: keep the two in step.
+   with the stats that changed (v2 since 25 Nov 2026: final stat = (visible flat + hidden base) x (1 + %), skills priced per level).
+   Stat keys follow scripts/cp/parse.py (norm) exactly: keep the two in step.
    Classic script after js/base.js (SRC, BOT, LOCALE, getJson). */
 const CAPI = BOT + '/char';
 const GRADE = {Epic: 'orange', Unique: 'gold', Legend: 'blue', Rare: 'green', Common: 'white', Special: 'teal'};
@@ -16,6 +17,7 @@ const SLOT_IT = {MainHand: 'Arma', SubHand: 'Seconda mano', Helmet: 'Elmo', Shou
 const GOD = ['STR', 'DEX', 'INT', 'CON', 'AGI', 'WIS', 'Justice', 'Freedom', 'Illusion', 'Life', 'Time', 'Destruction', 'Death', 'Wisdom', 'Destiny', 'Space'];
 // stats the character's base and god stats multiply (Might -> Attack +x%, ...): one extra point is worth more on a character with more %
 const MUL = {atk: 'atk%', def: 'def%', hp: 'hp%', crit: 'crit%', acc: 'acc%', eva: 'eva%', block: 'block%', critres: 'critres%', mp: 'mp%'};
+const MUL_PCT = new Set(Object.values(MUL));
 // what a sub-stat or a stone can be (official English names; the select also lists whatever this character's gear shows)
 const ROLLS = ['Attack', 'Defense', 'Accuracy', 'Critical Hit', 'HP', 'MP', 'Block', 'Evasion Bonus', 'Critical Hit Resist', 'Penetration',
   'Might', 'Dexterity', 'Intelligence', 'Constitution', 'Precision', 'Willpower', 'Natural MP Regen', 'Natural HP Regen'];
@@ -83,7 +85,10 @@ function charPct() {
   return p;
 }
 // CP of one point of a stat for this character (null = not measured yet)
-// visible totals of the multiplied stats (gear, stones, Daevanion, equipped titles), x the character's %: what one more 'Attack increase 0.1%' acts on
+// Multiplied stats (Attack, Defense, HP, Critical Hit, Accuracy…): final = (visible flat + hidden base) x (1 + %).
+//  visible flat = gear, stones, Daevanion, equipped titles; hidden base = what the armory doesn't show (base stats, level…), measured by fit.py ('base');
+//  % = base/god stats ('Attack increase +3.9%') + gear 'Attack Increase +x%'. '+1% Attack' acts on the total BEFORE the % (pre), one more point of flat Attack is
+//  worth weight x (1 + %). If the user typed the in-game total (window P), pre = that total / (1 + %).
 let TOT = null;
 function totals() {
   if (TOT) return TOT;
@@ -94,37 +99,47 @@ function totals() {
   }
   for (const b of CH?.boards || []) for (const d of b.effects || []) { const r = parseDesc(d); if (r) add(r[0], r[1]); }
   for (const t of CH?.titles?.titleList || []) for (const d of t.equipStatList || []) { const r = parseDesc(d.desc); if (r) add(r[0], r[1]); }
-  const p = charPct(), real = realTotals();
-  TOT = Object.fromEntries(Object.keys(MUL).map((k) => [k, real[k] || (f[k] || 0) * (1 + (p[MUL[k]] || 0) / 100)]));
+  const p = charPct(), real = realTotals(), hid = W?.version >= 2 ? W.base || {} : {};
+  TOT = {};
+  for (const [k, pk] of Object.entries(MUL)) {
+    const m = 1 + ((p[pk] || 0) + (W?.version >= 2 ? f[pk] || 0 : 0)) / 100, pre = real[k] ? real[k] / m : (f[k] || 0) + (hid[k] || 0);
+    TOT[k] = {pre, m, fin: real[k] || pre * m};
+  }
   return TOT;
 }
 // the character's real Attack / Defense / HP from the in-game window (P), typed by the user: the armory hides part of them (base stats, breakthrough…)
 const REAL_KEY = () => 'aion-calc-real:' + (CHID ? CHID.join(':') : '');
 const realTotals = () => { try { return JSON.parse(lsGet(REAL_KEY()) || '{}'); } catch (e) { return {}; } };
-// what each point of a base stat (Might, Precision…) or god stat (Destruction, Time…) gives, read from the official profile:
-// 'Might 8 -> Attack increase +0.8%' = 0.1% per point (god stats 0.2% each of their two effects)
+// what each point of a base stat (Might, Precision…) or god stat (Destruction, Time…) gives: +0.1% of every stat it lists (official profile,
+// 'Might 8 -> Attack increase +0.8%'; the same for all 16 on 450 characters). 'Cooldown -0.7%' = Cooldown Reduction on gear; values are taken as gains.
+const GODEFF = {STR: {'atk%': .1}, DEX: {'eva%': .1, 'block%': .1, 'critres%': .1}, CON: {'hp%': .1}, AGI: {'acc%': .1, 'crit%': .1},
+  INT: {'status effect chance%': .1}, WIS: {'status effect resist%': .1}, Justice: {'def%': .1, 'perfect chance%': .1}, Freedom: {'acc%': .1, 'eva%': .1},
+  Illusion: {'cooldown reduction%': .1, 'endurance penetration%': .1}, Life: {'hp%': .1, 'regeneration%': .1}, Time: {'combat speed%': .1, 'double resist%': .1},
+  Destruction: {'atk%': .1, 'perfect resist%': .1}, Death: {'crit%': .1, 'regeneration penetration%': .1}, Wisdom: {'double chance%': .1, 'mp cost%': .1},
+  Destiny: {'mp%': .1, 'endurance%': .1}, Space: {'move speed%': .1, 'block%': .1}};
+const EFF_ALIAS = {'cooldown%': 'cooldown reduction%'};
 function effectsPerPoint(k) {
   const s = (CH?.stats || []).find((x) => x.type === k);
-  if (!s) return [];
-  return (s.statSecondList || []).map(parseDesc).filter(Boolean).map(([ek, v]) => [ek, s.value ? v / s.value : (GOD.indexOf(k) < 6 ? 0.1 : 0.2)]);
+  const own = s?.value ? (s.statSecondList || []).map(parseDesc).filter(Boolean).map(([ek, v]) => [EFF_ALIAS[ek] || ek, Math.abs(v / s.value)]) : [];
+  return own.length ? own : Object.entries(GODEFF[k] || {});
 }
 function directPoint(k) {
   const w = W?.weights?.[k];
   if (!w) return null;
-  const p = MUL[k] ? (charPct()[MUL[k]] || 0) : 0;
-  return w.w * (1 + p / 100);
+  return w.w * (MUL[k] ? (W.version >= 2 ? totals()[k].m : 1 + (charPct()[MUL[k]] || 0) / 100) : 1);
 }
 function perPoint(k) {
   // '+1% Attack / Defense / HP…' (from gear or anywhere): 1% of the character's total of that stat, at that stat's weight
   const base = Object.keys(MUL).find((m) => MUL[m] === k);
-  if (base && W?.weights?.[base] && totals()[base]) return W.weights[base].w * totals()[base] / 100;
+  const onPre = (b) => totals()[b][W?.version >= 2 ? 'pre' : 'fin'];       // v1 (provisional) used the total after the %
+  if (base && W?.weights?.[base] && onPre(base)) return W.weights[base].w * onPre(base) / 100;
   if (!GOD.includes(k)) return directPoint(k);
-  // base / god stat: its own weight (if any) + the CP of the % it adds: '% of a multiplied stat' acts on that stat's total, any other % on its own weight
+  // base / god stat: its own weight (measured in v2; v1: base stats only) + the CP of the % it adds: '% of a multiplied stat' acts on that stat's total, any other % on its own weight
   let cp = 0, known = false;
-  const own = W?.weights?.[k]; if (own && !GOD.slice(6).includes(k)) { cp += own.w; known = true; }   // base stats keep the Korean 'main stat' value
+  const own = W?.weights?.[k]; if (own && (W.version >= 2 || !GOD.slice(6).includes(k))) { cp += own.w; known = true; }
   for (const [ek, v] of effectsPerPoint(k)) {
     const base = Object.keys(MUL).find((m) => MUL[m] === ek);
-    if (base) { const w = W?.weights?.[base]; if (w) { cp += w.w * totals()[base] * v / 100; known = true; } }
+    if (base) { const w = W?.weights?.[base]; if (w) { cp += w.w * onPre(base) * v / 100; known = true; } }
     else { const w = W?.weights?.[ek]; if (w) { cp += w.w * v; known = true; } }
   }
   return known ? cp : directPoint(k);
@@ -286,22 +301,28 @@ function drawDoll() {
 
 // ---------- skills: their levels are a big part of Combat Power ----------
 // official equipment -> skill.skillList: category Active | Passive | Dp (= stigma), acquired, equip, skillLevel (incl. +levels from gear and Daevanion).
-// CP of a skill (data/cpweights.json 'skills', measured by the tracker): a value per level up to 20 ('lin'), per level above 20 ('over'), and a bonus when it
-// reaches 12, 14, 16 or 20 — the levels that unlock extra effects, where CP jumps (stigma 15 -> 16 about +1,800 CP).
+// CP of a skill (data/cpweights.json 'skills', measured by the tracker). v2: 'lv' = CP of reaching each level, the same inside a band ('bands'), with
+// single levels that unlock an effect (stigma: 5, 10, 15, 20 — 14 -> 15 is +1,900 CP, 19 -> 20 +2,800). v1: 'lin' per level + 'over' above 20 + bonus 'at' 12/14/16/20.
 const SK_CAT = {Active: 'Attive', Dp: 'Stigma', Passive: 'Passive'};
 const SK_ONE = {Active: 'attiva', Dp: 'stigma', Passive: 'passiva'};
 const SK_MIN = {Active: 1, Passive: 1, Dp: 0}, SK_MAX = {Active: 25, Passive: 25, Dp: 20};   // caps seen on 450 characters: active 23, passive 25, stigma 20
-const SK_THR = [12, 14, 16, 20];
 let SKTAB = 'Active';
 const skModel = (cat) => W?.skills?.[cat] || W?.skills?.Active || null;
+const skLv = (m, l) => { const n = Object.keys(m.lv).length; return +(m.lv[String(Math.min(Math.max(l, 1), n))] || 0); };   // CP of reaching level l (v2)
 function skV(cat, L) {                 // CP a skill gives at level L
   const m = skModel(cat); if (!m) return null; L = Math.max(0, L);
+  if (m.lv) { let v = 0; for (let l = 1; l <= L; l++) v += skLv(m, l); return v; }
   let v = (m.lin || 0) * Math.min(L, 20) + (m.over || 0) * Math.max(L - 20, 0);
   for (const [t, b] of Object.entries(m.at || {})) if (L >= +t) v += b;
   return v;
 }
 const skCP = (cat, a, b) => { const x = skV(cat, b), y = skV(cat, a); return x == null || y == null ? null : x - y; };
-const skJump = (cat, L) => (+(skModel(cat)?.at?.[L]) || 0) > (skModel(cat)?.lin || 0) * 2;     // reaching L unlocks an effect worth a CP jump
+function skJump(cat, L) {              // reaching L unlocks an effect: its CP is at least twice the levels around it
+  const m = skModel(cat); if (!m || L < 2) return false;
+  if (m.lv) return skLv(m, L) >= 2 * Math.max(skLv(m, L - 1), skLv(m, L + 1));
+  return (+(m.at?.[L]) || 0) > (m.lin || 0) * 2;
+}
+const skJumps = (cat) => Array.from({length: 24}, (_, i) => i + 2).filter((L) => L <= (SK_MAX[cat] ?? 25) && skJump(cat, L));
 const skEdit = (s) => EDITS.find((e) => e.id === 'skill|' + s.id);
 const skLevel = (s) => skEdit(s)?.to ?? (s.skillLevel || 0);
 const skCounts = (s) => s.category !== 'Dp' || (s.equip && s.acquired);      // stigmas count while equipped (unequipped ones show level 0 almost always)
@@ -344,7 +365,7 @@ function skillTile(s) {
   // progress to 20 with the unlock levels marked
   const bar = el('span', 'skbar'); bar.setAttribute('aria-hidden', 'true');
   const fill = el('i'); fill.style.width = `${Math.min(lv, 20) / 20 * 100}%`; bar.append(fill);
-  for (const t of SK_THR.slice(0, -1)) if (skJump(s.category, t)) { const k = el('b', lv >= t ? 'on' : ''); k.style.left = `${t / 20 * 100}%`; bar.append(k); }
+  for (const t of skJumps(s.category)) if (t < 20) { const k = el('b', lv >= t ? 'on' : ''); k.style.left = `${t / 20 * 100}%`; bar.append(k); }
   const nx = lv < hi ? skCP(s.category, lv, lv + 1) : null, jump = lv < hi && skJump(s.category, lv + 1);
   const next = el('small', 'sknext' + (jump ? ' jump' : ''), lv >= hi ? 'livello massimo' : nx == null ? '' : `livello ${lv + 1}: ≈ +${nf(Math.round(nx))} CP${jump ? ' · sblocca un effetto' : ''}`);
   box.append(st, bar, next);
@@ -377,13 +398,27 @@ function drawSkills(box) {
     parts.push(p);
   }
   const m = skModel(SKTAB);
-  const jumps = SK_THR.filter((x) => skJump(SKTAB, x));
-  const help = el('p', 'help', m ? `${SK_CAT[SKTAB]}: ogni livello vale circa ${nf(m.lin)} CP${m.over ? ` (oltre il 20: ${nf(m.over)})` : ''}` +
-    (jumps.length ? `, ma il CP salta quando un'abilità arriva a ${jumps.join(', ').replace(/, (\d+)$/, ' e $1')}: sono i livelli che sbloccano un effetto in più (${jumps.map((x) => `${x}° ≈ +${nf(Math.round(skCP(SKTAB, x - 1, x)))}`).join(', ')}).` : '.') +
-    ` Il livello comprende i +livelli da equipaggiamento e Daevanion. Stima dai cambi reali dei giocatori, si affina da sola.` : 'Il valore delle abilità è in calibrazione.');
+  const jumps = skJumps(SKTAB), and = (a) => a.join(', ').replace(/, (\d+)$/, ' e $1');
+  if (m?.lv && m.bands) {
+    // the measured scale: one pill per band ('6–9 · 182 l'uno') and per unlock level ('10° · +1.187', gold)
+    const sc = el('div', 'skscale'); sc.setAttribute('role', 'list'); sc.setAttribute('aria-label', `CP per livello, ${SK_CAT[SKTAB]}`);
+    for (const b of m.bands) {
+      const lo = Array.isArray(b) ? b[0] : b, hi = Array.isArray(b) ? b[1] : b;
+      if (lo > (SK_MAX[SKTAB] ?? 25)) continue;
+      const one = !Array.isArray(b), j = one && skJump(SKTAB, lo), x = el('span', j ? 'j' : null); x.setAttribute('role', 'listitem');
+      x.append(el('b', null, one ? `${lo}°` : lo > 20 ? 'oltre il 20' : `${lo}–${Math.min(hi, SK_MAX[SKTAB] ?? 25)}`), ` ${one ? '+' : ''}${nf(skLv(m, lo))}${one ? '' : ' l\'uno'}`);
+      sc.append(x);
+    }
+    parts.push(el('p', 'help', `${SK_CAT[SKTAB]}: CP che dà ogni livello${jumps.length ? `; a ${and(jumps)} l'abilità sblocca un effetto e il CP salta` : ''}. ` +
+      'Il livello comprende i +livelli da equipaggiamento e Daevanion. Misurato sui cambi reali dei giocatori.'), sc);
+  } else {
+    parts.push(el('p', 'help', m ? `${SK_CAT[SKTAB]}: ogni livello vale circa ${nf(m.lin)} CP${m.over ? ` (oltre il 20: ${nf(m.over)})` : ''}` +
+      (jumps.length ? `, ma il CP salta quando un'abilità arriva a ${and(jumps)}: sono i livelli che sbloccano un effetto in più (${jumps.map((x) => `${x}° ≈ +${nf(Math.round(skCP(SKTAB, x - 1, x)))}`).join(', ')}).` : '.') +
+      ` Il livello comprende i +livelli da equipaggiamento e Daevanion. Stima dai cambi reali dei giocatori, si affina da sola.` : 'Il valore delle abilità è in calibrazione.'));
+  }
   const grid = el('div', 'sks'), mine = L.filter((s) => s.category === SKTAB);
   grid.append(...mine.filter(skCounts).sort(byLv).map(skillTile));
-  parts.push(help, grid);
+  parts.push(grid);
   const off = mine.filter((s) => !skCounts(s));
   if (off.length) {
     const d = el('details', 'skmore'); d.append(el('summary', null, `Stigma non equipaggiate o non acquisite (${off.length})`));
@@ -708,7 +743,8 @@ function drawWorth() {
     return;
   }
   const head = $('worth-h'); head.textContent = W.provisional ? 'Quanto vale ogni statistica per te (stima)' : 'Quanto vale ogni statistica per te';
-  const guess = (k) => ['guess', 'stima'].includes(W.weights[k]?.src);
+  // v2: '+1% Attack' and base/god stats follow from measured weights (Attack's, and the % they give): no star for them
+  const guess = (k) => !(W.version >= 2 && (MUL_PCT.has(k) || GOD.includes(k))) && ['guess', 'stima'].includes(W.weights[k]?.src);
   const rows = WORTH.map(([k, label]) => [label + (guess(k) ? ' *' : ''), perPoint(k), W.weights[k]?.n || 0]).filter((r) => r[1] != null).sort((a, b) => b[1] - a[1]);
   const tb = el('table', 'wtab');
   const thead = el('thead'), hr = el('tr'); hr.append(el('th', null, 'Statistica'), el('th', 'num', '1 punto vale'), el('th', 'num', '+10 valgono')); thead.append(hr);
@@ -719,14 +755,15 @@ function drawWorth() {
   const note = W.provisional
     ? el('p', 'muted prov', 'Stima provvisoria: la community coreana ha ricostruito quanto CP dà ogni statistica; confrontandola con 450 personaggi europei va moltiplicata per circa 5 (le percentuali difensive, come Damage Tolerance, molto meno: circa 1,6). ' +
       'È indicativa (su una singola statistica può sbagliare anche della metà): stiamo misurando i valori veri sui cambi reali dei giocatori e la tabella si aggiornerà da sola.')
-    : el('p', 'muted', `Misurato su ${nf(W.events)} cambi di equipaggiamento reali. Errore tipico ±${nf(W.holdout_median_abs_err || W.median_abs_err)} CP su un cambio. ` +
-    `Per te i valori di Attacco, Critico, Difesa… includono le tue percentuali da statistiche base e divine.${when && !isNaN(when) ? ' Aggiornato il ' + when.toLocaleDateString(LOCALE) + '.' : ''}`);
-  const star = el('p', 'muted', '* stima più grezza: la tabella coreana non le elenca. PvP e Flight Power non contano per il Combat Power.');
+    : el('p', 'muted', `Misurato su ${nf(W.events)} cambi reali di circa 2.000 personaggi seguiti ogni 2 ore` +
+      `${W.cv?.new ? `: su personaggi esclusi dal calcolo sbaglia di ±${nf(W.cv.new.median)} CP a cambio (errore tipico)` : `. Errore tipico ±${nf(W.holdout_median_abs_err || W.median_abs_err)} CP su un cambio`}. ` +
+      `Per te i valori di Attack, Critical Hit, Defense… includono le tue percentuali e la parte che l'armeria non mostra.${when && !isNaN(when) ? ' Aggiornato il ' + when.toLocaleDateString(LOCALE) + '.' : ''}`);
+  const star = el('p', 'muted', W.version >= 2 ? '* misurata su pochi cambi (meno di 20): indicativa.' : '* stima più grezza: la tabella coreana non le elenca. PvP e Flight Power non contano per il Combat Power.');
   // real totals: makes Might, Destruction, Justice… exact for this character
   const real = realTotals(), form = el('div', 'realbox');
-  form.append(el('p', 'help', 'Più preciso: scrivi i tuoi valori dalla finestra del personaggio in gioco (tasto P). L\'armeria non li mostra tutti, e servono per Might, Destruction, Justice…'));
-  for (const [k, label] of [['atk', 'Attacco'], ['def', 'Difesa'], ['hp', 'HP']]) {
-    const lab = el('label', 'realf'), inp = el('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '0'; inp.placeholder = nf(Math.round(totals()[k] || 0));
+  form.append(el('p', 'help', 'Più preciso: scrivi i tuoi valori dalla finestra del personaggio in gioco (tasto P). L\'armeria non li mostra tutti (qui sotto la nostra stima), e servono per le percentuali: Might, Precision, Destruction…'));
+  for (const [k, label] of [['atk', 'Attack'], ['crit', 'Critical Hit'], ['acc', 'Accuracy'], ['def', 'Defense'], ['hp', 'HP']]) {
+    const lab = el('label', 'realf'), inp = el('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '0'; inp.placeholder = nf(Math.round(totals()[k]?.fin || 0));
     inp.value = real[k] ? String(real[k]) : '';
     inp.addEventListener('change', () => { const r = realTotals(); if (num(inp.value) > 0) r[k] = num(inp.value); else delete r[k]; lsSet(REAL_KEY(), JSON.stringify(r)); TOT = null; drawWorth(); redraw(); });
     lab.append(el('span', null, label), inp); form.append(lab);
