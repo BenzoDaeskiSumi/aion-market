@@ -77,6 +77,13 @@ STATE = rebuild()
 # usable: no hidden change (wings, pet, titles owned, theostones, skins); skill changes only with known levels and categories
 clean = [e for e in ev if (not e['dsk'] or (e.get('skl') and all(x[0] in CATS for x in e['skl']))) and not e['wing'] and not e['dpet'] and not e['dtowned']
          and not e.get('gstone') and not e.get('dskins') and (e['df'] or e['dg'] or e.get('dexceed') or e.get('dsk'))]
+def skills_explained(e):     # equipping/removing a stigma changes CP with no level change (and the 5th stigma slot of 25 Nov 2026 will do it a lot): leave those out
+    d = e.get('dskc') or {}
+    if not d: return True     # changes recorded before 23 Nov carry no skill totals
+    sk = collections.Counter()
+    for c, b, a in e.get('skl') or []: sk[c] += a - b
+    return all(d.get(c, 0) == sk.get(c, 0) for c in CATS) and not d.get('DpOff')
+clean = [e for e in clean if skills_explained(e)]
 SINCE = int(os.environ.get('CP_SINCE') or 0)             # epoch seconds: use only changes after it (e.g. a patch that changed the formula)
 clean = [e for e in clean if e['t0'] >= SINCE]
 published = json.load(open(OUT)) if os.path.exists(OUT) else {}
