@@ -19,6 +19,7 @@ async function get(url, raw, tries = 6) {
       if (r.ok) return raw ? Buffer.from(await r.arrayBuffer()) : r.json();
       if (!raw) console.log('  http', r.status, r.headers.get('server') || '', r.headers.get('cf-mitigated') || '', url.replace('https://metabot.gg', ''));
       if (r.status === 404) return null;
+      if (!raw && r.status === 403 && k >= 1) return null;          // since ~18 Nov 2026 their API refuses us (403, empty body): not a rate limit, don't wait 15 min per map
       if (raw && r.status === 403 && k >= 1) return null;          // missing tiles answer 403
       await sleep((raw ? 3000 : 20000) * (k + 1));
     } catch { await sleep(5000 * (k + 1)); }
