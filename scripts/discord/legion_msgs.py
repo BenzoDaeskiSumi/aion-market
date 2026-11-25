@@ -61,7 +61,7 @@ def build(ch, roles, cemo):
         f"➤ {ch('progressi')}", 'ogni mercoledì quanto è cresciuto il Combat Power della Legione',
         f"➤ {ch('comandi')}", 'prezzi e schede dei personaggi con Mauro',
     ])}], 'components': [{'type': 1, 'components': [{'type': 2, 'style': 3, 'label': 'Collega il tuo personaggio', 'emoji': {'name': '🔗'}, 'custom_id': 'lk:start'},
-                                                link('Sito della Legione', SITE)]}]}
+                                                link('Sito della community', 'https://aion2italia.com')]}]}
 
     rules = {'embeds': [banner('regole', GOLD), {'color': GOLD, 'description': '\n'.join([
         H('1. Rispetto', '🤝'),
@@ -168,7 +168,7 @@ def build(ch, roles, cemo):
         '➤ `/legione` la Legione in ordine di Combat Power',
         '➤ `/aiuto` tutti i comandi spiegati',
     ]), 'footer': {'text': 'Prezzi: aion2.exchange · dati di gioco: NCSOFT · ricette e mappa: MetaBot.GG · non affiliato a NCSOFT'}}],
-        'components': [{'type': 1, 'components': [link('Apri il sito', SITE + '/'), link('Market', SITE + '/market.html'), link('Mappa', SITE + '/map.html')]}]}
+        'components': [{'type': 1, 'components': [link('Apri il sito', 'https://aion2italia.com/'), link('Market', 'https://aion2italia.com/market.html'), link('Mappa', 'https://aion2italia.com/mappa.html')]}]}
 
     return [('benvenuto', welcome), ('regole', rules), ('scegli-ruoli', picker), ('info', info)]
 

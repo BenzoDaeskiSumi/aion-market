@@ -33,10 +33,10 @@ ch = lambda n: f'<#{cid[n]}>' if n in cid else f'#{n}'
 f = lambda name, value, inline=False: {'name': name, 'value': value, 'inline': inline}
 
 site = {
-    'color': 0x5b8cff, 'author': {'name': 'LA LEGIONE', 'icon_url': LOGO}, 'url': SITE, 'thumbnail': {'url': LOGO},
+    'color': 0x5b8cff, 'author': {'name': 'LA LEGIONE', 'icon_url': LOGO}, 'url': 'https://aion2italia.com', 'thumbnail': {'url': LOGO},
     'title': '🌐 Aion 2 Market · il sito della Legione',
     'description': ('Prezzi del Market di **tutti i 23 server Asmodian EU**, aggiornati **ogni ora**, più crafting, database oggetti e '
-                    f'schede dei personaggi. Gratis e senza pubblicità.\n👉 **[Apri il sito]({SITE})**\n​'),
+                    f'schede dei personaggi. Gratis e senza pubblicità.\n👉 **[Apri il sito](https://aion2italia.com)**\n​'),
     'fields': [
         f('📈 Market', 'Per ogni oggetto: prezzo più basso, media degli ultimi 3 giorni, quanti in vendita e quanti se ne vendono al giorno. '
                        'Grafico a 24 ore, 7, 30 e 90 giorni, trend, volatilità, liquidità e affidabilità del segnale.'),
@@ -70,7 +70,7 @@ bot = {
     'footer': {'text': 'Prezzi: aion2.exchange · dati di gioco: NCSOFT · ricette: MetaBot.GG · non affiliato a NCSOFT'},
 }
 msg = {'embeds': [site, bot], 'components': [{'type': 1, 'components': [
-    {'type': 2, 'style': 5, 'label': 'Apri il sito', 'emoji': {'name': '🌐'}, 'url': SITE}]}]}
+    {'type': 2, 'style': 5, 'label': 'Apri il sito', 'emoji': {'name': '🌐'}, 'url': 'https://aion2italia.com'}]}]}
 size = sum(len(e.get('title', '')) + len(e.get('description', '')) + sum(len(x['name']) + len(x['value']) for x in e['fields']) + len(e.get('footer', {}).get('text', '')) for e in msg['embeds'])
 out = [f"{'APPLICO' if APPLY else 'PROVA A SECCO'} · messaggio in #info ({size} caratteri su 6000)"]
 if 'info' not in cid:

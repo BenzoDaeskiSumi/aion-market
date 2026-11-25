@@ -77,6 +77,21 @@ Overview for a new model: docs/HANDOFF.md (architecture, how-to, Mauro, rules). 
   * Readers: italia js/calcolatore.js (v1 and v2: hidden base + gear % in the multiplier, '+1% Attack' on the total before the %, base/god effects from the profile or a fixed
     GODEFF table, skill scale pills per band) and Alberto ita/gear.js (v2: '+1%' stats and base/god stats from 'typical', flats x the character's %).
 
+## 25 Nov 2026 (the user asked): aion2italia.com in English, no old-site links, community page from the bots' code, map rework
+- aion2italia.com has an English version (italia-site CLAUDE.md 'English'); its Personaggi view is gone (old ?v=char links open calcolatore.html).
+- NO link to the old GitHub Pages site anywhere: it only serves DATA. Mauro: LINK = https://aion2italia.com in bot/wrangler.toml; siteOf() is used for every
+  link (item cards, channel alerts, /deals, /watch, /help, /favorites hints), /character links to aion2italia.com/calcolatore.html?ch=. Crawlers' User-Agent
+  says (+https://aion2italia.com). Old Legione/MarchutanEU message scripts link aion2italia.com too. LICENSE (both branches): no old URL, contact on Discord.
+- Command lists: bot/commands.mjs (Mauro's global commands; it() captures the Italian texts, registration still sends English only) and ita/commands.mjs
+  (Alberto/Gettulio/Ciro, Italian + English description_localizations shown to English Discord clients) are imported by the register scripts AND by
+  scripts/commands.mjs, which 'Publish site' runs on every deploy -> data/commands.json -> aion2italia.com/community.html. A new command needs nothing
+  else (give ita commands an EN line); Mauro's /verify* and /watch are left out of the Italian community's list.
+- Map data: MetaBot's API answers 403 (empty body) to our weekly refresh since mid-November; map_import.mjs logs the status and stops after two 403s, the 11 Nov
+  data stays. The tiles of Abyss_Reshanta_D were never downloaded (dispatched tiles=yes on 25 Nov). Ask MetaBot (the user has the contact) to allow the
+  refresh again. Display name override on the site: 'Chaotic Outer Reshanta'.
+- Combat Power study opt-out: data/cp_exclude.json = list of hashes (sha256('<server>:<characterId>')[:16], as in track.py hkey); track.py skips them and
+  deletes their state and past events. Announced in aion2italia.com/privacy.html.
+
 ## Copyright (13 Nov 2026, the user asked, after someone copied Gettulio's Ludra list)
 - Everything we made is '© 2026 BenzoDaeskiSumi, all rights reserved': LICENSE (IT+EN, proprietary, third-party data/libs excluded) on main and italia-site,
   a one-line header comment on every authored .js/.mjs/.py/.css/.html/workflow (keep it on new files), visible line in the site footers (i18n 'Tutti i diritti riservati'),

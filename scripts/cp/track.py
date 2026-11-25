@@ -38,6 +38,10 @@ for srv in SERVERS:
         for c in s.get('list') or []:
             if (c.get('level') or 0) >= 45:
                 cid = urllib.parse.unquote(c['characterId']); found[hkey(c['serverId'], cid)] = (c['serverId'], cid)
+# opt-out (privacy page): characters whose owner asked to be left out, by the same hash (data/cp_exclude.json on main); their old records go too
+try: EXCL = set(json.load(open(os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'cp_exclude.json'))))
+except Exception: EXCL = set()
+for h in EXCL: found.pop(h, None); state.pop(h, None)
 panel = sorted(found)[:PANEL]
 panel.sort(key=lambda h: h not in state)          # characters already read first: they give the changes; new ones fill the rest of the time budget
 print('found', len(found), 'panel', len(panel), 'known', sum(1 for h in panel if h in state), flush=True)
@@ -122,5 +126,6 @@ with gzip.open(os.path.join(DIR, 'state.json.gz'), 'wt') as f: json.dump(state, 
 old_ev = []
 try: old_ev = [l for l in gzip.open(os.path.join(DIR, 'events.jsonl.gz'), 'rt').read().splitlines() if l]
 except Exception: pass
+if EXCL: old_ev = [l for l in old_ev if json.loads(l).get('h') not in EXCL]
 with gzip.open(os.path.join(DIR, 'events.jsonl.gz'), 'wt') as f: f.write('\n'.join(old_ev + [json.dumps(e) for e in events]) + '\n')
 print('run', dict(stats), 'events now', len(old_ev) + len(events), 'calls', calls[0], 'minutes', round((time.time() - T0) / 60, 1))

@@ -80,7 +80,7 @@ const MESSAGES = {
     '3️⃣ Vuoi entrare in Legione? Apri un post in <#candidature>', '',
     '**Mauro, il nostro bot** — scrivi `/aiuto` per tutti i comandi:',
     '`/info` prezzi e grafici · `/affari` i migliori affari · `/craft` costi di crafting · `/personaggio` schede dei personaggi · `/avviso` avvisi di prezzo', '',
-    `🌐 Sito della Legione: ${SITE}`].join('\n')}]},
+    `🌐 Sito: https://aion2italia.com`].join('\n')}]},
   regole: {embeds: [{color: 0xf0c43f, title: '📜 Regole della Legione', description: [
     '**1.** Rispetto per tutti: niente insulti, discriminazioni o drama in chat pubblica.',
     '**2.** Niente spam, pubblicità o link sospetti. Venditori di kinah e account = ban.',
