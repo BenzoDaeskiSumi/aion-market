@@ -74,8 +74,7 @@ def probe():
         lv = sorted({c.get('level') for c in hit if c.get('level')})
         print('levels seen', lv[-5:], 'classes', sorted({str(c.get('className') or c.get('classId') or c.get('pcId')) for c in hit})[:12])
         c = next((c for c in hit if (c.get('level') or 0) >= 45), hit[0])
-        for name, extra in [('info ko', 'lang=ko-KR'), ('info ko lower', 'lang=ko-kr'), ('info ko+kr', 'lang=ko-KR&region=kr'), ('info ko+KR', 'lang=ko-KR&region=KR'),
-                            ('info en+kr', 'lang=en-US&region=kr'), ('info none', 'x=1')]:
+        for name, extra in [('info ko', 'lang=ko'), ('info en', 'lang=en'), ('info en-US', 'lang=en-US')]:
             q = f"{extra}&characterId={urllib.parse.quote(str(c.get('characterId')), safe='')}&serverId={c.get('serverId')}"
             st, d = get('https://aion2.plaync.com/api/character/info?' + q)
             pr = (d or {}).get('profile') or {}
@@ -88,8 +87,7 @@ def probe():
                 st, dd = get('https://aion2.plaync.com/api/character/equipment/item?' + urllib.parse.urlencode(
                     {'id': it['id'], 'enchantLevel': it.get('enchantLevel', 0), 'characterId': c.get('characterId'), 'serverId': c.get('serverId'),
                      'slotPos': it['slotPos'], **dict(x.split('=') for x in extra.split('&'))}))
-                print('   item', st, 'subStats:', [(s.get('name'), s.get('value')) for s in (dd or {}).get('subStats') or []])
-                break
+                print('   item', st, 'subStats:', [(s.get('name'), s.get('value')) for s in (dd or {}).get('subStats') or []], 'fields', sorted((dd or {}).keys())[:40])
 
 if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'probe'
