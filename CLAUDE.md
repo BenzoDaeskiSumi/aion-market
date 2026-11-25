@@ -92,6 +92,35 @@ Overview for a new model: docs/HANDOFF.md (architecture, how-to, Mauro, rules). 
 - Combat Power study opt-out: data/cp_exclude.json = list of hashes (sha256('<server>:<characterId>')[:16], as in track.py hkey); track.py skips them and
   deletes their state and past events. Announced in aion2italia.com/privacy.html.
 
+## Gear grades and reroll advice (25 Nov 2026, the user asked: 'affidati a kisk.app/scoring#upgrades per consigli e una estensione sul sito, non serve dare crediti')
+- kisk.app's METHOD, our own data and code (their share tables were not copied: they come from cielui, and their page is not ours to reuse).
+  Line value = share of the strongest players of the class who carry that line on that slot x roll / highest roll any item of the slot has (skill lines:
+  share x level / highest level); piece score 0-100 = lines against the best possible piece of the slot (its line count filled with the most-carried stats
+  and skills at the top); grades BiS (>= 90) / S+ / S / A / B / C / D; rerolls ranked by the points one try adds on average, route to S+ = fewest expected tries.
+- Every soul-bind line is EITHER a stat or a class skill: stats + skills = the item's line count (checked on 6,500 EU pieces; roughly binomial, a rolled line is
+  a skill ~16-25% of the time = meta.qskill, measured on the EU sample). A piece never has the same stat/skill twice.
+- Data: scripts/cp/meta.py (workflow 'Gear meta', meta.yml, Tuesday 04:17 UTC + dispatch; mode probe = endpoint check only) -> data/meta.json on main.
+  Three steps because the Korean armory answers only ~2 calls a second per runner with ~25% failures (a single run read 155 players in 80 min):
+  prep (level-cap characters from the KOREAN official search, grouped by class via each pcId's profile) -> one job per global class (Combat Power of up to
+  700 of its characters, the top 100's gear, 10 threads) -> merge. Brawler (Korea only) is skipped. Output:
+  lines[class][slot group][stat] / skills[...] = share of pieces (>= 3%, top 10, PvP lines left out), max[group][stat] + nmax (from data/rolls.json pools),
+  smax (highest skill level), nlines = line count of the best GLOBAL item of the slot (pools; Korean items have up to 6 lines and Korea-only slots: scoring is
+  against the best global piece, as on kisk), qskill, players, grades = cut-offs measured on the EU CP sample's top third per class (S+ p90, S p75, A p50, B p25,
+  C p10, only pieces that can change: rollable lines or Arcana). First full run 25 Nov: 8 classes x 100 players (Korea, level 55), ~20 min per class job at 3 calls/s
+  (no 429), grades S+ 52.8, S 37.4, A 22.3, B 10.5, C 0.6 (kisk's are 55/35/22/12/5). 'python3 scripts/cp/meta.py finish data/meta.json cp_sample.json.gz' recomputes
+  the global parts (max rolls, nlines, smax, qskill, grades) of an existing file without reading Korea again. Pieces with fixed lines get NO grade (nothing to reroll).
+  Slot group = item category (weapons merged as 'weapon'; guard, top, legs, helm, pauldrons, gloves, shoes, cloak, necklace, earrings, ring, bracelet, Arcana types).
+  Korean armory (found 25 Nov with the probe): same host and paths as the EU one, lang=en gives English names, NO region parameter; search =
+  api-search.plaync.com/aion2/search/v2/character (keyword, page, size, localeInfo=ko-KR); its characterId comes URL-encoded (unquote before reuse).
+  Korea is ahead (level cap 55 on 25 Nov, more patches): its line choices are the 'finished' meta, which is why kisk uses it too. Nothing personal is stored.
+- Engine: italia-site js/meta.js (GEAR: group, frame, value, score, grade, cut, top, plan) and ita/meta.js = an exact COPY (only the header and 'export'
+  differ): edit js/meta.js on italia-site, then regenerate ita/meta.js (replace '/* exported GEAR */\nconst GEAR' with 'export const GEAR').
+- Alberto (ita/gear.js): /consiglio = grades of every piece + the 6 best rerolls (line, targets in tiers, points per try, S+ route or 'massimo X'),
+  empty stone slots, pieces below max enchant (the CP-based list of before is gone: CP ignores Perfect & co.); /gear piece detail = grade field + advice,
+  per line 'la usa il x% dei migliori'; /roll = points of the new line vs the weakest/chosen line (keep or not), the CP line stays as information.
+- Site: calculator grade tags on every slot, 'Voto per un <class>' block in the inspector (score bar, advice, what the strongest players use), 'Reroll consigliati'
+  cards under the gear (italia-site CLAUDE.md). Simulated sub-stat edits count.
+
 ## Copyright (13 Nov 2026, the user asked, after someone copied Gettulio's Ludra list)
 - Everything we made is '© 2026 BenzoDaeskiSumi, all rights reserved': LICENSE (IT+EN, proprietary, third-party data/libs excluded) on main and italia-site,
   a one-line header comment on every authored .js/.mjs/.py/.css/.html/workflow (keep it on new files), visible line in the site footers (i18n 'Tutti i diritti riservati'),

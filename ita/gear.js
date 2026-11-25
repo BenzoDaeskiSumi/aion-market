@@ -1,9 +1,10 @@
 /* © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. */
 // Alberto's gear commands (23 Nov 2026, the user asked): /gear (equipment in chat + a menu to open one piece), /roll (is this reroll good? how much CP?),
-// /consiglio (the upgrades that give the most CP). Same data and rules as aion2italia.com/calcolatore.html:
+// /consiglio (25 Nov 2026: grade of every piece + the rerolls worth most, ita/meta.js = aion2italia.com js/meta.js). Same data and rules as aion2italia.com/calcolatore.html:
 // official armory (aion2.plaync.com), random-stat pools + stone values (data/rolls.json, MetaBot.GG with permission),
 // CP weights (data/cpweights.json, measured by scripts/cp/fit.py since 25 Nov 2026; before that a provisional Korean table x 5). Stat keys = scripts/cp/parse.py norm().
 import {nc, avatar, fmt, oops, defer, hook, opt, uidOf, CLASS_EMOJI} from './lib.js';
+import {GEAR} from './meta.js';
 
 const SITE = 'https://benzodaeskisumi.github.io/aion-market';
 const CALC = 'https://aion2italia.com/calcolatore.html';
@@ -36,6 +37,27 @@ async function site(path, ttl) {
 }
 const rolls = () => site('data/rolls.json', 3600).catch(() => ({items: {}, stones: {}}));
 const weights = () => site('data/cpweights.json', 1800).catch(() => null);
+const meta = () => site('data/meta.json', 3600).catch(() => null);      // what the strongest Korean players of each class carry (scripts/cp/meta.py)
+
+// ---------- grades and reroll advice (25 Nov 2026, the user asked: like kisk.app's scoring, on our own data) ----------
+function piecePlan(M, R, cls, d, slot) {         // d = the item's official detail
+  const F = M && GEAR.frame(M, cls, d.categoryName); if (!F) return null;
+  const lines = [...(d.subStats || []).filter((x) => !x.added).map((x) => ({kind: 'stat', name: x.name, value: num(x.value), pct: isPct(x.value)})),
+    ...(d.subSkills || []).filter((x) => !x.added).map((x) => ({kind: 'skill', name: x.name, level: x.level || 1}))];
+  if (!lines.length) return null;
+  const arcana = /^Arcana/.test(slot || ''), p0 = arcana || d.subStatRandom === false ? null : poolOf(R, d), pool = p0?.pool?.length || p0?.skills ? p0 : null;
+  if (!arcana && !pool) return null;          // fixed lines: nothing to reroll, no grade (the cut-offs are measured on pieces that can change)
+  return {...GEAR.plan(M, F, lines, pool, cls, GEAR.cut(M, 'S+')), F, lines, arcana};
+}
+const lineTxt = (l) => (l.kind === 'skill' ? `${l.name} +${l.level}` : `${l.name} ${nf(l.value, 1)}${l.pct ? '%' : ''}`);
+function tgtTxt(r) {
+  const n = (x) => x.name + (x.kind === 'skill' ? ' (abilità)' : ''), t1 = r.targets.filter((x) => x.tier === 1), t2 = r.targets.filter((x) => x.tier === 2);
+  return t1.map((x) => `**${n(x)}**`).join(', ') + (t2.length ? `${t1.length ? ' · anche ' : ''}${t2.map(n).join(', ')}` : '');
+}
+const goalTxt = (M, p) => (p.score >= (GEAR.cut(M, 'S+') ?? 101) ? 'già S+'
+  : !p.reach ? `massimo \`${GEAR.grade(M, p.best)}\` (${nf(p.best)}): per S+ serve un pezzo migliore`
+  : p.tries != null ? `S+ in circa ${nf(Math.max(1, Math.round(p.tries)))} tentativi` : '');
+const META_NOTE = 'Voti e consigli: cosa usano i giocatori coreani più forti della classe (armeria ufficiale NCSOFT)';
 
 // ---------- character ----------
 async function whose(i, env) {         // 'personaggio' option (server:id) or the member's verified character
@@ -108,24 +130,32 @@ export async function gearPiece(i, env, ctx) {
   const [, s, ...rest] = i.data.custom_id.split(':'), c = {server: +s, id: rest.join(':')}, pos = +i.data.values[0];
   ctx.waitUntil((async () => {
     try {
-      const [b, R, W] = await Promise.all([base(c), rolls(), weights()]);
+      const [b, R, W, M] = await Promise.all([base(c), rolls(), weights(), meta()]);
       const it = b.list.find((x) => x.slotPos === pos); if (!it) throw new Error('slot');
-      const d = await detail(c, it), m = model(W, b.pct), pool = poolOf(R, d);
+      const d = await detail(c, it), m = model(W, b.pct), pool = poolOf(R, d), gp = piecePlan(M, R, b.p.className, d, it.slotPosName);
+      const share = (name) => { if (!gp) return ''; const x = Math.round((gp.F.sh[name] ?? gp.F.ssh[name] ?? 0) * 100); return x ? ` · la usa il ${nf(x)}% dei migliori` : ' · non la usano i migliori'; };
       const random = d.subStatRandom === true || (!!pool?.pool?.length && !pool.near);
       const main = (d.mainStats || []).map((x) => `${x.name} **${nf(num(x.value) + num(x.extra), 1)}${isPct(x.value) ? '%' : ''}**${num(x.extra) ? ` (+${nf(num(x.extra), 1)} dal potenziamento)` : ''}`);
       const subs = (d.subStats || []).map((x, n) => {
         const r = random && pool?.pool?.find((y) => y[0] === x.name), v = num(x.value), pc = isPct(x.value) || (r && r[3]);
         const cp = m.cp(x.name, pc, v);
-        if (!random) return `\`${n + 1}\` ${x.name} **${nf(v, 1)}${pc ? '%' : ''}** · fissa`;
-        if (!r) return `\`${n + 1}\` ${x.name} **${nf(v, 1)}${pc ? '%' : ''}**${cp != null ? ` · ${cpText(m, cp)}` : ''}`;
+        if (!random) return `\`${n + 1}\` ${x.name} **${nf(v, 1)}${pc ? '%' : ''}** · fissa${share(x.name)}`;
+        if (!r) return `\`${n + 1}\` ${x.name} **${nf(v, 1)}${pc ? '%' : ''}**${cp != null ? ` · ${cpText(m, cp)}` : ''}${share(x.name)}`;
         const qq = r[2] > r[1] ? (v - r[1]) / (r[2] - r[1]) : 1;
-        return `\`${n + 1}\` ${x.name} **${nf(v, 1)}${pc ? '%' : ''}** ${bar(Math.max(0, Math.min(1, qq)))} ${nf(r[1], 1)}–${nf(r[2], 1)} · esce ${nf(r[4], 1)}%${cp != null ? ` · ${cpText(m, cp)}` : ''}`;
+        return `\`${n + 1}\` ${x.name} **${nf(v, 1)}${pc ? '%' : ''}** ${bar(Math.max(0, Math.min(1, qq)))} ${nf(r[1], 1)}–${nf(r[2], 1)} · esce ${nf(r[4], 1)}%${cp != null ? ` · ${cpText(m, cp)}` : ''}${share(x.name)}`;
       });
       const tot = Math.max(d.subStatCount || 0, pool?.n || 0);
       if (random && tot > subs.length) subs.push(`-# ${tot - subs.length} righe ancora da sbloccare su ${tot}`);
       const stones = (d.magicStoneStat || []).map((x) => `${DOT[x.grade] || '▫️'} ${x.name} **${x.value}** (${GRADE_IT[x.grade] || x.grade})${(() => { const v = m.cp(x.name, false, num(x.value)); return v != null ? ` · ${cpText(m, v)}` : ''; })()}`);
       for (let n = stones.length; n < (d.magicStoneSlotCount || 0); n++) stones.push('▫️ slot libero');
       const fields = [];
+      if (gp) {
+        const adv = gp.arcana ? 'Gli Arcana non si rerollano: si potenziano, oppure se ne crea uno nuovo con le abilità che i migliori usano di più.'
+          : gp.first != null ? `Rerolla prima la riga ${gp.first + 1} (*${lineTxt(gp.lines[gp.first])}*): punta a ${tgtTxt(gp.rows[gp.first])}. In media **+${nf(gp.gain, 1)}** punti a tentativo.` +
+            `${goalTxt(M, gp) ? `\n${goalTxt(M, gp)[0].toUpperCase()}${goalTxt(M, gp).slice(1)}.` : ''}${d.soulBindRate != null && d.soulBindRate < 100 ? '\n-# Lega il pezzo dopo i reroll: una riga cambiata dopo il legame va legata di nuovo.' : ''}`
+          : !gp.rows.length ? 'Righe fisse: questo pezzo non si rerolla. Per salire di voto serve un altro pezzo.' : 'Le righe di questo pezzo sono già le migliori che può avere.';
+        fields.push({name: `🧭 Voto \`${gp.grade}\` · ${nf(gp.score)} su 100 per un ${b.p.className}`, value: adv.slice(0, 1024)});
+      }
       if (main.length) fields.push({name: 'Statistiche principali', value: main.join('\n').slice(0, 1024)});
       if (subs.length) fields.push({name: random ? 'Sotto-statistiche (soul bind)' : 'Sotto-statistiche (fisse)', value: subs.join('\n').slice(0, 1024)});
       if (stones.length) fields.push({name: 'Pietre', value: stones.join('\n').slice(0, 1024)});
@@ -134,7 +164,7 @@ export async function gearPiece(i, env, ctx) {
       await hook(i, env, {embeds: [{color: 0xc9a227, title: `${DOT[d.grade] || ''} ${d.name}${it.enchantLevel ? ` +${it.enchantLevel}` : ''}`.trim(),
         description: `${slotIt(it.slotPosName)} · ${d.categoryName || ''} · livello ${d.level || '—'}${d.maxEnchantLevel ? ` · potenziamento +${it.enchantLevel || 0} su +${d.maxEnchantLevel}` : ''}` +
           (pool?.near && random ? `\n-# Intervalli presi da ${pool.near} (stesso tipo): possono variare un po'.` : '') + estNote(m),
-        fields, footer: {text: 'Intervalli e probabilità: MetaBot.GG · © 2026 BenzoDaeskiSumi'}}],
+        fields, footer: {text: `${gp ? META_NOTE + ' · ' : ''}Intervalli e probabilità: MetaBot.GG · © 2026 BenzoDaeskiSumi`}}],
       components: [{type: 1, components: [{type: 2, style: 5, label: 'Simula nel calcolatore', url: `${CALC}?ch=${c.server}:${encodeURIComponent(c.id)}`}]}]});
     } catch (e) { await hook(i, env, {content: 'Non riesco a leggere questo pezzo dal sito ufficiale. Riprova tra poco.'}); }
   })());
@@ -173,7 +203,7 @@ export async function rollCmd(i, env, ctx) {
   if (!name || !stat || !Number.isFinite(val)) return oops('Scegli pezzo, statistica e valore dai suggerimenti.');
   ctx.waitUntil((async () => {
     try {
-      const [R, W] = await Promise.all([rolls(), weights()]);
+      const [R, W, M] = await Promise.all([rolls(), weights(), meta()]);
       const pool = R.items?.[name], r = pool?.pool?.find((x) => x[0].toLowerCase() === stat.toLowerCase());
       const c = await whose(i, env).catch(() => null);
       let b = null, d = null;
@@ -192,7 +222,19 @@ export async function rollCmd(i, env, ctx) {
       if (cpNew != null) lines.push(`💪 Da sola vale ${cpText(m, cpNew, m.rough(sName, pct))}${b ? ` per ${b.p.characterName}` : ''}.`);
       const dup = d?.subStats?.findIndex((x) => x.name.toLowerCase() === sName.toLowerCase());
       if (dup >= 0 && (!riga || riga - 1 !== dup)) lines.push(`⚠️ Su questo pezzo hai già **${d.subStats[dup].name}** alla riga ${dup + 1}: la stessa statistica non può uscire su due righe.`);
-      if (d?.subStats?.length && cpNew != null) {
+      const F = M && b ? GEAR.frame(M, b.p.className, d?.categoryName || pool?.cat) : null;
+      if (F) {           // the grade's measure: share of the strongest players of the class who carry it x roll (ita/meta.js)
+        const pts = (l) => 100 * GEAR.value(F, l) / F.best, mine = pts({kind: 'stat', name: sName, value: val});
+        lines.push(`🧭 Per un ${b.p.className} questa riga vale **${nf(mine, 1)}** punti su 100 del pezzo (la usa il ${nf(Math.round((F.sh[sName] || 0) * 100))}% dei migliori su questo slot).`);
+        if (d?.subStats?.length) {
+          const rows = d.subStats.filter((x) => !x.added).map((x, n) => ({n: n + 1, x, v: pts({kind: 'stat', name: x.name, value: num(x.value)})}));
+          const target = riga ? rows[riga - 1] : rows.slice().sort((a, b2) => a.v - b2.v)[0];
+          if (target) {
+            const dl = mine - target.v;
+            lines.push(`${riga ? '🔁' : '🔎'} Al posto della riga ${target.n} (**${target.x.name} ${target.x.value}**${riga ? '' : ', la più debole'}): ${dl >= 0 ? '+' : '−'}${nf(Math.abs(dl), 1)} punti → ${dl > 0 ? '**conviene tenerlo** ✅' : '**meglio la riga che hai** ❌'}`);
+          }
+        }
+      } else if (d?.subStats?.length && cpNew != null) {
         const rows = d.subStats.map((x, n) => ({n: n + 1, x, cp: m.cp(x.name, isPct(x.value), num(x.value))}));
         const target = riga ? rows[riga - 1] : rows.filter((x) => x.cp != null).sort((a, b2) => a.cp - b2.cp)[0];
         if (target && target.cp != null) {
@@ -201,59 +243,50 @@ export async function rollCmd(i, env, ctx) {
         }
       }
       await hook(i, env, {embeds: [{color: 0xc9a227, title: `🎲 Roll su ${name}`, description: lines.join('\n') + estNote(m),
-        footer: {text: 'Intervalli e probabilità: MetaBot.GG · © 2026 BenzoDaeskiSumi'}}]});
+        footer: {text: `${F ? META_NOTE + ' · ' : ''}Intervalli e probabilità: MetaBot.GG · © 2026 BenzoDaeskiSumi`}}]});
     } catch (e) { await hook(i, env, {content: 'Qualcosa è andato storto, riprova tra poco.'}); }
   })());
   return defer(false);
 }
 
 // ---------- /consiglio ----------
+// 25 Nov 2026 (the user asked: advice like kisk.app's): the grade of every piece and the rerolls that add the most points per try (ita/meta.js),
+// + empty stone slots and pieces below max enchant. The CP-based list of before is gone (CP ignores stats like Perfect that matter for damage).
 export async function adviceCmd(i, env, ctx) {
   const c = await whose(i, env);
   if (!c) return oops(NOCHAR);
   ctx.waitUntil((async () => {
     try {
-      const [b, R, W] = await Promise.all([base(c), rolls(), weights()]);
-      if (!W) throw new Error('weights');
-      const m = model(W, b.pct), ideas = [];
-      const pieces = b.list.filter((x) => !/^Arcana/.test(x.slotPosName));
-      const dets = await Promise.all(pieces.map((it) => detail(c, it).then((d) => [it, d]).catch(() => [it, null])));
-      const stoneT = (kind) => R.stones?.[kind] || {};
-      for (const [it, d] of dets) {
-        if (!d) continue;
-        const where = `${slotIt(it.slotPosName)} (${d.name})`, pool = R.items?.[d.name];
-        // sub-stats: a piece never has the same stat twice (checked on 6,765 pieces), so the new stat must be one the piece doesn't have.
-        // Per piece: replace its weakest line with the best missing stat at top value; and push the line with the most room to its maximum.
-        if ((d.subStatRandom === true || pool?.pool?.length) && pool?.pool?.length && (d.subStats || []).length) {
-          const have = new Set((d.subStats || []).map((x) => x.name));
-          const rows = (d.subStats || []).map((x, n) => ({n, x, now: m.cp(x.name, isPct(x.value), num(x.value))})).filter((r) => r.now != null);
-          const weak = rows.slice().sort((a, b2) => a.now - b2.now)[0];
-          const best = pool.pool.filter((r) => !have.has(r[0])).map((r) => ({r, cp: m.cp(r[0], r[3], r[2])})).filter((x) => x.cp != null && !m.rough(x.r[0], x.r[3])).sort((a, b2) => b2.cp - a.cp)[0];
-          if (weak && best && best.cp - weak.now > 0)
-            ideas.push({g: best.cp - weak.now, k: where + 'roll', t: `🎲 **${where}**, riga ${weak.n + 1} (la più debole): ${weak.x.name} ${weak.x.value} → **${best.r[0]} ${nf(best.r[2], 1)}${best.r[3] ? '%' : ''}** al massimo (esce ${nf(best.r[4], 1)}%)`});
-          const room = rows.map((r) => { const same = pool.pool.find((y) => y[0] === r.x.name); return same ? {...r, same, top: m.cp(r.x.name, same[3], same[2])} : null; })
-            .filter((r) => r && r.top - r.now > 0 && !m.rough(r.x.name, r.same[3])).sort((a, b2) => (b2.top - b2.now) - (a.top - a.now))[0];
-          if (room) ideas.push({g: room.top - room.now, k: where + 'max', t: `⬆️ **${where}**, riga ${room.n + 1}: ${room.x.name} da ${room.x.value} al massimo **${nf(room.same[2], 1)}${room.same[3] ? '%' : ''}**`});
-        }
-        // stones: best stone of the same grade (or of a higher grade for empty slots)
-        const kind = /SoulStone/.test((d.magicStoneStat || []).map((x) => x.icon || '').join(' ')) || /Necklace|Earring|Ring|Bracelet|Belt|Amulet|Rune/.test(d.categoryName || '') ? 'soul' : 'mana';
-        const T = stoneT(kind), bestIn = (g) => Object.entries(T[g] || {}).map(([s, vs]) => ({s, v: vs[vs.length - 1], cp: m.cp(s, false, vs[vs.length - 1])})).filter((x) => x.cp != null).sort((a, b2) => b2.cp - a.cp)[0];
-        for (const [n, x] of (d.magicStoneStat || []).entries()) {
-          const now = m.cp(x.name, false, num(x.value)), bst = bestIn(x.grade || 'Common');
-          if (now != null && bst && bst.cp - now > 0) ideas.push({g: bst.cp - now, k: where + 'stone' + n, t: `💎 **${where}**, pietra ${n + 1}: ${x.name} ${x.value} → **${bst.s} +${nf(bst.v, 1)}** (${GRADE_IT[x.grade] || x.grade})`});
-        }
-        const free = (d.magicStoneSlotCount || 0) - (d.magicStoneStat || []).length;
-        if (free > 0) { const bst = bestIn('Unique') || bestIn('Legend'); if (bst) ideas.push({g: bst.cp * free, t: `💎 **${where}**: ${free} slot ${free > 1 ? 'liberi' : 'libero'} → **${bst.s} +${nf(bst.v, 1)}**${free > 1 ? ' in ognuno' : ''}`}); }
+      const [b, R, M] = await Promise.all([base(c), rolls(), meta()]);
+      if (!M) throw new Error('meta');
+      const cls = b.p.className;
+      const dets = await Promise.all(b.list.map((it) => detail(c, it).then((d) => [it, d]).catch(() => [it, null])));
+      const plans = [];
+      for (const [it, d] of dets) { if (!d) continue; const p = piecePlan(M, R, cls, d, it.slotPosName); if (p) plans.push({it, d, p}); }
+      const link = {type: 1, components: [{type: 2, style: 5, label: 'Prova nel calcolatore', url: `${CALC}?ch=${c.server}:${encodeURIComponent(c.id)}`}]};
+      if (!plans.length) {
+        await hook(i, env, {content: `Per i ${cls} non abbiamo ancora i dati dei giocatori migliori: riprova tra qualche giorno.`, components: [link]});
+        return;
       }
+      const cnt = {}; for (const {p} of plans) cnt[p.grade] = (cnt[p.grade] || 0) + 1;
+      const grades = [...GEAR.ORDER, 'D'].filter((g) => cnt[g]).map((g) => `\`${g}\` ×${cnt[g]}`).join(' · ');
+      const top = plans.filter(({p}) => p.first != null).sort((x, y) => y.p.gain - x.p.gain).slice(0, 6);
+      const rows = top.map(({it, d, p}) => {
+        const g = goalTxt(M, p);
+        return `🎲 **${slotIt(it.slotPosName)}${/^(Earring|Ring|Bracelet)[12]$/.test(it.slotPosName) ? ' ' + it.slotPosName.slice(-1) : ''}** · ${d.name} · \`${p.grade}\` ${nf(p.score)}\n` +
+          `└ riga ${p.first + 1} *${lineTxt(p.lines[p.first])}* → ${tgtTxt(p.rows[p.first])} · **+${nf(p.gain, 1)}** punti a tentativo${g ? ` · ${g}` : ''}`;
+      });
       const low = dets.filter(([it, d]) => d?.maxEnchantLevel && (it.enchantLevel || 0) < d.maxEnchantLevel).map(([it, d]) => `${slotIt(it.slotPosName)} +${it.enchantLevel || 0}/${d.maxEnchantLevel}`);
-      ideas.sort((a, b2) => b2.g - a.g);
-      const seen = new Set(), top = ideas.filter((x) => { const k = x.k || x.t; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
-      const desc = top.length ? top.map((x) => `${x.t} · ${cpText(m, x.g)}`).join('\n') : 'Non trovo upgrade di sotto-statistiche o pietre: il tuo equipaggiamento è già al massimo di quello che sappiamo calcolare. 💪';
-      await hook(i, env, {embeds: [{color: 0x5fd6a0, title: `🧭 Upgrade consigliati · ${b.p.characterName}`,
-        description: (desc + (low.length ? `\n\n🔨 **Potenziamento ancora possibile:** ${low.slice(0, 10).join(' · ')}` : '') + estNote(m)).slice(0, 4000),
-        footer: {text: 'Per ogni pezzo: la riga più debole e quella con più margine, ordinati per CP · intervalli: MetaBot.GG · © 2026 BenzoDaeskiSumi'}}],
-      components: [{type: 1, components: [{type: 2, style: 5, label: 'Prova nel calcolatore', url: `${CALC}?ch=${c.server}:${encodeURIComponent(c.id)}`}]}]});
-    } catch (e) { await hook(i, env, {content: 'Non riesco a leggere il personaggio dal sito ufficiale (o i dati del CP). Riprova tra poco.'}); }
+      const free = dets.filter(([, d]) => d && (d.magicStoneSlotCount || 0) > (d.magicStoneStat || []).length).map(([it]) => slotIt(it.slotPosName));
+      const when = M.updated ? new Date(M.updated.replace('Z', ':00Z')) : null;
+      const desc = `**Voti dei tuoi pezzi:** ${grades}\n-# Ogni pezzo confrontato con il migliore possibile per un ${cls}: le righe che usano di più i giocatori coreani più forti della classe, al roll più alto.\n\n` +
+        (rows.length ? rows.join('\n') : 'Nessun reroll da consigliare: le righe dei tuoi pezzi sono già le migliori che possono avere. 💪') +
+        (free.length ? `\n\n💎 **Slot pietra liberi:** ${free.slice(0, 10).join(' · ')}` : '') +
+        (low.length ? `\n🔨 **Potenziamento ancora possibile:** ${low.slice(0, 10).join(' · ')}` : '') +
+        `\n-# Ordinati per quanto rende in media un tentativo. Prova i reroll nel calcolatore: voto e consigli si aggiornano.${when && !isNaN(when) ? ` Dati del ${when.toLocaleDateString('it-IT')}.` : ''}`;
+      await hook(i, env, {embeds: [{color: 0x5fd6a0, title: `🧭 Reroll consigliati · ${b.p.characterName}`, description: desc.slice(0, 4000),
+        footer: {text: `${META_NOTE} · intervalli e probabilità: MetaBot.GG · © 2026 BenzoDaeskiSumi`}}], components: [link]});
+    } catch (e) { await hook(i, env, {content: 'Non riesco a leggere il personaggio dal sito ufficiale (o i dati dei voti). Riprova tra poco.'}); }
   })());
   return defer(false);     // visible to everyone in the channel (the user asked)
 }

@@ -250,13 +250,6 @@ def build(got, region, cap, out, sample):
                 if n and not n.startswith('PvP'): lines.setdefault(cls, {}).setdefault(grp, collections.Counter())[n] += 1
             for n, lv in it['skills']:
                 if n: skills.setdefault(cls, {}).setdefault(grp, collections.Counter())[n] += 1
-    R = json.load(open('data/rolls.json'))
-    mx, nmax = {}, {}
-    for name, it in R['items'].items():
-        grp = group(it.get('cat'))
-        nmax[grp] = max(nmax.get(grp, 0), it.get('n') or 0)
-        for st, lo, hi, pct, ch in it.get('pool') or []:
-            mx.setdefault(grp, {})[st] = max(mx.get(grp, {}).get(st, 0), hi)
     def tab(src, cnt, keep):
         res = {}
         for cls, gg in src.items():
@@ -266,51 +259,57 @@ def build(got, region, cap, out, sample):
                 top = [(k, v / n) for k, v in c.most_common() if v / n >= .03][:keep]
                 if top: res.setdefault(cls, {})[grp] = {k: round(min(1, x), 3) for k, x in top}
         return res
-    LINES = tab(lines, lambda c, g: pieces[c][g], 10)
-    SKILLS = tab(skills, lambda c, g: pieces[c][g], 10)
-    # highest skill level a line can have per slot: roll pools (per class, take the highest) and what the EU sample shows (Arcana are not in the pools)
-    smax = collections.Counter()
-    for name, it in R['items'].items():
-        for c, v in (it.get('skills') or {}).items(): smax[group(it.get('cat'))] = max(smax[group(it.get('cat'))], v.get('max') or 1)
-    # from the EU sample: highest skill levels, most lines per slot, and how often a rolled line is a skill instead of a stat
-    sk_lines = all_lines = 0
-    try:
-        for c in json.load(gzip.open(sample, 'rt')):
-            for it in c.get('items') or []:
-                grp = group(it.get('categoryName')); sk = [x for x in it.get('subSkills') or [] if not x.get('added')]
-                st = [x for x in it.get('subStats') or [] if not x.get('added')]
-                for x in sk: smax[grp] = max(smax[grp], x.get('level') or 1)
-                nlines[grp] = max(nlines[grp], len(sk) + len(st))
-                pool = R['items'].get(it.get('name')) or {}
-                if pool.get('n') and len(st) + len(sk) == pool['n']: sk_lines += len(sk); all_lines += pool['n']     # rollable pieces only
-    except Exception as e: print('sample for skill levels:', e)
-    for g, n in nmax.items(): nlines[g] = max(nlines[g], n)
     meta = {'updated': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'region': region, 'level': cap, 'players': dict(sorted(players.items())),
-            'pieces': {c: dict(v) for c, v in sorted(pieces.items())}, 'lines': LINES, 'skills': SKILLS,
-            'max': {g: {k: v for k, v in sorted(d.items())} for g, d in sorted(mx.items())}, 'nmax': dict(sorted(nmax.items())),
-            'smax': dict(sorted(smax.items())), 'nlines': dict(sorted((g, n) for g, n in nlines.items() if n)),
-            'qskill': round(sk_lines / all_lines, 3) if all_lines else .25}
-    # grade cut-offs: scores of the EU players of the CP sample (top third of each class by Combat Power), same formula as the pages
-    try:
-        C = json.load(gzip.open(sample, 'rt'))
-        S = []
-        by = collections.defaultdict(list)
-        for c in C: by[c.get('cls')].append(c)
-        for cls, L in by.items():
-            L.sort(key=lambda c: -(c.get('cp') or 0))
-            for c in L[:max(5, len(L) // 3)]:
-                for it in c.get('items') or []:
-                    ls = [[x.get('name'), x.get('value')] for x in it.get('subStats') or [] if not x.get('added')]
-                    sk = [[x.get('name'), x.get('level') or 1] for x in it.get('subSkills') or [] if not x.get('added')]
-                    sc = piece_score(meta, cls, group(it.get('categoryName')), ls, sk)
-                    if sc is not None and (ls or sk): S.append(sc)
-        S.sort()
-        pc = lambda p: round(S[min(len(S) - 1, int(p * len(S)))], 1)
-        meta['grades'] = {'BiS': 90, 'S+': pc(.9), 'S': pc(.75), 'A': pc(.5), 'B': pc(.25), 'C': pc(.1), 'from': len(S)}
-    except Exception as e:
-        print('grade cut-offs failed:', e)
+            'pieces': {c: dict(v) for c, v in sorted(pieces.items())}, 'lines': tab(lines, lambda c, g: pieces[c][g], 10), 'skills': tab(skills, lambda c, g: pieces[c][g], 10)}
+    finish(meta, sample)
     with open(out, 'w') as f: json.dump(meta, f, ensure_ascii=False, separators=(',', ':'))
-    print('saved', out, 'players', dict(players), 'grades', meta.get('grades'), 'qskill', meta['qskill'])
+    print('saved', out, 'players', dict(players), 'grades', meta.get('grades'), 'qskill', meta['qskill'], 'nlines', meta['nlines'])
+
+def finish(meta, sample):
+    """what the scoring needs besides the shares, all about the GLOBAL game: highest roll per slot and stat (data/rolls.json), line count of the best global
+    item of each slot, highest skill level, how often a rolled line is a skill, grade cut-offs from the EU players of the CP sample.
+    (Korean items have up to 6 lines and Korea-only slots: the global pieces are scored against the best GLOBAL piece, as on kisk.)"""
+    import gzip
+    R = json.load(open('data/rolls.json'))
+    mx, nmax, smax, nlines = {}, collections.Counter(), collections.Counter(), collections.Counter()
+    for name, it in R['items'].items():
+        grp = group(it.get('cat'))
+        nmax[grp] = max(nmax[grp], it.get('n') or 0)
+        for st, lo, hi, pct, ch in it.get('pool') or []:
+            mx.setdefault(grp, {})[st] = max(mx.get(grp, {}).get(st, 0), hi)
+        for c, v in (it.get('skills') or {}).items(): smax[grp] = max(smax[grp], v.get('max') or 1)
+    C = json.load(gzip.open(sample, 'rt'))
+    sk_lines = all_lines = 0
+    for c in C:
+        for it in c.get('items') or []:
+            grp = group(it.get('categoryName')); sk = [x for x in it.get('subSkills') or [] if not x.get('added')]
+            st = [x for x in it.get('subStats') or [] if not x.get('added')]
+            for x in sk: smax[grp] = max(smax[grp], x.get('level') or 1)
+            if (it.get('slot') or '').startswith('Arcana'): nlines[grp] = max(nlines[grp], len(sk) + len(st))    # Arcana are not in the pools
+            pool = R['items'].get(it.get('name')) or {}
+            if pool.get('n') and len(st) + len(sk) == pool['n']: sk_lines += len(sk); all_lines += pool['n']     # rollable pieces only
+    for g, n in nmax.items(): nlines[g] = max(nlines[g], n)
+    meta.update({'max': {g: {k: v for k, v in sorted(d.items())} for g, d in sorted(mx.items())}, 'nmax': dict(sorted((g, n) for g, n in nmax.items() if n)),
+                 'smax': dict(sorted(smax.items())), 'nlines': dict(sorted((g, n) for g, n in nlines.items() if n)),
+                 'qskill': round(sk_lines / all_lines, 3) if all_lines else .25})
+    # grade cut-offs: scores of the EU players of the CP sample (top third of each class by Combat Power), same formula as the pages; only pieces that can
+    # change (rollable lines, Arcana): fixed-line pieces (most EU bracelets, crafted weapons) are not graded
+    S, by = [], collections.defaultdict(list)
+    for c in C: by[c.get('cls')].append(c)
+    for cls, L in by.items():
+        L.sort(key=lambda c: -(c.get('cp') or 0))
+        for c in L[:max(5, len(L) // 3)]:
+            for it in c.get('items') or []:
+                if not ((R['items'].get(it.get('name')) or {}).get('n') or (it.get('slot') or '').startswith('Arcana')): continue
+                ls = [[x.get('name'), x.get('value')] for x in it.get('subStats') or [] if not x.get('added')]
+                sk = [[x.get('name'), x.get('level') or 1] for x in it.get('subSkills') or [] if not x.get('added')]
+                sc = piece_score(meta, cls, group(it.get('categoryName')), ls, sk)
+                if sc is not None and (ls or sk): S.append(sc)
+    S.sort()
+    pc = lambda p: round(S[min(len(S) - 1, int(p * len(S)))], 1)
+    g = {'BiS': 90, 'S+': pc(.9), 'S': pc(.75), 'A': pc(.5), 'B': pc(.25), 'C': pc(.1)}
+    if g['C'] <= 0: g['C'] = round(g['B'] / 2, 1)            # D must stay for pieces with almost nothing the best players use
+    meta['grades'] = {**g, 'from': len(S)}
 
 def num(v):
     try: return float(str(v).replace('%', '').replace('+', '').replace(',', ''))
@@ -335,3 +334,5 @@ if __name__ == '__main__':
     if mode == 'prep': prep(A[0], A[1])
     if mode == 'cls': one_class(A[0], A[1], A[2], A[3])
     if mode == 'merge': merge(A[0], A[1], A[2], A[3:])
+    if mode == 'finish':                     # recompute the global parts of an existing data/meta.json (e.g. after data/rolls.json changed)
+        m = json.load(open(A[0])); finish(m, A[1]); json.dump(m, open(A[0], 'w'), ensure_ascii=False, separators=(',', ':')); print('grades', m['grades'], 'nlines', m['nlines'])
