@@ -814,7 +814,7 @@ function gearPlan(slot) {
   const lines = gearLines(slot); if (!lines.length) return null;
   const arcana = ARCANA.test(slot), p0 = arcana || it.subStatRandom === false ? null : poolOf(it), pool = p0?.pool?.length || p0?.skills ? p0 : null;
   if (!arcana && !pool) return null;          // fixed lines: nothing to reroll, no grade (the cut-offs are measured on pieces that can change)
-  return {...GEAR.plan(MT, F, lines, pool, cls, GEAR.cut(MT, 'S+')), F, lines, arcana, cls};
+  return {...GEAR.plan(MT, F, lines, pool, cls, GEAR.cut(MT, 'S+')), F, lines, arcana, cls, pool};
 }
 const lineText = (l) => (l.kind === 'skill' ? `${l.name} +${l.level}` : `${l.name} ${nf(l.value, 1)}${l.pct ? '%' : ''}`);
 const targetText = (x) => x.name + (x.kind === 'skill' ? T(' (abilità)', ' (skill)') : '');
@@ -844,8 +844,10 @@ function metaBlock(it) {
   if (p.best > p.score + .5) { const mk = el('b'); mk.style.left = `${p.best}%`; mk.title = T(`Massimo di questo pezzo: ${nf(p.best)}`, `This piece's maximum: ${nf(p.best)}`); bar.append(mk); }
   const ht = el('div', 'mht'); ht.append(el('h4', null, T(`Voto per un ${p.cls}`, `Grade for a ${p.cls}`)), sc, bar);
   h.append(gradeTag(p.grade, true), ht);
-  sec.append(h, el('p', 'help', T('Confronta le righe di questo pezzo con il pezzo migliore possibile su questo slot: le righe che i giocatori coreani più forti della tua classe usano di più, al roll più alto.',
-    'Compares this piece\'s lines with the best possible piece for this slot: the lines the strongest Korean players of your class use most, at the top roll.')));
+  sec.append(h, el('p', 'help', T('Confronta le righe di questo pezzo con il pezzo migliore possibile su questo slot: le righe che i giocatori coreani più forti della tua classe usano di più, al roll più alto. ' +
+    'Dove in Corea una riga indispensabile è passata su un altro slot (Might sugli accessori, Perfect Chance sul torso), vale quanto la usano lì.',
+    'Compares this piece\'s lines with the best possible piece for this slot: the lines the strongest Korean players of your class use most, at the top roll. ' +
+    'Where a must-have line moved to another slot in Korea (Might on accessories, Perfect Chance on the torso), it counts as much as they use it there.')));
   if (p.arcana) {
     const best = GEAR.top(p.F, 2).map((x) => x.name).join(T(' e ', ' and '));
     sec.append(el('p', 'madv', T(`Gli Arcana non si rerollano: si potenziano, oppure se ne crea uno nuovo con le abilità che i migliori usano di più${best ? ` (${best})` : ''}.`,
@@ -861,17 +863,28 @@ function metaBlock(it) {
     if (it.soulBindRate != null && it.soulBindRate < 100) sec.append(el('p', 'muted', T('Lega il pezzo (soul bind) dopo i reroll: una riga cambiata dopo il legame va legata di nuovo.',
       'Soul-bind the piece after your rerolls: a line changed after binding has to be bound again.')));
   } else sec.append(el('p', 'madv', goalText(p) || T('Le righe di questo pezzo sono già le migliori che può avere.', 'This piece already has the best lines it can get.')));
-  // what the strongest players of the class carry on this slot
-  const have = new Set(p.lines.map((l) => l.name)), tops = GEAR.top(p.F, 8);
-  if (tops.length) {
-    const w = el('div', 'mtop');
-    w.append(el('span', 'lbl', T(`I ${p.cls} più forti su questo slot usano`, `The strongest ${p.cls}s use on this slot`)));
-    for (const x of tops) {
-      const c = el('span', 'mchip' + (have.has(x.name) ? ' on' : ''));
-      c.append(el('span', null, targetText(x)), el('b', null, nf(Math.round(x.share * 100)) + '%'));
-      if (have.has(x.name)) c.title = T('Ce l\'hai già', 'You have it');
-      w.append(c);
+  // the ideal piece of this slot for the class, line by line, ticked where this piece has it (25 Nov, the user: kisk.app shows the BiS of every piece)
+  const idl = GEAR.ideal(MT, p.F, p.lines.map((l) => l.name));
+  if (idl.length) {
+    const on = idl.filter((x) => x.on).length, w = el('div', 'mideal'), hh = el('div', 'mih');
+    hh.append(el('h5', null, T(`Pezzo ideale per un ${p.cls}`, `Ideal piece for a ${p.cls}`)),
+      el('span', null, T(`il tuo ha ${on} di queste ${idl.length} righe`, `yours has ${on} of these ${idl.length} lines`)));
+    const ul = el('ul');
+    // a line of the ideal piece that this item can't roll (other items of the slot can): said, so nobody rerolls for it
+    const rolls = (x) => !p.pool || (x.kind === 'skill' ? !!p.pool.skills?.[p.cls]?.list?.some(([, n]) => n === x.name) : !!p.pool.pool?.some((r) => r[0] === x.name));
+    for (const x of idl) {
+      const no = !x.on && !p.pool?.near && !rolls(x), li = el('li', x.on ? 'on' : no ? 'no' : null), mk = el('span', 'mk', x.on ? '✓' : '');
+      mk.setAttribute('aria-hidden', 'true');
+      const top = x.kind === 'skill' ? `+${x.top}` : nf(x.top, 1) + (x.pct ? '%' : ''), share = nf(Math.round(x.share * 100)) + '%';
+      const nm = el('span', 'nm', targetText(x)); if (no) nm.append(el('small', null, T(' · non esce su questo pezzo', ' · can\'t roll on this piece')));
+      li.append(mk, nm, el('span', 'tv', top), el('b', null, share));
+      li.setAttribute('aria-label', T(`${targetText(x)} ${top}, la usa il ${share} dei migliori${x.on ? ', ce l\'hai' : no ? ', non esce su questo pezzo' : ''}`,
+        `${targetText(x)} ${top}, carried by ${share} of the best players${x.on ? ', you have it' : no ? ', can\'t roll on this piece' : ''}`));
+      ul.append(li);
     }
+    w.append(hh, ul);
+    const next = GEAR.top(p.F, idl.length + 3).slice(idl.length);
+    if (next.length) w.append(el('p', 'mnext', T('Subito dopo: ', 'Next best: ') + next.map((x) => `${targetText(x)} ${nf(Math.round(x.share * 100))}%`).join(' · ')));
     sec.append(w);
   }
   return sec;
@@ -908,11 +921,11 @@ function drawUpg() {
   }
   const when = MT.updated ? new Date(MT.updated.replace('Z', ':00Z')) : null;
   const note = el('p', 'muted', T(`Ordinati da quello che rende di più in media a ogni tentativo. Il voto (da D a BiS) confronta ogni pezzo con il migliore possibile per un ${CH.profile.className}: ` +
-    `le righe che usano di più i ${nf(MT.players?.[CH.profile.className] || 0)} giocatori coreani più forti della classe (armeria ufficiale NCSOFT)${when && !isNaN(when) ? `, letti il ${when.toLocaleDateString(LOCALE)}` : ''}. ` +
-    'Prova un reroll cambiando una riga nel pezzo: voto e consigli si aggiornano.',
+    `le righe che usano di più i ${nf(MT.players?.[CH.profile.className] || 0)} giocatori coreani più forti della classe (armeria ufficiale NCSOFT)${when && !isNaN(when) ? `, letti il ${when.toLocaleDateString(LOCALE)}` : ''}, ` +
+    'adattate agli oggetti del global, che su alcuni slot hanno righe diverse. Prova un reroll cambiando una riga nel pezzo: voto e consigli si aggiornano.',
     `Sorted by what gains the most per try on average. The grade (D to BiS) compares each piece with the best possible one for a ${CH.profile.className}: ` +
-    `the lines the ${nf(MT.players?.[CH.profile.className] || 0)} strongest Korean players of the class use most (NCSOFT's official armory)${when && !isNaN(when) ? `, read on ${when.toLocaleDateString(LOCALE)}` : ''}. ` +
-    'Try a reroll by changing a line in the piece: grade and advice update.'));
+    `the lines the ${nf(MT.players?.[CH.profile.className] || 0)} strongest Korean players of the class use most (NCSOFT's official armory)${when && !isNaN(when) ? `, read on ${when.toLocaleDateString(LOCALE)}` : ''}, ` +
+    'adapted to global items, which roll other lines on some slots. Try a reroll by changing a line in the piece: grade and advice update.'));
   box.replaceChildren(h, list.length ? cards : el('p', 'muted', T('Nessun reroll da consigliare: le righe dei tuoi pezzi sono già le migliori che possono avere.', 'No reroll to suggest: your pieces already have the best lines they can get.')), note);
 }
 

@@ -1,6 +1,7 @@
 /* © 2026 BenzoDaeskiSumi — Aion 2 Market Italia (aion2italia.com). Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. */
 // Gear grades and reroll advice (25 Nov 2026, the user asked: advice built on what the best players wear). The SAME code runs in Alberto (ita/meta.js on main):
-// keep the two in sync. Data: data/meta.json (scripts/cp/meta.py, weekly) = what the strongest Korean players of each class carry on each slot.
+// keep the two in sync. Data: data/meta.json (scripts/cp/meta.py, weekly) = what the strongest Korean players of each class carry on each slot,
+// turned into shares for GLOBAL items (Korean slots that roll other stats: a must-have global items have there takes its share from another slot).
 //  * Every soul-bind line of a piece is a stat or a class skill. Value of a stat line = share of those players who carry it on that slot x roll / highest roll
 //    any item of that slot can have; of a skill line = share x level / highest level.
 //  * Score of a piece (0-100) = its lines against the best possible piece of the slot (its line count filled with the most-carried stats and skills, at the top).
@@ -32,6 +33,10 @@ const GEAR = (() => {
   // the five most-carried lines of the slot (what to aim for), stats and skills together
   const top = (F, k = 8) => [...Object.entries(F.sh).filter(([n]) => F.mx[n]).map(([name, share]) => ({kind: 'stat', name, share})),
     ...Object.entries(F.ssh).map(([name, share]) => ({kind: 'skill', name, share}))].sort((a, b) => b.share - a.share).slice(0, k);
+  // the ideal piece of the slot (score 100): its line count filled with the most-carried lines, stats at the slot's highest roll, skills at the top level.
+  // have = names on the piece now -> each line gets on: true/false (like kisk's 'Yours has x of these n')
+  const ideal = (M, F, have = []) => { const H = new Set(have); return top(F, F.n).map((x) => ({...x, top: x.kind === 'skill' ? F.smx : F.mx[x.name],
+    pct: x.kind === 'stat' && (M?.pct || []).includes(x.name), on: H.has(x.name)})); };
 
   // E[max(0, k v - c)] and P(k v >= t) for v uniform in [a, b]
   function above(k, a, b, c) {
@@ -105,5 +110,5 @@ const GEAR = (() => {
     }
     return out;
   }
-  return {group, frame, value, score, grade, cut, top, plan, ORDER};
+  return {group, frame, value, score, grade, cut, top, ideal, plan, ORDER};
 })();

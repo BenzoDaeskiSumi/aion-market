@@ -92,8 +92,8 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   players per class). gearLines(slot) = the piece's soul-bind lines incl. simulated edits (row order: subStats then subSkills, 'added' lines dropped);
   gearPlan(slot) -> grade/score/best/rows/first/gain/tries. Shown as: a grade tag on every doll slot (.gtag, gold fill for S+ and BiS), the 'Voto per un <class>'
   block at the top of the inspector (metaBlock: score bar with this item's maximum, first reroll + targets in two tiers, route to S+ or 'massimo X', soul-bind
-  note when soulBindRate < 100, chips of what the strongest players carry, Arcana and fixed pieces explained), and '#upg' Reroll consigliati (drawUpg: grade
-  counts + up to 8 cards by points per try; click = open the piece). #upg is a grid item of .board: under the gear on >= 981 px (insp and side span 2 rows), after
+  note when soulBindRate < 100, 'Pezzo ideale per un <class>' = GEAR.ideal(): the slot's best lines ticked where the piece has them, 'il tuo ha x di queste n righe', 'non esce su questo pezzo' for a line its item can't roll, then the next 3 lines; Arcana and fixed pieces explained), and '#upg' Reroll consigliati (drawUpg: grade
+  counts + up to 8 cards by points per try; click = open the piece). The shares are for GLOBAL items (original repo CLAUDE.md 'KOREAN POOLS ARE NOT GLOBAL ONES': 25 Nov the user saw Might/Combat Speed/Move Speed on accessories rated 0 and Perfect Chance missing on the torso; fixed in scripts/cp/meta.py globalize()). #upg is a grid item of .board: under the gear on >= 981 px (insp and side span 2 rows), after
   the inspector on phones. All texts via T().
 
 ## English (25 Nov 2026, the user asked: 'opzione lingua inglese, tutto tradotto')
