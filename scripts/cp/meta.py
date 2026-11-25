@@ -72,7 +72,7 @@ def probe():
         print(name, st, shape(d), 'first item fields:', sorted(lst[0].keys()) if lst else None)
         if lst and not hit and 'global' not in name: hit = lst
         if lst and 'global' in name: eu = next((c for c in lst if (c.get('level') or 0) >= 45), lst[0])
-    q = f"lang=en-US&characterId={urllib.parse.quote(str(eu.get('characterId')), safe='')}&serverId={eu.get('serverId')}&region=eu"
+    q = f"lang=en-US&characterId={urllib.parse.quote(urllib.parse.unquote(str(eu.get('characterId'))), safe='')}&serverId={eu.get('serverId')}&region=eu"
     st, d = get('https://aion2.plaync.com/api/character/info?' + q)
     print('EU info (sanity)', st, 'has CP:', bool(((d or {}).get('profile') or {}).get('combatPower')))
     os.environ['META_BODY'] = '1'
@@ -81,7 +81,7 @@ def probe():
         print('levels seen', lv[-5:], 'classes', sorted({str(c.get('className') or c.get('classId') or c.get('pcId')) for c in hit})[:12])
         c = next((c for c in hit if (c.get('level') or 0) >= 45), hit[0])
         for name, extra in [('info ko', 'lang=ko'), ('info en', 'lang=en'), ('info en-US', 'lang=en-US')]:
-            q = f"{extra}&characterId={urllib.parse.quote(str(c.get('characterId')), safe='')}&serverId={c.get('serverId')}"
+            q = f"{extra}&characterId={urllib.parse.quote(urllib.parse.unquote(str(c.get('characterId'))), safe='')}&serverId={c.get('serverId')}"
             st, d = get('https://aion2.plaync.com/api/character/info?' + q)
             pr = (d or {}).get('profile') or {}
             print(name, st, 'profile fields:', sorted(pr.keys())[:30], 'has CP:', bool(pr.get('combatPower')))
@@ -91,7 +91,7 @@ def probe():
             if el:
                 it = next((x for x in el if x.get('slotPosName') == 'Boots'), el[0])
                 st, dd = get('https://aion2.plaync.com/api/character/equipment/item?' + urllib.parse.urlencode(
-                    {'id': it['id'], 'enchantLevel': it.get('enchantLevel', 0), 'characterId': c.get('characterId'), 'serverId': c.get('serverId'),
+                    {'id': it['id'], 'enchantLevel': it.get('enchantLevel', 0), 'characterId': urllib.parse.unquote(str(c.get('characterId'))), 'serverId': c.get('serverId'),
                      'slotPos': it['slotPos'], **dict(x.split('=') for x in extra.split('&'))}))
                 print('   item', st, 'subStats:', [(s.get('name'), s.get('value')) for s in (dd or {}).get('subStats') or []], 'fields', sorted((dd or {}).keys())[:40])
 
