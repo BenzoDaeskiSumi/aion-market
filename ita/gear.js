@@ -40,14 +40,14 @@ const weights = () => site('data/cpweights.json', 1800).catch(() => null);
 const meta = () => site('data/meta.json', 3600).catch(() => null);      // what the strongest Korean players of each class carry (scripts/cp/meta.py)
 
 // ---------- grades and reroll advice (25 Nov 2026, the user asked: like kisk.app's scoring, on our own data) ----------
-function piecePlan(M, R, cls, d, slot) {         // d = the item's official detail
+function piecePlan(M, R, cls, d, slot, route = true) {         // d = the item's official detail; route = also the expected tries to S+ (the costly part)
   const F = M && GEAR.frame(M, cls, d.categoryName); if (!F) return null;
   const lines = [...(d.subStats || []).filter((x) => !x.added).map((x) => ({kind: 'stat', name: x.name, value: num(x.value), pct: isPct(x.value)})),
     ...(d.subSkills || []).filter((x) => !x.added).map((x) => ({kind: 'skill', name: x.name, level: x.level || 1}))];
   if (!lines.length) return null;
   const arcana = /^Arcana/.test(slot || ''), p0 = arcana || d.subStatRandom === false ? null : poolOf(R, d), pool = p0?.pool?.length || p0?.skills ? p0 : null;
   if (!arcana && !pool) return null;          // fixed lines: nothing to reroll, no grade (the cut-offs are measured on pieces that can change)
-  return {...GEAR.plan(M, F, lines, pool, cls, GEAR.cut(M, 'S+')), F, lines, arcana};
+  return {...GEAR.plan(M, F, lines, pool, cls, route ? GEAR.cut(M, 'S+') : null), F, lines, arcana};
 }
 const lineTxt = (l) => (l.kind === 'skill' ? `${l.name} +${l.level}` : `${l.name} ${nf(l.value, 1)}${l.pct ? '%' : ''}`);
 function tgtTxt(r) {
@@ -262,7 +262,8 @@ export async function adviceCmd(i, env, ctx) {
       const cls = b.p.className;
       const dets = await Promise.all(b.list.map((it) => detail(c, it).then((d) => [it, d]).catch(() => [it, null])));
       const plans = [];
-      for (const [it, d] of dets) { if (!d) continue; const p = piecePlan(M, R, cls, d, it.slotPosName); if (p) plans.push({it, d, p}); }
+      // grades and the gain per try for every piece, the route to S+ only for the 6 shown (keeps the Worker's CPU time low)
+      for (const [it, d] of dets) { if (!d) continue; const p = piecePlan(M, R, cls, d, it.slotPosName, false); if (p) plans.push({it, d, p}); }
       const link = {type: 1, components: [{type: 2, style: 5, label: 'Prova nel calcolatore', url: `${CALC}?ch=${c.server}:${encodeURIComponent(c.id)}`}]};
       if (!plans.length) {
         await hook(i, env, {content: `Per i ${cls} non abbiamo ancora i dati dei giocatori migliori: riprova tra qualche giorno.`, components: [link]});
@@ -270,7 +271,8 @@ export async function adviceCmd(i, env, ctx) {
       }
       const cnt = {}; for (const {p} of plans) cnt[p.grade] = (cnt[p.grade] || 0) + 1;
       const grades = [...GEAR.ORDER, 'D'].filter((g) => cnt[g]).map((g) => `\`${g}\` ×${cnt[g]}`).join(' · ');
-      const top = plans.filter(({p}) => p.first != null).sort((x, y) => y.p.gain - x.p.gain).slice(0, 6);
+      const top = plans.filter(({p}) => p.first != null).sort((x, y) => y.p.gain - x.p.gain).slice(0, 6)
+        .map((x) => ({...x, p: piecePlan(M, R, cls, x.d, x.it.slotPosName) || x.p}));
       const rows = top.map(({it, d, p}) => {
         const g = goalTxt(M, p);
         return `🎲 **${slotIt(it.slotPosName)}${/^(Earring|Ring|Bracelet)[12]$/.test(it.slotPosName) ? ' ' + it.slotPosName.slice(-1) : ''}** · ${d.name} · \`${p.grade}\` ${nf(p.score)}\n` +
