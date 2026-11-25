@@ -1,5 +1,6 @@
 # © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE.
-# Gear meta: which random lines the strongest players of each class carry on each slot (official armory) -> data/meta.json, used for the upgrade advice
+# Gear meta: which random lines the strongest players of each class carry on each slot (official armory) -> data/meta.json, used by the grades and reroll advice
+# (aion2italia.com calculator, Alberto's /consiglio /gear /roll). The Korean armory is slow (~2 calls a second per runner), so each class has its own runner.
 name: Gear meta
 on:
   schedule: [{cron: '17 4 * * 2'}]
@@ -11,18 +12,49 @@ permissions:
   contents: write
   actions: write
 jobs:
-  meta:
+  prep:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - if: inputs.mode == 'probe'
+        run: python3 -u scripts/cp/meta.py probe
+      - if: inputs.mode != 'probe'
+        run: timeout 35m python3 -u scripts/cp/meta.py prep "${{ inputs.region || 'kr' }}" prep.json
+      - if: inputs.mode != 'probe'
+        uses: actions/upload-artifact@v4
+        with: {name: prep, path: prep.json, retention-days: 1}
+  class:
+    if: inputs.mode != 'probe'
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        cls: [Gladiator, Templar, Assassin, Ranger, Sorcerer, Spiritmaster, Cleric, Chanter]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: prep}
+      - run: timeout 70m python3 -u scripts/cp/meta.py cls "${{ inputs.region || 'kr' }}" prep.json "${{ matrix.cls }}" "part-${{ matrix.cls }}.json"
+        env: {META_BUDGET: '3600'}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'part-${{ matrix.cls }}', path: 'part-${{ matrix.cls }}.json', retention-days: 1}
+  merge:
+    if: inputs.mode != 'probe' && !cancelled()
+    needs: class
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'part-*', path: parts, merge-multiple: true}
       - run: git fetch -q origin cpdata && git show origin/cpdata:cp_sample.json.gz > /tmp/cp_sample.json.gz
-      - run: timeout 100m python3 -u scripts/cp/meta.py "${{ inputs.mode || 'run' }}" "${{ inputs.region || 'kr' }}" data/meta.json /tmp/cp_sample.json.gz
-      - if: (inputs.mode || 'run') == 'run'
-        run: |
+      - run: python3 -u scripts/cp/meta.py merge "${{ inputs.region || 'kr' }}" data/meta.json /tmp/cp_sample.json.gz parts/part-*.json
+      - run: |
           git config user.name BenzoDaeskiSumi && git config user.email 173538282+BenzoDaeskiSumi@users.noreply.github.com
           git add data/meta.json && git commit -qm "Gear meta: lines of the top players per class" && git pull -q --rebase origin main && git push -q origin HEAD:main || echo "no change"
-      - if: (inputs.mode || 'run') == 'run'
-        name: Publish the site (a push made with GITHUB_TOKEN does not start other workflows)
+      - name: Publish the site (a push made with GITHUB_TOKEN does not start other workflows)
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main
+        run: for i in 1 2 3; do gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main && break; sleep 20; done
