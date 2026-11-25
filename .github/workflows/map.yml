@@ -7,6 +7,9 @@ on:
       tiles:
         description: 'scarica anche le immagini della mappa (yes/no)'
         default: 'no'
+      probe:
+        description: 'solo diagnosi: una richiesta per tipo, niente commit (yes/no)'
+        default: 'no'
   schedule:
     - cron: '37 4 * * 3'        # weekly data refresh (no tiles)
 permissions:
@@ -26,8 +29,13 @@ jobs:
       - name: Previous tiles (resume)
         if: ${{ inputs.tiles == 'yes' }}
         run: git fetch -q --depth 1 origin tiles && git archive FETCH_HEAD map | tar -x || true
+      - name: Probe
+        if: ${{ inputs.probe == 'yes' }}
+        run: node scripts/map_import.mjs --probe
       - run: node scripts/map_import.mjs ${{ inputs.tiles == 'yes' && '--tiles' || '' }}
+        if: ${{ inputs.probe != 'yes' }}
       - name: Commit data and icons
+        if: ${{ inputs.probe != 'yes' }}
         run: |
           git config user.name "BenzoDaeskiSumi"
           git config user.email "173538282+BenzoDaeskiSumi@users.noreply.github.com"
@@ -35,7 +43,7 @@ jobs:
           git add data/map img/mapicons
           git diff --cached --quiet || (git commit -m "Mappa: dati da MetaBot.GG" && git pull --rebase && git push)
       - name: Tiles branch
-        if: ${{ inputs.tiles == 'yes' }}
+        if: ${{ inputs.tiles == 'yes' && inputs.probe != 'yes' }}
         run: |
           test -d /tmp/map/tiles || { echo 'no tiles downloaded'; exit 1; }
           du -sh /tmp/map/tiles; find /tmp/map/tiles -type f | wc -l

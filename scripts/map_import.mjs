@@ -17,12 +17,23 @@ async function get(url, raw, tries = 6) {
     try {
       const r = await fetch(url, {headers: H});
       if (r.ok) return raw ? Buffer.from(await r.arrayBuffer()) : r.json();
+      if (!raw) console.log('  http', r.status, r.headers.get('server') || '', r.headers.get('cf-mitigated') || '', url.replace('https://metabot.gg', ''));
       if (r.status === 404) return null;
       if (raw && r.status === 403 && k >= 1) return null;          // missing tiles answer 403
       await sleep((raw ? 3000 : 20000) * (k + 1));
     } catch { await sleep(5000 * (k + 1)); }
   }
   return null;
+}
+if (process.argv.includes('--probe')) {           // one request of each kind, to see why the weekly refresh keeps the old data
+  for (const u of ['https://metabot.gg/api/aion-2/maps/World_D_A?lang=en', 'https://metabot.gg/en/aion-2/map/altgard', 'https://metabot.gg/en/aion-2/map']) {
+    const r = await fetch(u, {headers: H}).catch((e) => ({status: 'error ' + e.message, headers: new Map(), text: async () => ''}));
+    const t = await r.text(); console.log(r.status, u, r.headers.get?.('content-type') || '', r.headers.get?.('server') || '', r.headers.get?.('cf-mitigated') || '', t.length);
+    console.log('   ', t.slice(0, 300).replace(/\s+/g, ' '));
+    console.log('   ', (t.match(/\/api\/aion-2\/[a-z0-9_\/-]+/gi) || []).slice(0, 8).join(' '), (t.match(/(World|Abyss)_[A-Za-z0-9_]+/g) || []).slice(0, 6).join(' '));
+    await sleep(5000);
+  }
+  process.exit(0);
 }
 mkdirSync('data/map', {recursive: true}); mkdirSync('img/mapicons', {recursive: true});
 const index = [];
