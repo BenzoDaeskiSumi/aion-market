@@ -12,6 +12,7 @@ def get(u, ref='https://aion2.plaync.com/ko-kr/characters/index', raw=False):
         b = r.read()
         return r.status, (b.decode('utf-8', 'replace') if raw else json.loads(b))
     except urllib.error.HTTPError as e:
+        if os.environ.get('META_BODY'): print('    body', e.code, e.read()[:200])
         return e.code, None
     except Exception as e:
         return type(e).__name__, None
@@ -61,7 +62,7 @@ def probe():
         st, d = get(u)
         print(name, st, shape(d))
     kw = urllib.parse.quote('가')
-    hit = None
+    hit = eu = None
     for name, u in [('search aion2', f'https://api-search.plaync.com/aion2/search/v2/character?keyword={kw}&page=1&size=50&localeInfo=ko-KR'),
                     ('search aion2+kr', f'https://api-search.plaync.com/aion2/search/v2/character?keyword={kw}&page=1&size=50&region=kr&localeInfo=ko-KR'),
                     ('search aion2kr', f'https://api-search.plaync.com/aion2kr/search/v2/character?keyword={kw}&page=1&size=50&localeInfo=ko-KR'),
@@ -70,6 +71,11 @@ def probe():
         lst = (d or {}).get('list') or []
         print(name, st, shape(d), 'first item fields:', sorted(lst[0].keys()) if lst else None)
         if lst and not hit and 'global' not in name: hit = lst
+        if lst and 'global' in name: eu = next((c for c in lst if (c.get('level') or 0) >= 45), lst[0])
+    q = f"lang=en-US&characterId={urllib.parse.quote(str(eu.get('characterId')), safe='')}&serverId={eu.get('serverId')}&region=eu"
+    st, d = get('https://aion2.plaync.com/api/character/info?' + q)
+    print('EU info (sanity)', st, 'has CP:', bool(((d or {}).get('profile') or {}).get('combatPower')))
+    os.environ['META_BODY'] = '1'
     if hit:
         lv = sorted({c.get('level') for c in hit if c.get('level')})
         print('levels seen', lv[-5:], 'classes', sorted({str(c.get('className') or c.get('classId') or c.get('pcId')) for c in hit})[:12])
