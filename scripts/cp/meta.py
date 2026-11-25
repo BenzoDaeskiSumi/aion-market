@@ -42,6 +42,16 @@ def probe():
             ctx.append(re.sub(r'\s+', ' ', js[max(0, m.start() - 260):m.end() + 160]))
     print('hosts', sorted(hosts))
     for c in ctx[:4]: print('  ctx', c)
+    # the base URL map, the lang function and the extra params the call uses (names taken from the call above)
+    for s in srcs[:40]:
+        u = s if s.startswith('http') else urllib.parse.urljoin('https://aion2.plaync.com/', s)
+        st2, js = get(u, raw=True)
+        m = re.search(r'\$\{(\w+)\[n\]\}/api/character/info`,\{params:\{\.\.\.(\w+)\(\),lang:(\w+)\(n\)', js or '')
+        if not m: continue
+        for name in m.groups():
+            for d in re.finditer(r'(?:const|let|var|,)\s*' + re.escape(name) + r'\s*=', js):
+                print('  def', name, re.sub(r'\s+', ' ', js[d.start():d.start() + 320]))
+                break
     # 2) servers, search and one character, Korean and EU
     for name, u in [('servers ko', 'https://aion2.plaync.com/ko-kr/api/gameinfo/servers?lang=ko-KR'),
                     ('servers root ko', 'https://aion2.plaync.com/api/gameinfo/servers?lang=ko-KR'),
