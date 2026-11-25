@@ -1,0 +1,18 @@
+# © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE.
+# Gear meta: which random lines the strongest players of each class carry on each slot (official armory) -> data/meta.json, used for the upgrade advice
+name: Gear meta
+on:
+  workflow_dispatch:
+    inputs:
+      mode: {description: 'probe = check the official endpoints only; run = build data/meta.json', default: 'probe'}
+      region: {description: 'kr or eu', default: 'kr'}
+permissions:
+  contents: write
+  actions: write
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: timeout 100m python3 -u scripts/cp/meta.py "${{ inputs.mode }}" "${{ inputs.region }}"
