@@ -7,6 +7,7 @@
 import collections, json, os, re, sys, time, urllib.request, urllib.parse
 
 UA = 'aion-market-tracker (+https://aion2italia.com)'
+RETRY_AFTER = [0]
 def get(u, ref='https://aion2.plaync.com/ko-kr/characters/index', raw=False):
     h = {'User-Agent': UA, 'Accept': '*/*' if raw else 'application/json', 'Origin': 'https://aion2.plaync.com', 'Referer': ref}
     try:
@@ -15,6 +16,7 @@ def get(u, ref='https://aion2.plaync.com/ko-kr/characters/index', raw=False):
         return r.status, (b.decode('utf-8', 'replace') if raw else json.loads(b))
     except urllib.error.HTTPError as e:
         if os.environ.get('META_BODY'): print('    body', e.code, e.read()[:200])
+        if e.code == 429: RETRY_AFTER[0] = float(e.headers.get('Retry-After') or 0) if str(e.headers.get('Retry-After') or '').replace('.', '').isdigit() else 0
         return e.code, None
     except Exception as e:
         return type(e).__name__, None
@@ -115,15 +117,30 @@ def region_args(region):
     kr = region == 'kr'
     return kr, ('en', {}) if kr else ('en-US', {'region': 'eu'}), 'https://aion2.plaync.com/ko-kr/characters/index' if kr else 'https://aion2.plaync.com/en-us/characters/index'
 def caller(ref):
+    # The Korean armory throttles each IP (HTTP 429): 25 Nov, 10 threads got ~500 calls through, then every call failed for minutes.
+    # So: a shared pace of META_RATE calls a second for all threads, and on a 429 EVERY thread waits (Retry-After, else 15 s, 30 s, ...).
     import random, threading
-    lock = threading.Lock()
+    lock, rate = threading.Lock(), float(os.environ.get('META_RATE', '3'))
+    state = {'next': 0.0, 'pause': 0.0, 'n429': 0}
+    def slot():
+        with lock:
+            now = time.time(); t = max(now, state['next'], state['pause']); state['next'] = t + 1 / rate
+        if t > now: time.sleep(t - now)
     def call(u):
-        for k in range(4):
+        for k in range(6):
+            slot()
             st, d = get(u, ref)
             with lock: STATUS[st] += 1
-            if st == 200: return d
+            if st == 200:
+                with lock: state['n429'] = 0
+                return d
             if st == 404: return None
-            time.sleep(2 * (k + 1) + random.random())
+            if st == 429:
+                with lock:
+                    state['n429'] += 1
+                    wait = RETRY_AFTER[0] or min(120, 15 * state['n429'])
+                    state['pause'] = max(state['pause'], time.time() + wait)
+            else: time.sleep(2 * (k + 1) + random.random())
         return None
     return call
 def prep(region, out):
@@ -183,6 +200,7 @@ def one_class(region, prepf, cls, out):
         cp, (srv, cid) = job
         q = {'lang': LANG, 'characterId': cid, 'serverId': srv, **REG}
         e = call('https://aion2.plaync.com/api/character/equipment?' + urllib.parse.urlencode(q))
+        if not e: return None                                    # unreadable now: not counted (an empty gear list would bias the shares)
         pieces = []
         for it in ((e or {}).get('equipment') or {}).get('equipmentList') or []:
             if it.get('slotPosName') in SKIP_SLOTS: continue
@@ -198,7 +216,9 @@ def one_class(region, prepf, cls, out):
         futs = [ex.submit(gear, j) for j in rows[:TOP]]
         for f in futs:
             if time.time() - t0 > BUDGET: break
-            try: got.append(f.result())
+            try:
+                r = f.result()
+                if r and r[2]: got.append(r)
             except Exception: pass
         for f in futs: f.cancel()
     json.dump({'cls': cls, 'cap': P['cap'], 'profiles': len(rows), 'got': got}, open(out, 'w'))
