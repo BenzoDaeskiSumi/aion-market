@@ -1,0 +1,468 @@
+{
+ "updated": "2026-11-23T18:10Z",
+ "provisional": true,
+ "scale": 5.0,
+ "events": 0,
+ "method": "Stima provvisoria: tabella coreana (marzo 2026) adattata con fattori misurati su 450 personaggi EU: statistiche a punti x5, percentuali offensive x4,35, difensive x1,6, velocit\u00e0 x4,5; statistiche non in tabella: stima grezza; PvP e Flight Power = 0; Attacco alzato a 15 e Difesa abbassata a 1 per punto (esperienza dei giocatori: l'Attacco pesa molto, la Difesa quasi nulla); abilit\u00e0: modello a soglie (vedi 'skills')",
+ "weights": {
+  "atk": {
+   "w": 15.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "def": {
+   "w": 1.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "acc": {
+   "w": 1.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "crit": {
+   "w": 1.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "hp": {
+   "w": 0.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "mp": {
+   "w": 0.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "pen": {
+   "w": 6.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "block": {
+   "w": 1.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "eva": {
+   "w": 1.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "critres": {
+   "w": 1.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "STR": {
+   "w": 6.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "DEX": {
+   "w": 6.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "INT": {
+   "w": 6.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "CON": {
+   "w": 6.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "AGI": {
+   "w": 6.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "WIS": {
+   "w": 6.25,
+   "n": 0,
+   "src": "kr"
+  },
+  "damage boost%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "weapon damage boost%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "critical damage boost%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "pve damage boost%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "boss damage boost%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "pvp damage boost%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "damage tolerance%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "pve damage tolerance%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "critical damage tolerance%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "boss damage tolerance%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "pvp damage tolerance%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "combat speed%": {
+   "w": 450.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "move speed%": {
+   "w": 450.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "healing boost%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "kr"
+  },
+  "multi-hit chance%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "perfect chance%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "status effect resist%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "status effect chance%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "regeneration%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "endurance penetration%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "endurance%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "perfect resist%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "weapon damage tolerance%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "double chance%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "multi-hit resist%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "double resist%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "incoming heal%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "atk%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "def%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "hp%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "crit%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "acc%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "cooldown reduction%": {
+   "w": 450.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "critical damage defense%": {
+   "w": 160.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "regeneration penetration%": {
+   "w": 435.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "mp cost%": {
+   "w": 450.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "critical damage boost": {
+   "w": 5.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "weapon damage boost": {
+   "w": 5.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "damage boost": {
+   "w": 5.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "back attack damage boost": {
+   "w": 5.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "front attack damage boost": {
+   "w": 5.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "natural mp regen": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "natural hp regen": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "critical damage defense": {
+   "w": 0.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "back defense": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "front defense": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "critical attack": {
+   "w": 15.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "back attack": {
+   "w": 15.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "front attack": {
+   "w": 15.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "power shard damage": {
+   "w": 6.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "Justice": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "Freedom": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "Illusion": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "Life": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "Time": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "Destruction": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "Death": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "Wisdom": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "Destiny": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "Space": {
+   "w": 1.25,
+   "n": 0,
+   "src": "guess"
+  },
+  "pvp critical hit": {
+   "w": 0.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "pvp accuracy": {
+   "w": 0.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "pvp critical hit resist": {
+   "w": 0.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "pvp defense": {
+   "w": 0.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "pvp block": {
+   "w": 0.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "pvp attack": {
+   "w": 0.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "pvp evasion": {
+   "w": 0.0,
+   "n": 0,
+   "src": "guess"
+  },
+  "flight power": {
+   "w": 0.0,
+   "n": 0,
+   "src": "guess"
+  }
+ },
+ "factors": {
+  "flat": 5.0,
+  "off_pct": 4.35,
+  "def_pct": 1.6,
+  "spd_pct": 4.5
+ },
+ "skills": {
+  "Dp": {
+   "lin": 120,
+   "over": 120,
+   "at": {
+    "12": 350,
+    "14": 1430,
+    "16": 1660,
+    "20": 3000
+   },
+   "src": {}
+  },
+  "Active": {
+   "lin": 60,
+   "over": 200,
+   "at": {
+    "12": 480,
+    "16": 700,
+    "20": 2100
+   },
+   "src": {}
+  },
+  "Passive": {
+   "lin": 70,
+   "over": 500,
+   "at": {
+    "16": 100,
+    "20": 1100
+   },
+   "src": {}
+  },
+  "note": "Stima provvisoria (23 nov): CP di un'abilit\u00e0 = valore per livello fino al 20 + valore per livello oltre il 20 + un bonus quando arriva a 12, 14, 16 e 20 (i livelli che sbloccano effetti in pi\u00f9). Ricavata da 1.985 personaggi e dai cambi reali del tracker (stigma 15\u219216 = +1.800 CP, 12\u219214 = +1.605, 11\u219212 = +409); il tracker la sostituisce con le misure."
+ }
+}

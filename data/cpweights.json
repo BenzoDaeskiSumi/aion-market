@@ -1,468 +1,998 @@
 {
- "updated": "2026-11-23T18:10Z",
- "provisional": true,
- "scale": 5.0,
- "events": 0,
- "method": "Stima provvisoria: tabella coreana (marzo 2026) adattata con fattori misurati su 450 personaggi EU: statistiche a punti x5, percentuali offensive x4,35, difensive x1,6, velocit\u00e0 x4,5; statistiche non in tabella: stima grezza; PvP e Flight Power = 0; Attacco alzato a 15 e Difesa abbassata a 1 per punto (esperienza dei giocatori: l'Attacco pesa molto, la Difesa quasi nulla); abilit\u00e0: modello a soglie (vedi 'skills')",
+ "version": 2,
+ "updated": "2026-11-25T00:36Z",
+ "data_to": 1795561990,
+ "provisional": false,
+ "events": 1026,
+ "mul": {
+  "atk": "atk%",
+  "def": "def%",
+  "hp": "hp%",
+  "crit": "crit%",
+  "acc": "acc%",
+  "eva": "eva%",
+  "block": "block%",
+  "critres": "critres%",
+  "mp": "mp%"
+ },
+ "cv": {
+  "new": {
+   "median": 102.1,
+   "p75": 450.3,
+   "ok20": 0.618,
+   "n": 1026
+  },
+  "baseline": {
+   "median": 413.5,
+   "p75": 1748.0,
+   "ok20": 0.281,
+   "n": 1026
+  },
+  "lambda": 0.3,
+  "published_before": {
+   "median": 294.7,
+   "p75": 1272.5,
+   "ok20": 0.375,
+   "n": 1026
+  },
+  "new_same": {
+   "median": 102.1,
+   "p75": 450.3,
+   "ok20": 0.618,
+   "n": 1026
+  }
+ },
+ "span": [
+  "2026-11-23",
+  "2026-11-24"
+ ],
+ "method": "Misurati sui cambi reali di ~2.000 personaggi di livello 45 seguiti ogni 2 ore: statistica finale = (piatta + base nascosta) x (1 + %), ogni punto di statistica base/divina = +0,1% delle statistiche che elenca; abilità con un valore per livello (fasce + i livelli che sbloccano un effetto); superamento per livello. Huber + ridge verso una stima fissa, nessun peso negativo; pubblicati solo se sbagliano meno dei precedenti su personaggi esclusi dal calcolo.",
  "weights": {
   "atk": {
-   "w": 15.0,
-   "n": 0,
-   "src": "kr"
+   "w": 16.062,
+   "n": 449,
+   "src": "misura",
+   "lo": 14.55,
+   "hi": 18.044
   },
   "def": {
-   "w": 1.0,
-   "n": 0,
-   "src": "kr"
+   "w": 0.352,
+   "n": 299,
+   "src": "misura",
+   "lo": 0.038,
+   "hi": 0.597
   },
   "acc": {
-   "w": 1.25,
-   "n": 0,
-   "src": "kr"
+   "w": 6.123,
+   "n": 325,
+   "src": "misura",
+   "lo": 4.824,
+   "hi": 6.93
   },
   "crit": {
-   "w": 1.25,
-   "n": 0,
-   "src": "kr"
+   "w": 7.922,
+   "n": 436,
+   "src": "misura",
+   "lo": 6.555,
+   "hi": 9.397
   },
   "hp": {
-   "w": 0.25,
-   "n": 0,
-   "src": "kr"
+   "w": 0.083,
+   "n": 473,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 0.257
   },
   "mp": {
-   "w": 0.25,
-   "n": 0,
-   "src": "kr"
+   "w": 0.679,
+   "n": 247,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 1.271
   },
   "pen": {
-   "w": 6.25,
-   "n": 0,
-   "src": "kr"
+   "w": 1.314,
+   "n": 89,
+   "src": "misura",
+   "lo": 0.687,
+   "hi": 3.58
   },
   "block": {
-   "w": 1.25,
-   "n": 0,
-   "src": "kr"
+   "w": 0.411,
+   "n": 352,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 3.855
   },
   "eva": {
-   "w": 1.25,
-   "n": 0,
-   "src": "kr"
+   "w": 0.0,
+   "n": 315,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 2.675
   },
   "critres": {
-   "w": 1.25,
-   "n": 0,
-   "src": "kr"
+   "w": 0.089,
+   "n": 321,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 1.474
   },
   "STR": {
-   "w": 6.25,
-   "n": 0,
-   "src": "kr"
+   "w": 2.894,
+   "n": 160,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 26.292
   },
   "DEX": {
-   "w": 6.25,
-   "n": 0,
-   "src": "kr"
+   "w": 0.962,
+   "n": 200,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 5.732
   },
   "INT": {
-   "w": 6.25,
-   "n": 0,
-   "src": "kr"
+   "w": 0.0,
+   "n": 14,
+   "src": "stima",
+   "lo": 0.0,
+   "hi": 4.582
   },
   "CON": {
-   "w": 6.25,
-   "n": 0,
-   "src": "kr"
+   "w": 0.0,
+   "n": 210,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 5.657
   },
   "AGI": {
-   "w": 6.25,
-   "n": 0,
-   "src": "kr"
+   "w": 3.283,
+   "n": 174,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 16.779
   },
   "WIS": {
-   "w": 6.25,
-   "n": 0,
-   "src": "kr"
+   "w": 0.0,
+   "n": 35,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 1.097
   },
   "damage boost%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "kr"
+   "w": 258.435,
+   "n": 17,
+   "src": "stima",
+   "lo": 158.289,
+   "hi": 311.973
   },
   "weapon damage boost%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "kr"
+   "w": 518.34,
+   "n": 86,
+   "src": "misura",
+   "lo": 404.175,
+   "hi": 606.902
   },
   "critical damage boost%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "kr"
+   "w": 123.077,
+   "n": 14,
+   "src": "stima",
+   "lo": 86.608,
+   "hi": 154.565
   },
   "pve damage boost%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "kr"
+   "w": 399.264,
+   "n": 104,
+   "src": "misura",
+   "lo": 333.479,
+   "hi": 690.077
   },
   "boss damage boost%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "kr"
+   "w": 13.472,
+   "n": 8,
+   "src": "stima",
+   "lo": 0.0,
+   "hi": 120.228
   },
   "pvp damage boost%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "kr"
+   "w": 150.787,
+   "n": 114,
+   "src": "misura",
+   "lo": 105.297,
+   "hi": 199.984
   },
   "damage tolerance%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "kr"
+   "w": 109.989,
+   "n": 53,
+   "src": "misura",
+   "lo": 37.462,
+   "hi": 167.468
   },
   "pve damage tolerance%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "kr"
+   "w": 132.532,
+   "n": 17,
+   "src": "stima",
+   "lo": 0.0,
+   "hi": 233.607
   },
   "critical damage tolerance%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "kr"
+   "w": 88.283,
+   "n": 14,
+   "src": "stima",
+   "lo": 64.694,
+   "hi": 114.796
   },
   "boss damage tolerance%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "kr"
+   "w": 178.828,
+   "n": 51,
+   "src": "misura",
+   "lo": 117.143,
+   "hi": 270.135
   },
   "pvp damage tolerance%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "kr"
+   "w": 0.0,
+   "n": 5,
+   "src": "stima",
+   "lo": 0.0,
+   "hi": 160.469
   },
   "combat speed%": {
-   "w": 450.0,
-   "n": 0,
-   "src": "kr"
+   "w": 269.554,
+   "n": 90,
+   "src": "misura",
+   "lo": 102.012,
+   "hi": 295.943
   },
   "move speed%": {
-   "w": 450.0,
-   "n": 0,
-   "src": "kr"
+   "w": 304.164,
+   "n": 48,
+   "src": "misura",
+   "lo": 252.83,
+   "hi": 330.647
   },
   "healing boost%": {
    "w": 435.0,
    "n": 0,
-   "src": "kr"
+   "src": "stima"
   },
   "multi-hit chance%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "guess"
+   "w": 116.424,
+   "n": 28,
+   "src": "misura",
+   "lo": 63.874,
+   "hi": 175.435
   },
   "perfect chance%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 80,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 0.0
   },
   "status effect resist%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 62,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 25.678
   },
   "status effect chance%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "guess"
+   "w": 7.45,
+   "n": 29,
+   "src": "misura",
+   "lo": 1.471,
+   "hi": 25.003
   },
   "regeneration%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "guess"
+   "w": 54.564,
+   "n": 64,
+   "src": "misura",
+   "lo": 20.447,
+   "hi": 89.425
   },
   "endurance penetration%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 57,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 82.855
   },
   "endurance%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "guess"
+   "w": 134.364,
+   "n": 60,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 352.758
   },
   "perfect resist%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 33,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 72.396
   },
   "weapon damage tolerance%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "guess"
+   "w": 82.766,
+   "n": 11,
+   "src": "stima",
+   "lo": 5.62,
+   "hi": 120.636
   },
   "double chance%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "guess"
+   "w": 387.444,
+   "n": 71,
+   "src": "misura",
+   "lo": 263.146,
+   "hi": 492.902
   },
   "multi-hit resist%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "guess"
+   "w": 39.204,
+   "n": 7,
+   "src": "stima",
+   "lo": 0.0,
+   "hi": 290.48
   },
   "double resist%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 44,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 133.935
   },
   "incoming heal%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "guess"
-  },
-  "atk%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "guess"
-  },
-  "def%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "guess"
-  },
-  "hp%": {
-   "w": 160.0,
-   "n": 0,
-   "src": "guess"
-  },
-  "crit%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "guess"
-  },
-  "acc%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "guess"
+   "w": 85.326,
+   "n": 6,
+   "src": "stima",
+   "lo": 39.266,
+   "hi": 132.465
   },
   "cooldown reduction%": {
-   "w": 450.0,
-   "n": 0,
-   "src": "guess"
+   "w": 181.002,
+   "n": 67,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 255.89
   },
   "critical damage defense%": {
    "w": 160.0,
    "n": 0,
-   "src": "guess"
+   "src": "stima"
   },
   "regeneration penetration%": {
-   "w": 435.0,
-   "n": 0,
-   "src": "guess"
+   "w": 65.406,
+   "n": 29,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 199.384
   },
   "mp cost%": {
    "w": 450.0,
    "n": 0,
-   "src": "guess"
+   "src": "stima"
   },
   "critical damage boost": {
    "w": 5.0,
    "n": 0,
-   "src": "guess"
+   "src": "stima"
   },
   "weapon damage boost": {
    "w": 5.0,
    "n": 0,
-   "src": "guess"
+   "src": "stima"
   },
   "damage boost": {
    "w": 5.0,
    "n": 0,
-   "src": "guess"
+   "src": "stima"
   },
   "back attack damage boost": {
    "w": 5.0,
    "n": 0,
-   "src": "guess"
+   "src": "stima"
   },
   "front attack damage boost": {
    "w": 5.0,
    "n": 0,
-   "src": "guess"
+   "src": "stima"
   },
   "natural mp regen": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 87,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 2.737
   },
   "natural hp regen": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 77,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 0.909
   },
   "critical damage defense": {
-   "w": 0.25,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 37,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 0.388
   },
   "back defense": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 0.322,
+   "n": 42,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 0.645
   },
   "front defense": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 0.129,
+   "n": 37,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 0.727
   },
   "critical attack": {
-   "w": 15.0,
-   "n": 0,
-   "src": "guess"
+   "w": 4.885,
+   "n": 9,
+   "src": "stima",
+   "lo": 2.212,
+   "hi": 7.754
   },
   "back attack": {
-   "w": 15.0,
-   "n": 0,
-   "src": "guess"
+   "w": 4.505,
+   "n": 9,
+   "src": "stima",
+   "lo": 1.217,
+   "hi": 7.72
   },
   "front attack": {
-   "w": 15.0,
-   "n": 0,
-   "src": "guess"
+   "w": 9.212,
+   "n": 10,
+   "src": "stima",
+   "lo": 2.366,
+   "hi": 16.323
   },
   "power shard damage": {
-   "w": 6.25,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 82,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 0.0
   },
   "Justice": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 15.423,
+   "n": 22,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 32.55
   },
   "Freedom": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 4.526,
+   "n": 25,
+   "src": "misura",
+   "lo": 0.885,
+   "hi": 19.872
   },
   "Illusion": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 0.718,
+   "n": 49,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 20.581
   },
   "Life": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 7.835,
+   "n": 56,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 23.066
   },
   "Time": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 9.008,
+   "n": 39,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 24.545
   },
   "Destruction": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 22,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 0.082
   },
   "Death": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 29,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 0.0
   },
   "Wisdom": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 53,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 12.023
   },
   "Destiny": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 55,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 5.509
   },
   "Space": {
-   "w": 1.25,
-   "n": 0,
-   "src": "guess"
+   "w": 0.0,
+   "n": 23,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 4.768
   },
   "pvp critical hit": {
-   "w": 0.0,
-   "n": 0,
-   "src": "guess"
+   "w": 6.714,
+   "n": 14,
+   "src": "stima",
+   "lo": 0.0,
+   "hi": 50.972
   },
   "pvp accuracy": {
    "w": 0.0,
-   "n": 0,
-   "src": "guess"
+   "n": 96,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 11.657
   },
   "pvp critical hit resist": {
    "w": 0.0,
-   "n": 0,
-   "src": "guess"
+   "n": 12,
+   "src": "stima",
+   "lo": 0.0,
+   "hi": 49.622
   },
   "pvp defense": {
    "w": 0.0,
-   "n": 0,
-   "src": "guess"
+   "n": 14,
+   "src": "stima",
+   "lo": 0.0,
+   "hi": 2.44
   },
   "pvp block": {
    "w": 0.0,
    "n": 0,
-   "src": "guess"
+   "src": "stima"
   },
   "pvp attack": {
    "w": 0.0,
-   "n": 0,
-   "src": "guess"
+   "n": 97,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 15.206
   },
   "pvp evasion": {
-   "w": 0.0,
-   "n": 0,
-   "src": "guess"
+   "w": 11.381,
+   "n": 12,
+   "src": "stima",
+   "lo": 0.0,
+   "hi": 59.073
   },
   "flight power": {
+   "w": 0.173,
+   "n": 31,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 0.718
+  },
+  "back attack damage tolerance%": {
+   "w": 149.149,
+   "n": 40,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 356.518
+  },
+  "boss attack": {
+   "w": 1.218,
+   "n": 44,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 16.316
+  },
+  "boss defense": {
+   "w": 0.848,
+   "n": 31,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 2.347
+  },
+  "natural stamina regen": {
+   "w": 12.537,
+   "n": 8,
+   "src": "stima",
+   "lo": 0.0,
+   "hi": 38.49
+  },
+  "pve accuracy": {
    "w": 0.0,
-   "n": 0,
-   "src": "guess"
+   "n": 32,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 4.232
+  },
+  "pve attack": {
+   "w": 8.167,
+   "n": 46,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 21.417
+  },
+  "pve defense": {
+   "w": 0.293,
+   "n": 32,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 1.176
+  },
+  "pve evasion": {
+   "w": 5.393,
+   "n": 32,
+   "src": "misura",
+   "lo": 0.0,
+   "hi": 10.664
+  },
+  "stamina": {
+   "w": 0.0,
+   "n": 14,
+   "src": "stima",
+   "lo": 0.0,
+   "hi": 2.167
+  },
+  "exceed": {
+   "w": 287.3,
+   "n": 59,
+   "src": "misura",
+   "lo": 235.0,
+   "hi": 415.3
   }
  },
- "factors": {
-  "flat": 5.0,
-  "off_pct": 4.35,
-  "def_pct": 1.6,
-  "spd_pct": 4.5
+ "base": {
+  "acc": 731,
+  "atk": 1066
  },
  "skills": {
-  "Dp": {
-   "lin": 120,
-   "over": 120,
-   "at": {
-    "12": 350,
-    "14": 1430,
-    "16": 1660,
-    "20": 3000
-   },
-   "src": {}
-  },
   "Active": {
-   "lin": 60,
-   "over": 200,
-   "at": {
-    "12": 480,
-    "16": 700,
-    "20": 2100
+   "lv": {
+    "1": 90,
+    "2": 90,
+    "3": 90,
+    "4": 90,
+    "5": 90,
+    "6": 90,
+    "7": 90,
+    "8": 90,
+    "9": 90,
+    "10": 90,
+    "11": 90,
+    "12": 518,
+    "13": 73,
+    "14": 73,
+    "15": 73,
+    "16": 1028,
+    "17": 192,
+    "18": 192,
+    "19": 192,
+    "20": 840,
+    "21": 231,
+    "22": 231,
+    "23": 231,
+    "24": 231,
+    "25": 231,
+    "26": 231
    },
-   "src": {}
+   "bands": [
+    [
+     1,
+     11
+    ],
+    12,
+    [
+     13,
+     15
+    ],
+    16,
+    [
+     17,
+     19
+    ],
+    20,
+    [
+     21,
+     99
+    ]
+   ],
+   "n": {
+    "2": 12,
+    "3": 14,
+    "4": 14,
+    "5": 16,
+    "6": 14,
+    "7": 11,
+    "8": 8,
+    "9": 22,
+    "10": 12,
+    "11": 26,
+    "12": 37,
+    "13": 52,
+    "14": 61,
+    "15": 108,
+    "16": 67,
+    "17": 71,
+    "18": 40,
+    "19": 26,
+    "20": 19,
+    "21": 9,
+    "22": 7,
+    "23": 2,
+    "24": 1
+   },
+   "src": {
+    "1": "misura",
+    "2": "misura",
+    "3": "misura",
+    "4": "misura",
+    "5": "misura",
+    "6": "misura",
+    "7": "misura",
+    "8": "misura",
+    "9": "misura",
+    "10": "misura",
+    "11": "misura",
+    "12": "misura",
+    "13": "misura",
+    "14": "misura",
+    "15": "misura",
+    "16": "misura",
+    "17": "misura",
+    "18": "misura",
+    "19": "misura",
+    "20": "stima",
+    "21": "stima",
+    "22": "stima",
+    "23": "stima",
+    "24": "stima",
+    "25": "stima",
+    "26": "stima"
+   }
   },
   "Passive": {
-   "lin": 70,
-   "over": 500,
-   "at": {
-    "16": 100,
-    "20": 1100
+   "lv": {
+    "1": 103,
+    "2": 103,
+    "3": 103,
+    "4": 103,
+    "5": 103,
+    "6": 103,
+    "7": 103,
+    "8": 103,
+    "9": 103,
+    "10": 103,
+    "11": 103,
+    "12": 103,
+    "13": 103,
+    "14": 103,
+    "15": 103,
+    "16": 205,
+    "17": 205,
+    "18": 205,
+    "19": 205,
+    "20": 205,
+    "21": 295,
+    "22": 295,
+    "23": 295,
+    "24": 295,
+    "25": 295,
+    "26": 295
    },
-   "src": {}
+   "bands": [
+    [
+     1,
+     15
+    ],
+    [
+     16,
+     20
+    ],
+    [
+     21,
+     99
+    ]
+   ],
+   "n": {
+    "2": 6,
+    "3": 18,
+    "4": 21,
+    "5": 17,
+    "6": 17,
+    "7": 23,
+    "8": 27,
+    "9": 27,
+    "10": 25,
+    "11": 29,
+    "12": 31,
+    "13": 45,
+    "14": 62,
+    "15": 75,
+    "16": 84,
+    "17": 71,
+    "18": 51,
+    "19": 38,
+    "20": 29,
+    "21": 17,
+    "22": 4,
+    "23": 6,
+    "24": 4,
+    "25": 2,
+    "26": 1
+   },
+   "src": {
+    "1": "misura",
+    "2": "misura",
+    "3": "misura",
+    "4": "misura",
+    "5": "misura",
+    "6": "misura",
+    "7": "misura",
+    "8": "misura",
+    "9": "misura",
+    "10": "misura",
+    "11": "misura",
+    "12": "misura",
+    "13": "misura",
+    "14": "misura",
+    "15": "misura",
+    "16": "misura",
+    "17": "misura",
+    "18": "misura",
+    "19": "misura",
+    "20": "misura",
+    "21": "misura",
+    "22": "misura",
+    "23": "misura",
+    "24": "misura",
+    "25": "misura",
+    "26": "misura"
+   }
   },
-  "note": "Stima provvisoria (23 nov): CP di un'abilit\u00e0 = valore per livello fino al 20 + valore per livello oltre il 20 + un bonus quando arriva a 12, 14, 16 e 20 (i livelli che sbloccano effetti in pi\u00f9). Ricavata da 1.985 personaggi e dai cambi reali del tracker (stigma 15\u219216 = +1.800 CP, 12\u219214 = +1.605, 11\u219212 = +409); il tracker la sostituisce con le misure."
+  "Dp": {
+   "lv": {
+    "1": 96,
+    "2": 96,
+    "3": 96,
+    "4": 96,
+    "5": 589,
+    "6": 182,
+    "7": 182,
+    "8": 182,
+    "9": 182,
+    "10": 1187,
+    "11": 387,
+    "12": 387,
+    "13": 387,
+    "14": 387,
+    "15": 1911,
+    "16": 796,
+    "17": 796,
+    "18": 796,
+    "19": 796,
+    "20": 2745,
+    "21": 400,
+    "22": 400,
+    "23": 400,
+    "24": 400,
+    "25": 400,
+    "26": 400
+   },
+   "bands": [
+    [
+     1,
+     4
+    ],
+    5,
+    [
+     6,
+     9
+    ],
+    10,
+    [
+     11,
+     14
+    ],
+    15,
+    [
+     16,
+     19
+    ],
+    20,
+    [
+     21,
+     99
+    ]
+   ],
+   "n": {
+    "1": 110,
+    "2": 115,
+    "3": 113,
+    "4": 118,
+    "5": 116,
+    "6": 130,
+    "7": 132,
+    "8": 128,
+    "9": 123,
+    "10": 122,
+    "11": 119,
+    "12": 123,
+    "13": 110,
+    "14": 108,
+    "15": 108,
+    "16": 100,
+    "17": 83,
+    "18": 88,
+    "19": 82,
+    "20": 84
+   },
+   "src": {
+    "1": "misura",
+    "2": "misura",
+    "3": "misura",
+    "4": "misura",
+    "5": "stima",
+    "6": "misura",
+    "7": "misura",
+    "8": "misura",
+    "9": "misura",
+    "10": "misura",
+    "11": "misura",
+    "12": "misura",
+    "13": "misura",
+    "14": "misura",
+    "15": "misura",
+    "16": "misura",
+    "17": "misura",
+    "18": "misura",
+    "19": "misura",
+    "20": "stima",
+    "21": "stima",
+    "22": "stima",
+    "23": "stima",
+    "24": "stima",
+    "25": "stima",
+    "26": "stima"
+   }
+  }
+ },
+ "typical": {
+  "atk%": 365.4,
+  "def%": 21.1,
+  "hp%": 5.2,
+  "crit%": 32.6,
+  "acc%": 60.6,
+  "block%": 1.0,
+  "critres%": 0.2,
+  "mp%": 10.9,
+  "STR": 39.4,
+  "DEX": 1.1,
+  "CON": 0.5,
+  "AGI": 12.6,
+  "INT": 0.7,
+  "WIS": 0.0,
+  "Justice": 17.5,
+  "Freedom": 10.6,
+  "Illusion": 18.8,
+  "Life": 13.8,
+  "Time": 36.0,
+  "Destruction": 36.5,
+  "Death": 9.8,
+  "Wisdom": 38.7,
+  "Destiny": 14.5,
+  "Space": 30.5
  }
 }

@@ -2,7 +2,7 @@
 // Alberto's gear commands (23 Nov 2026, the user asked): /gear (equipment in chat + a menu to open one piece), /roll (is this reroll good? how much CP?),
 // /consiglio (the upgrades that give the most CP). Same data and rules as aion2italia.com/calcolatore.html:
 // official armory (aion2.plaync.com), random-stat pools + stone values (data/rolls.json, MetaBot.GG with permission),
-// CP weights (data/cpweights.json: provisional Korean table x 5 until scripts/cp measures them). Stat keys = scripts/cp/parse.py norm().
+// CP weights (data/cpweights.json, measured by scripts/cp/fit.py since 25 Nov 2026; before that a provisional Korean table x 5). Stat keys = scripts/cp/parse.py norm().
 import {nc, avatar, fmt, oops, defer, hook, opt, uidOf, CLASS_EMOJI} from './lib.js';
 
 const SITE = 'https://benzodaeskisumi.github.io/aion-market';
@@ -17,6 +17,7 @@ const ARMOR = ['MainHand', 'SubHand', 'Helmet', 'Shoulder', 'Torso', 'Pants', 'G
 const ACCS = ['Necklace', 'Earring1', 'Earring2', 'Ring1', 'Ring2', 'Bracelet1', 'Bracelet2', 'Amulet', 'Rune1', 'Rune2'];
 const GOD = ['STR', 'DEX', 'INT', 'CON', 'AGI', 'WIS', 'Justice', 'Freedom', 'Illusion', 'Life', 'Time', 'Destruction', 'Death', 'Wisdom', 'Destiny', 'Space'];
 const MUL = {atk: 'atk%', def: 'def%', hp: 'hp%', crit: 'crit%', acc: 'acc%', eva: 'eva%', block: 'block%', critres: 'critres%', mp: 'mp%'};
+const MUL_PCT = new Set(Object.values(MUL));
 const NORM = {'attack': 'atk', 'accuracy': 'acc', 'critical hit': 'crit', 'defense': 'def', 'hp': 'hp', 'mp': 'mp', 'max hp': 'hp', 'max mp': 'mp',
   'block': 'block', 'evasion': 'eva', 'critical hit resist': 'critres', 'penetration': 'pen', 'might': 'STR', 'dexterity': 'DEX',
   'intelligence': 'INT', 'constitution': 'CON', 'precision': 'AGI', 'willpower': 'WIS'};
@@ -58,9 +59,15 @@ async function base(c) {
 const detail = (c, it) => nc(`https://aion2.plaync.com/api/character/equipment/item?id=${it.id}&enchantLevel=${it.enchantLevel || 0}&${q(c)}&slotPos=${it.slotPos}`, 300);
 
 // ---------- CP model (same as the site) ----------
+// measured weights (v2): '+1% Attack…' and base/god stats act on stat totals the armory doesn't show, so they use the typical level-45 character's value
+// (W.typical, written by fit.py); a flat point = its weight x (1 + the character's %). The site's calculator reads the whole character and is a bit more exact.
 function model(W, pct) {
-  const per = (k) => { const w = W?.weights?.[k]; return w ? w.w * (1 + (MUL[k] ? (pct[MUL[k]] || 0) : 0) / 100) : null; };
-  const rough = (name, pctStat) => ['guess', 'stima'].includes(W?.weights?.[key(name, pctStat)]?.src);   // weight not in the Korean table nor measured yet
+  const v2 = (W?.version || 1) >= 2, derived = (k) => v2 && (MUL_PCT.has(k) || GOD.includes(k));
+  const per = (k) => {
+    if (derived(k)) return W.typical?.[k] ?? null;
+    const w = W?.weights?.[k]; return w ? w.w * (1 + (MUL[k] ? (pct[MUL[k]] || 0) : 0) / 100) : null;
+  };
+  const rough = (name, pctStat) => { const k = key(name, pctStat); return !derived(k) && ['guess', 'stima'].includes(W?.weights?.[k]?.src); };   // weight barely measured yet
   return {per, rough, cp: (name, pctStat, v) => { const p = per(key(name, pctStat)); return p == null ? null : p * v; }, est: !!W?.provisional};
 }
 function poolOf(R, it) {

@@ -50,13 +50,32 @@ Overview for a new model: docs/HANDOFF.md (architecture, how-to, Mauro, rules). 
   (stigma -2 -> -391, +3 -> +600, passive +1 -> +189); cross-section 190-236 for stigma, lower for active/passive (collinear with progression). Provisional weights skill_active/passive/dp = 200 (src 'stima')
   in data/cpweights.json until fit.py measures them. Unequipped stigmas are almost always level 0 (682 of 770). Caps seen: stigma 20, active 23, passive 25.
   track.py skc also has DpOff (unequipped stigma levels) and Active2/Passive2/Dp2 (sums of squares: is a high level worth more?); fit.py uses those only from 1,000 clean events; dskc compares only keys present in both snapshots.
-  SAME EVENING (the user: 'some levels spike, 16-20'): confirmed. Skill CP = lin per level up to 20 + 'over' per level above 20 + a BONUS at levels 12, 14, 16, 20 (they unlock extra
+  SAME EVENING (the user: 'some levels spike, 16-20'; SUPERSEDED 25 Nov by per-level bands, see 'CP check' below): Skill CP = lin per level up to 20 + 'over' per level above 20 + a BONUS at levels 12, 14, 16, 20 (they unlock extra
   effects; KR articles: players park skills at 12/16/20). Real events: stigma 11->12 +409, 12->14 +1,605, 15->16 +1,800, 5->8 +600; passive 15->16 +189, 21->22 +718. data/cpweights.json 'skills'
   {Active|Passive|Dp: {lin, over, at: {12,14,16,20}, src, n}} replaces skill_active/passive/dp (provisional: Dp 120/120/350,1430,1660,3000; Active 60/200/480,-,700,2100; Passive 70/500/-,-,100,1100;
   cross-section MAE 1,889 vs 2,473 linear). track.py events carry 'skl' [[cat, before, after]] + snapshots 'skt' {id: cat}; fit.py rebuilds skl for older events backwards from state.json.gz,
   features skl:<cat>:lin|over|at<T>, and puts them in 'skills' only with n >= 20 events (DpOff/squares dropped).
   Roll pools: scripts/cp/rolls.py ('Roll pools', weekly) -> data/rolls.json (MetaBot.GG item pages, with permission:
   random stats per item + manastone values seen on players; checked 23 Nov: 13,474 real sub-stats all in their item's pool). Stat keys: scripts/cp/parse.py norm() = js/calcolatore.js norm() on italia-site.
+- CP check (25 Nov 2026, the user asked 'i dati son precisi ora sul cp? controllo fatto per bene'): NO before this date. The published weights were still the provisional
+  KR x5 table: on 1,026 clean tracker changes they missed by 295 CP typical (predicting 'no change' misses by 414); fit.py had NEVER run (numpy missing on the runner,
+  hidden by '|| true'), and the old free per-stat fit overfit anyway (hold-out error 6,480 CP, no quality gate); its 12/14/16/20 skill thresholds were wrong.
+  * scripts/cp/fit.py rewritten (model in its header): final stat = (visible flat + hidden base) x (1 + %), every base/divine point = +0.1% of what it lists (exact),
+    skills per level in bands (SKILL_BANDS; stigma unlock levels 5/10/15/20, active 12/16/20, passive steps at 16/21), exceed per level; Huber + ridge toward the
+    FIXED prior data/cp_prior.json (= the provisional file of 23 Nov, never overwritten) + skill_prior(), no negative weights, lambda by 5-fold CV grouped by character.
+    Gate: writes only if better than the published file on changes it never saw (v1: all; v2: changes after its data_to, refit only after MIN_NEW = 400 new ones).
+    Result 25 Nov (cross-validated): typical miss 102 CP (was 295), p75 450 (1,273), 62% of changes within 20% (37%); per kind: skill-only 50 (610), gear-only 118 (280),
+    god-only 17 (26); changes >= 1,000 CP: 21% relative miss (66%). Checked and rejected: one free value per skill level (118), a hidden base per class (no gain).
+  * data/cpweights.json v2 = {version 2, updated, data_to, events, span, cv {new, baseline, published_before, new_same, lambda}, weights {k: {w, n, src misura|stima, lo, hi}}
+    (bootstrap 5-95%), base {atk ~1,066, acc ~731} (hidden base, only where clearly > 0), skills {cat: {lv {1..26: CP of reaching that level}, bands, n, src}},
+    typical {'atk%': CP per +1% for the median panel character, base/divine stat: CP per point}, mul, method}. MUL '%' keys are no longer in weights (they follow from
+    Attack's weight x the stat total). Measured: Attack 16.1/pt, Crit 7.9, Accuracy 6.1, Defense 0.35, HP 0.08, Penetration 1.3, Weapon Damage Boost 518/1%, PvE Damage Boost 399,
+    Combat Speed 270, Move Speed ~300, PvP Damage Boost ~150, breakthrough ~290/level; Evasion, Crit Resist, PvP Attack/Accuracy ~0.
+  * cptrack.yml: setup-python + pip numpy scipy, the fit step is continue-on-error (shows as failed, never loses the tracking data), 'Publish the site' only when the
+    weights changed. Knobs (env): CP_SINCE=<epoch> (only changes after it: use if a patch changes the CP formula, e.g. the 25 Nov maintenance with the 5th stigma slot),
+    CP_FORCE=1 (refit now), CP_LAMS, CP_BANDS (experiments).
+  * Readers: italia js/calcolatore.js (v1 and v2: hidden base + gear % in the multiplier, '+1% Attack' on the total before the %, base/god effects from the profile or a fixed
+    GODEFF table, skill scale pills per band) and Alberto ita/gear.js (v2: '+1%' stats and base/god stats from 'typical', flats x the character's %).
 
 ## Copyright (13 Nov 2026, the user asked, after someone copied Gettulio's Ludra list)
 - Everything we made is '© 2026 BenzoDaeskiSumi, all rights reserved': LICENSE (IT+EN, proprietary, third-party data/libs excluded) on main and italia-site,

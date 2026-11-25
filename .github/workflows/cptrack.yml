@@ -16,8 +16,15 @@ jobs:
       - name: Previous state
         run: git fetch -q origin cpdata && mkdir -p /tmp/cp && (git show origin/cpdata:state.json.gz > /tmp/cp/state.json.gz || rm -f /tmp/cp/state.json.gz) && (git show origin/cpdata:events.jsonl.gz > /tmp/cp/events.jsonl.gz || rm -f /tmp/cp/events.jsonl.gz); git show origin/cpdata:cp_sample.json.gz > /tmp/cp/cp_sample.json.gz 2>/dev/null || true
       - run: python3 -u scripts/cp/track.py /tmp/cp
-      - run: python3 -u scripts/cp/fit.py /tmp/cp data/cpweights.json || true
+      # fit.py needs numpy + scipy (until 25 Nov 2026 it ran without them and failed silently: the weights were never measured)
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy scipy
+      - name: Weights (measured; written only if better than the published ones on changes they never saw)
+        continue-on-error: true      # a failed fit must not lose this run's tracking data (the step shows as failed in the run)
+        run: python3 -u scripts/cp/fit.py /tmp/cp data/cpweights.json
       - name: Save (cpdata = one commit; the weights go to main for the site)
+        id: save
         run: |
           cd /tmp/cp && git init -q && git checkout -q -b cpdata && git add -A
           git -c user.name=BenzoDaeskiSumi -c user.email=173538282+BenzoDaeskiSumi@users.noreply.github.com commit -qm "Combat Power data $(date -u +%FT%H:%MZ)"
@@ -26,7 +33,9 @@ jobs:
           if [ -f data/cpweights.json ] && [ -n "$(git status --porcelain data/cpweights.json)" ]; then
             git -c user.name=BenzoDaeskiSumi -c user.email=173538282+BenzoDaeskiSumi@users.noreply.github.com commit -qm "Combat Power weights" data/cpweights.json
             git pull -q --rebase origin main && git push -q origin HEAD:main
+            echo "weights=1" >> "$GITHUB_OUTPUT"
           fi
       - name: Publish the site (a push made with GITHUB_TOKEN does not start other workflows)
+        if: steps.save.outputs.weights == '1'
         env: {GH_TOKEN: '${{ github.token }}'}
         run: gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main
