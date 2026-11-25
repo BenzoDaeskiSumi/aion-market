@@ -97,11 +97,11 @@ def probe():
                      'slotPos': it['slotPos'], **dict(x.split('=') for x in extra.split('&'))}))
                 print('   item', st, 'subStats:', [(s.get('name'), s.get('value')) for s in (dd or {}).get('subStats') or []], 'fields', sorted((dd or {}).keys())[:40])
 
-# ---------- run: build data/meta.json ----------
-#   python3 scripts/cp/meta.py run kr [data/meta.json] [cp_sample.json.gz]
-# 1) level-cap characters from the official search (Korean syllables / letters), 2) class + Combat Power of a few thousand of them,
-# 3) the TOP players of each class by Combat Power, 4) their gear lines (official armory, English names), 5) per class and slot: share of pieces that carry
-# each line. Also: highest roll of every line per slot (data/rolls.json pools) and grade cut-offs measured on the EU players of the CP sample.
+# ---------- build data/meta.json, in three steps so the slow Korean armory is read by 8 runners at once (meta.yml) ----------
+#   python3 scripts/cp/meta.py prep kr /tmp/prep.json                      1) level-cap characters from the official search, grouped by class
+#   python3 scripts/cp/meta.py cls kr /tmp/prep.json Gladiator part.json   2) Combat Power of that class's characters, the TOP ones' gear lines
+#   python3 scripts/cp/meta.py merge kr data/meta.json cp_sample.json.gz part*.json   3) shares per class and slot + grade cut-offs
+# The first single run (25 Nov) read only 155 players in 80 minutes: the Korean armory answers ~2 calls a second per runner, a quarter of them failing.
 WEAPON = {'Staff', 'Orb', 'Mace', 'Bow', 'Greatsword', 'Dagger', 'Spellbook', 'Longsword', 'Polearm', 'Cannon', 'Harp', 'Gun', 'Knuckle'}
 def group(cat):                                   # slot group of an item category (same as js/meta.js and ita/meta.js)
     c = re.sub(r'\(.*?\)', '', str(cat or '')).strip()
@@ -109,81 +109,106 @@ def group(cat):                                   # slot group of an item catego
 SYL = list(dict.fromkeys('가나다라마바사아자차카타파하고노도로모보소오조초코토포호구누두루무부수우주추쿠투푸후기니디리미비시이지치키티피히'
                          '김박최정강윤장임한서신권황안송류전홍문양손배백허유남심곽성민진엄원천방공현함변염여석선설길연위표명반왕금옥육인맹제탁국어은편용예경봉별달빛꽃'))
 LAT = list('abcdefghiklmnoprstuvy')
-def run(region, out, sample):
-    from concurrent.futures import ThreadPoolExecutor
-    import random, threading, gzip, math
-    t0, lock, calls = time.time(), threading.Lock(), [0]
+SKIP_SLOTS = {'Rune1', 'Rune2', 'Amulet', 'Belt'}            # no random lines on these
+STATUS = collections.Counter()
+def region_args(region):
     kr = region == 'kr'
-    LANG, REG = ('en', {}) if kr else ('en-US', {'region': 'eu'})
-    ref = 'https://aion2.plaync.com/ko-kr/characters/index' if kr else 'https://aion2.plaync.com/en-us/characters/index'
+    return kr, ('en', {}) if kr else ('en-US', {'region': 'eu'}), 'https://aion2.plaync.com/ko-kr/characters/index' if kr else 'https://aion2.plaync.com/en-us/characters/index'
+def caller(ref):
+    import random, threading
+    lock = threading.Lock()
     def call(u):
         for k in range(4):
-            with lock: calls[0] += 1
             st, d = get(u, ref)
+            with lock: STATUS[st] += 1
             if st == 200: return d
             if st == 404: return None
             time.sleep(2 * (k + 1) + random.random())
         return None
-    # 1) candidates
-    seen, cands, levels = set(), [], collections.Counter()
-    for kw in SYL + LAT:
+    return call
+def prep(region, out):
+    from concurrent.futures import ThreadPoolExecutor
+    import random
+    t0 = time.time()
+    kr, (LANG, REG), ref = region_args(region)
+    call = caller(ref)
+    def search(kw):
+        res = []
         for page in (1, 2, 3):
             q = {'keyword': kw, 'page': page, 'size': 50, 'localeInfo': 'ko-KR' if kr else 'en-US', **REG}
-            d = call(f"https://api-search.plaync.com/{'aion2' if kr else 'aion2global'}/search/v2/character?" + urllib.parse.urlencode(q)) or {}
-            lst = d.get('list') or []
+            lst = (call(f"https://api-search.plaync.com/{'aion2' if kr else 'aion2global'}/search/v2/character?" + urllib.parse.urlencode(q)) or {}).get('list') or []
+            res += lst
+            if len(lst) < 50: break
+        return res
+    seen, levels, bypc = set(), collections.Counter(), collections.defaultdict(list)
+    with ThreadPoolExecutor(8) as ex:
+        for lst in ex.map(search, SYL + LAT):
             for c in lst:
                 levels[c.get('level') or 0] += 1
                 key = (c.get('serverId'), urllib.parse.unquote(str(c.get('characterId'))))
-                if key not in seen: seen.add(key); cands.append((key, c.get('level') or 0))
-            if len(lst) < 50: break
+                if key in seen: continue
+                seen.add(key); bypc[c.get('pcId')].append((key, c.get('level') or 0))
     cap = max(l for l, n in levels.items() if n >= 20)
-    cands = [k for k, l in cands if l >= cap]
-    random.seed(11); random.shuffle(cands)
-    print(f'candidates at level {cap}+: {len(cands)} (searched {len(seen)}), calls {calls[0]}', flush=True)
-    # 2) class + Combat Power
+    # class of each pcId (the search has only the id): ask the armory about one or two of its characters
+    cls_of = {}
+    for pc, L in bypc.items():
+        for (srv, cid), lv in L[:4]:
+            d = call('https://aion2.plaync.com/api/character/info?' + urllib.parse.urlencode({'lang': LANG, 'characterId': cid, 'serverId': srv, **REG}))
+            n = ((d or {}).get('profile') or {}).get('className')
+            if n: cls_of[pc] = n; break
+    by = collections.defaultdict(list)
+    for pc, L in bypc.items():
+        if pc in cls_of: by[cls_of[pc]] += [list(k) for k, lv in L if lv >= cap]
+    random.seed(11)
+    for v in by.values(): random.shuffle(v)
+    json.dump({'region': region, 'cap': cap, 'classes': by}, open(out, 'w'))
+    print(f'level {cap}: ' + ', '.join(f'{c} {len(v)}' for c, v in sorted(by.items())), f'| searched {len(seen)}, statuses {dict(STATUS)}, {round(time.time() - t0)} s')
+def one_class(region, prepf, cls, out):
+    from concurrent.futures import ThreadPoolExecutor
+    t0 = time.time()
+    kr, (LANG, REG), ref = region_args(region)
+    call = caller(ref)
+    P = json.load(open(prepf))
+    MAXI, TOP, BUDGET = int(os.environ.get('META_INFO', '700')), int(os.environ.get('META_TOP', '100')), float(os.environ.get('META_BUDGET', '3000'))
     def info(key):
         srv, cid = key
         d = call('https://aion2.plaync.com/api/character/info?' + urllib.parse.urlencode({'lang': LANG, 'characterId': cid, 'serverId': srv, **REG}))
         pr = (d or {}).get('profile') or {}
-        return (key, pr.get('className'), pr.get('combatPower') or 0) if pr.get('combatPower') else None
-    MAXI, TOP = int(os.environ.get('META_INFO', '4500')), int(os.environ.get('META_TOP', '100'))
-    rows = []
-    with ThreadPoolExecutor(6) as ex:
-        for r in ex.map(info, cands[:MAXI]):
-            if r: rows.append(r)
-    bycls = collections.defaultdict(list)
-    for key, cls, cp in rows: bycls[cls].append((cp, key))
-    print('read', len(rows), 'profiles:', {c: len(v) for c, v in sorted(bycls.items())}, 'calls', calls[0], round(time.time() - t0), 's', flush=True)
-    # 3+4) gear of the top players of each class
-    pick = []
-    for cls, v in bycls.items():
-        v.sort(reverse=True)
-        for cp, key in v[:TOP]: pick.append((cls, cp, key))
+        return (pr.get('combatPower') or 0, (srv, cid)) if pr.get('combatPower') and pr.get('className') == cls else None
+    with ThreadPoolExecutor(10) as ex:
+        rows = [r for r in ex.map(info, (P['classes'].get(cls) or [])[:MAXI]) if r]
+    rows.sort(reverse=True)
+    print(f'{cls}: {len(rows)} profiles, {round(time.time() - t0)} s, statuses {dict(STATUS)}', flush=True)
     def gear(job):
-        cls, cp, (srv, cid) = job
+        cp, (srv, cid) = job
         q = {'lang': LANG, 'characterId': cid, 'serverId': srv, **REG}
         e = call('https://aion2.plaync.com/api/character/equipment?' + urllib.parse.urlencode(q))
-        out = []
+        pieces = []
         for it in ((e or {}).get('equipment') or {}).get('equipmentList') or []:
+            if it.get('slotPosName') in SKIP_SLOTS: continue
             d = call('https://aion2.plaync.com/api/character/equipment/item?' + urllib.parse.urlencode(
                 {'id': it['id'], 'enchantLevel': it.get('enchantLevel', 0), 'slotPos': it['slotPos'], **q})) or {}
-            out.append({'slot': it.get('slotPosName'), 'g': group(d.get('categoryName')), 'rnd': d.get('subStatRandom'), 'bind': d.get('soulBindRate'),
-                        'lines': [[x.get('name'), x.get('value')] for x in d.get('subStats') or [] if not x.get('added')],     # 'added' lines are extra, not rerolled
-                        'skills': [[x.get('name'), x.get('level') or 1] for x in d.get('subSkills') or [] if not x.get('added')],
-                        'skmax': d.get('subSkillCountMax') or 0})
-        return cls, cp, out
-    BUDGET = float(os.environ.get('META_BUDGET', '4800'))
+            pieces.append({'slot': it.get('slotPosName'), 'g': group(d.get('categoryName')), 'rnd': d.get('subStatRandom'), 'bind': d.get('soulBindRate'),
+                           'lines': [[x.get('name'), x.get('value')] for x in d.get('subStats') or [] if not x.get('added')],     # 'added' lines are extra, not rerolled
+                           'skills': [[x.get('name'), x.get('level') or 1] for x in d.get('subSkills') or [] if not x.get('added')],
+                           'skmax': d.get('subSkillCountMax') or 0})
+        return [cls, cp, pieces]
     got = []
-    with ThreadPoolExecutor(6) as ex:
-        futs = [ex.submit(gear, j) for j in pick]
+    with ThreadPoolExecutor(10) as ex:
+        futs = [ex.submit(gear, j) for j in rows[:TOP]]
         for f in futs:
             if time.time() - t0 > BUDGET: break
             try: got.append(f.result())
             except Exception: pass
-            if len(got) % 100 == 0: print(len(got), 'players read', calls[0], 'calls', round(time.time() - t0), 's', flush=True)
         for f in futs: f.cancel()
+    json.dump({'cls': cls, 'cap': P['cap'], 'profiles': len(rows), 'got': got}, open(out, 'w'))
+    print(f'{cls}: gear of {len(got)} players, {round(time.time() - t0)} s, statuses {dict(STATUS)}')
+def merge(region, out, sample, parts):
+    got, cap = [], 0
+    for f in parts:
+        d = json.load(open(f)); got += d['got']; cap = max(cap, d.get('cap') or 0)
+        print(f"{d['cls']}: {len(d['got'])} players (of {d['profiles']} profiles)")
     build(got, region, cap, out, sample)
-    print('calls', calls[0], round(time.time() - t0), 's')
 
 def build(got, region, cap, out, sample):
     """got = [(class, combat power, [piece: {g, rnd, bind, lines, skills, skmax}])] -> data/meta.json"""
@@ -285,7 +310,8 @@ def piece_score(meta, cls, grp, lines, skills=()):
     return min(100, 100 * v / b)
 
 if __name__ == '__main__':
-    mode = sys.argv[1] if len(sys.argv) > 1 else 'probe'
+    mode, A = (sys.argv[1] if len(sys.argv) > 1 else 'probe'), sys.argv[2:]
     if mode == 'probe': probe()
-    if mode == 'run': run(sys.argv[2] if len(sys.argv) > 2 else 'kr', sys.argv[3] if len(sys.argv) > 3 else 'data/meta.json',
-                          sys.argv[4] if len(sys.argv) > 4 else '/tmp/cp_sample.json.gz')
+    if mode == 'prep': prep(A[0], A[1])
+    if mode == 'cls': one_class(A[0], A[1], A[2], A[3])
+    if mode == 'merge': merge(A[0], A[1], A[2], A[3:])
