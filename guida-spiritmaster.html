@@ -16,7 +16,10 @@
 <link rel="apple-touch-icon" href="img/favicon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/figtree.woff" as="font" type="font/woff" crossorigin>
-<script>try { if (localStorage.getItem('aion-it-theme') === 'elysea') document.documentElement.dataset.theme = 'elysea'; } catch (e) {}</script>
+<script>(function (d) { try { var q = new URLSearchParams(location.search).get('lang'), l = q === 'it' || q === 'en' ? q : localStorage.getItem('aion-it-lang');
+  if (q === 'it' || q === 'en') localStorage.setItem('aion-it-lang', q);
+  if (l === 'en') { d.lang = 'en'; d.classList.add('tr'); setTimeout(function () { d.classList.remove('tr'); }, 1500); }
+  if (localStorage.getItem('aion-it-theme') === 'elysea') d.dataset.theme = 'elysea'; } catch (e) {} })(document.documentElement);</script>
 <link rel="stylesheet" href="css/base.css">
 <!--/head-->
 <title>Guida Spiritmaster · Aion 2 Market Italia</title>
@@ -31,7 +34,6 @@
     <a href="market.html" data-view="market">Market</a>
     <a href="market.html?v=craft" data-view="craft">Crafting <span id="tab-craft"></span></a>
     <a href="market.html?v=db" data-view="db">Database <span id="tab-db"></span></a>
-    <a href="market.html?v=char" data-view="char">Personaggi</a>
     <a href="calcolatore.html" data-page="calcolatore">Calcolatore</a>
     <span class="gap" aria-hidden="true"></span>
     <a href="mappa.html" data-page="mappa">Mappa</a>
@@ -41,6 +43,7 @@
   <div class="barend">
     <button class="srvbtn" id="srvbtn" type="button" aria-expanded="false" aria-controls="srvpop" title="Cambia server"><small>Server</small><b>Marchutan</b></button>
     <select id="server" aria-label="Server" hidden><option value="12305">Marchutan</option></select>
+    <button class="langbtn" id="langbtn" type="button" data-lang="en" lang="en" aria-label="Switch to English" title="English">EN</button>
     <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="barright" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <div class="pop srvpop" id="srvpop" role="dialog" aria-label="Scegli il server" hidden>
       <h2>Scegli il server</h2>
@@ -49,6 +52,10 @@
       <div class="srvlist"></div>
     </div>
     <div class="pop right" id="barright" role="dialog" aria-label="Impostazioni">
+      <div class="setrow"><span class="setlbl">Lingua</span><div class="themes langs" role="group" aria-label="Lingua">
+        <button type="button" data-lang="it" lang="it">Italiano</button>
+        <button type="button" data-lang="en" lang="en">English</button>
+      </div></div>
       <div class="setrow"><span class="setlbl">Tema</span><div class="themes" role="group" aria-label="Tema">
         <button type="button" data-theme="asmodae"><i style="background:#2a2038"></i>Asmodae</button>
         <button type="button" data-theme="elysea"><i style="background:#f4f5fa"></i>Elysea</button>
@@ -59,6 +66,7 @@
 </header>
 <!--/header-->
 <main>
+<div data-l="it">
   <div class="ghead">
     <p class="crumb"><a href="guide.html">Guide</a> › Spiritmaster</p>
     <span class="eyebrow">Aion 2 · Global · Stagione 1</span>
@@ -396,6 +404,346 @@
       <li>una sezione PvP di base.</li>
     </ul>
   </section>
+</div>
+<div data-l="en" lang="en">
+  <div class="ghead">
+    <p class="crumb"><a href="guide.html">Guides</a> › Spiritmaster</p>
+    <span class="eyebrow">Aion 2 · Global · Season 1</span>
+    <h1>Spiritmaster</h1>
+    <p class="lead">Ranged magic damage with summoned elemental spirits. Easy to learn, sturdy, very strong in PvE.</p>
+    <div class="facts">
+      <span class="chip accent">Role: ranged DPS</span>
+      <span class="chip">Starting level: 45</span>
+      <span class="chip">Focus: PvE</span>
+      <span class="chip">PvP: average</span>
+    </div>
+    <p class="credit">Rewritten and reorganised from <a href="https://docs.google.com/document/u/0/d/16RBdqrTCKJ4TZJNEkYri9hLYcMv-Hle2pW6HXSNCX7c/mobilebasic" target="_blank" rel="noopener">Sirin</a>'s guide (updated 16.10.2026).</p>
+  </div>
+
+  <nav class="snav" aria-label="Guide sections">
+    <a href="#en-inbreve">In short</a><a href="#en-skill">Skills</a><a href="#en-stigmi">Stigmas</a><a href="#en-rotazione">Rotation</a><a href="#en-macro">Macros</a><a href="#en-mana">Mana and CDR</a><a href="#en-stats">Stats</a><a href="#en-equip">Gear</a><a href="#en-titoli">Titles</a>
+  </nav>
+
+  <section id="en-inbreve">
+    <div class="quick">
+      <span class="eyebrow">Five things to know</span>
+      <ol>
+        <li><b>Ancient Spirit to level 15, as soon as possible.</b> Below 15 there's a bug: the spirit doesn't use its skill and doesn't build Elemental Fusion.</li>
+        <li><b>Buffs first, then Ancient Spirit.</b> Your stats are copied onto the spirits at the moment you summon them.</li>
+        <li><b>Combustion, Elemental Fusion and Rapid Scattershot to 16.</b> They're the first skills to spend levels on.</li>
+        <li><b>Spirit Strike and Mental Focus as high as possible.</b> They're the two S-tier passives.</li>
+        <li><b>Mana is your limit.</b> You'll nearly always need a potion. If it's not enough, switch to the 3-spirit macro: the damage loss is tiny.</li>
+      </ol>
+    </div>
+    <p>The class gets most of its damage from <b>Ancient Spirit</b>. While it's on cooldown your damage drops a lot, and on Global cooldown reduction is much lower than in Taiwan and Korea. Much of this guide is about managing that limit.</p>
+  </section>
+
+  <section id="en-skill">
+    <span class="eyebrow">Levelling</span>
+    <h2>Skills</h2>
+    <p class="lead">Levels are scarce. Focus them on a few skills and leave the rest for later.</p>
+
+    <h3>Active skills</h3>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Level</th><th>Skill</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="num">20</td><td>Only two skills</td><td>The guide asks to take only two to 20, to save levels for the passives. Elsewhere the text refers to Spirit's Benediction and Ancient Spirit.</td></tr>
+        <tr><td class="num">16</td><td>Combustion<br>Elemental Fusion<br>Rapid Scattershot</td><td>High priority. Rapid Scattershot at 16 cuts every skill's cooldown by 1 second on each hit: very useful early on, when cooldown reduction is scarce.</td></tr>
+        <tr><td class="num">16 (20 optional)</td><td>Cold Shock<br>Fire Spirit</td><td>They can stay at 16. Cold Shock at 20 isn't needed, even if the passive heal is handy. Fire Spirit at 20 is optional.</td></tr>
+        <tr><td class="num">to raise</td><td><span class="el v">Wind Spirit</span></td><td>Part of the rotation, it has downtime and helps build Elemental Fusion stacks.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Passive skills</h3>
+    <p>Only four passives are useful. Raise them as far as your gear and arcana allow.</p>
+    <div class="cards">
+      <div class="card"><span class="tag s">S tier</span><h3>Spirit Strike</h3><p class="sub">Raises damage in PvE and PvP and gives a chance of Perfect.</p></div>
+      <div class="card"><span class="tag s">S tier</span><h3>Mental Focus</h3><p class="sub">Raises the chance of Smite (double damage).</p></div>
+      <div class="card"><span class="tag a">A tier</span><h3>Element Unification</h3><p class="sub">Raises critical damage on every spirit summon.</p></div>
+      <div class="card"><span class="tag a">A tier</span><h3>Spirit Revitalization</h3><p class="sub">Cuts the cooldown of spirit summons.</p></div>
+    </div>
+    <p class="lead">The other passives aren't worth chasing: they'll stay around levels 14-16.</p>
+    <div class="callout warn">In Season 1 gear has 4-5 stat lines and you can use 5 arcana. That limits how high you can take both actives and passives.</div>
+  </section>
+
+  <section id="en-stigmi">
+    <span class="eyebrow">Four slots, max level 20</span>
+    <h2>Stigmas</h2>
+    <p class="lead">You start with 32 Stigma Shards at level 45. Shards are few, so the order you spend them in matters.</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Stigma</th><th>What it's for</th><th>How to level it</th></tr></thead>
+      <tbody>
+        <tr><td><b>Ancient Spirit</b></td><td>Your biggest source of damage.</td><td>At least 15 as soon as you can. Early on you can keep it at 5, but the bug below 15 makes it weak.</td></tr>
+        <tr><td><b>Corrode</b><br><span class="sub">Jointstrike: Corrode</span></td><td>Raises your spirits' damage on the target.</td><td>All or nothing: 5 and then stop, until you can take it to 20 for the duration. With enough cooldown reduction it stays on the target non-stop.</td></tr>
+        <tr><td><b>Spirit's Benediction</b></td><td>The main buff, always on the bar.</td><td>10 first, then 20.</td></tr>
+        <tr><td><b>Destruction</b><br><span class="sub">Jointstrike: Destruction</span></td><td>The main stagger skill. Charges to 5.</td><td>10 early on, 15 mid-game.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Spending order</h3>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Stage</th><th class="num">Ancient Spirit</th><th class="num">Corrode</th><th class="num">Benediction</th><th class="num">Destruction</th></tr></thead>
+      <tbody>
+        <tr><td>Early</td><td class="num">15</td><td class="num">5</td><td class="num">5</td><td class="num">5-10</td></tr>
+        <tr><td>Mid-game</td><td class="num">15-20</td><td class="num">5</td><td class="num">10</td><td class="num">15</td></tr>
+        <tr><td>Endgame</td><td class="num">20</td><td class="num">20</td><td class="num">20</td><td class="num">19</td></tr>
+      </tbody>
+    </table></div>
+    <p>At endgame the order is: Benediction, Ancient Spirit, Corrode, Destruction. Destruction stays at 19 until the issue is fixed.</p>
+
+    <h3>Alternatives</h3>
+    <ul class="tight">
+      <li><b>Second buff (Flame Blessing):</b> mandatory in Korea and Taiwan, but it gives less at level 20. The author prefers Destruction. If you use it, at least at 15.</li>
+      <li><b>Survival stigma:</b> at level 15 it gives a shield worth 30% of max HP. You probably won't have a free slot.</li>
+    </ul>
+    <div class="callout"><b>Shards:</b> they come slowly. Weekly purchases depend on the Abyss Point cap: with 500,000 AP a week you buy 20 shards. Resetting stigma levels is free, so you can try different setups without fear of wasting resources.</div>
+  </section>
+
+  <section id="en-rotazione">
+    <span class="eyebrow">In combat</span>
+    <h2>Rotation</h2>
+    <ol class="steps">
+      <li><div><b>Buffs</b>Spirit's Benediction (and Flame Blessing, if you use it) before summoning Ancient Spirit.</div></li>
+      <li><div><b>Debuff the boss</b>Jointstrike: Corrode, so the spirits deal more damage.</div></li>
+      <li><div><b>Cycle the spirits</b><span class="el w">Water</span>, <span class="el e">Earth</span>, <span class="el v">Wind</span> and <span class="el f">Fire</span> over and over, to build the elements.</div></li>
+      <li><div><b>Weave in the other skills</b>Between summons: Cold Shock, Combustion, Dimensional Control and Jointstrike: Curse. Dimensional Control unlocks on every basic spirit summon. Cold Shock's attack bonus reaches 5 stacks on the chain's third skill. Element Unification gives a critical damage bonus on every summon, up to 5 stacks.</div></li>
+      <li><div><b>Use Ancient Spirit's skill</b>Every time it's used, Elemental Fusion unlocks.</div></li>
+    </ol>
+    <div class="callout warn"><b>Where damage is lost:</b> while Ancient Spirit is on cooldown, if you die right after summoning it, and if you mistime the boss mechanics.</div>
+    <h3>How Elemental Fusion is built</h3>
+    <p>It has two sources: the elements gathered by cycling the four basic spirits, and the uses of Ancient Spirit's skill. Below Ancient Spirit level 15 you don't get the second source (see the bug under stigmas).</p>
+  </section>
+
+  <section id="en-macro">
+    <span class="eyebrow">Fewer keys, a steadier rotation</span>
+    <h2>Macros</h2>
+    <p class="lead">Three options, plus a macro for the buffs. Buffs stay manual: keep Spirit's Benediction until Ancient Spirit is ready again.</p>
+    <div class="cards">
+      <div class="card"><span class="tag">Option 1</span><h3>In-game macro, 4 spirits</h3>
+        <p class="sub">Needs no external software, so it copes better with low or unsteady FPS.</p>
+        <ul class="tight"><li>Left click: Cold Shock</li><li>Right click: in-game macro</li><li>Q: Jointstrike: Destruction (manual)</li><li>E: Rapid Scattershot during stagger, if at 16</li></ul>
+        <p class="sub">Hold left and right click together. Try Skill Queue both on and off.</p></div>
+      <div class="card"><span class="tag">Option 2</span><h3>External macro</h3>
+        <p class="sub">Does a little better than option 1, but with low FPS it doesn't fire properly. Skill Queue off.</p>
+        <ul class="tight"><li>[ = left click</li><li>] = right click</li><li>= = in-game macro</li><li>6 = Elemental Fusion</li><li>Q = Destruction, hold until charge 3: it fires on its own at max</li></ul></div>
+      <div class="card"><span class="tag">Option 3</span><h3>3-spirit macro</h3>
+        <p class="sub">For mana problems you can't manage. The damage loss is tiny.</p>
+        <p class="sub">Same keys as option 1. You can adapt option 2's external macro the same way.</p></div>
+      <div class="card"><span class="tag s">Buffs and summon</span><h3>Buff + Ancient Spirit macro</h3>
+        <p class="sub">Chains Spirit's Benediction, Flame Blessing (if used) and Ancient Spirit on one key (5, in a Razer macro), so the spirit arrives as early as possible. Works with all three options.</p></div>
+    </div>
+  </section>
+
+  <section id="en-mana">
+    <span class="eyebrow">Global's two limits</span>
+    <h2>Mana and cooldown reduction</h2>
+    <h3>Mana</h3>
+    <ul class="tight">
+      <li>The class uses a lot of mana.</li>
+      <li>Global lacks the Wisdom stat: every 10 points give 1% cost reduction, so you save less.</li>
+      <li>For now you'll nearly always need a mana potion.</li>
+      <li>The 4-spirit macro is the most expensive. If you can't sustain it, switch to the 3-spirit one.</li>
+    </ul>
+    <h3>Cooldown reduction (CDR)</h3>
+    <div class="compare">
+      <div><span class="big">34<small>%</small></span><span class="lbl">Taiwan/Korea without the Illusion arcana</span></div>
+      <div><span class="big">40<small>%</small></span><span class="lbl">Taiwan/Korea with the Illusion arcana</span></div>
+      <div class="hl"><span class="big">19-21<small>%</small></span><span class="lbl">Global, with the best gear, wings and arcana</span></div>
+    </div>
+    <p>Ancient Spirit has a 90-second cooldown. With Global's CDR it will often be on cooldown and may not line up with Spirit's Benediction.</p>
+    <ul class="tight">
+      <li><b>Rapid Scattershot at 16</b> during the boss's stagger windows, to bring Ancient Spirit and the buffs back sooner. Raise it with arcana and rings.</li>
+      <li><b>Illusion:</b> the divine stat for CDR. On Global 10 points are worth 1%.</li>
+      <li><b>Talisra wings</b> (Season Shop): the main source of CDR at endgame.</li>
+    </ul>
+  </section>
+
+  <section id="en-stats">
+    <span class="eyebrow">Reference</span>
+    <h2>Stats</h2>
+    <div class="callout"><b>New on Global:</b> divine stats convert at half speed. Before, 5 points were 1%; now it takes 10. That changes the caps you can reach and the balance between classes.</div>
+
+    <details>
+      <summary>Basic stats</summary>
+      <div><div class="table-scroll"><table>
+        <thead><tr><th>Stat</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td>Attack</td><td>Base damage of attacks and skills.</td></tr>
+          <tr><td>Attack bonus</td><td>Extra flat attack. Works well with percentage modifiers.</td></tr>
+          <tr><td>Max attack</td><td>Raises the top of the damage range. It matters most with Perfect Chance, because Perfect hits use the maximum. The Spiritmaster benefits a lot: its weapon has the highest cap.</td></tr>
+          <tr><td>Accuracy</td><td>Counters Evasion and Parry. With low accuracy you lose a lot of damage in PvE.</td></tr>
+          <tr><td>Critical Hit</td><td>Critical chance. Countered by critical resistance.</td></tr>
+          <tr><td>Smite / Double Chance</td><td>Chance of double damage. The guide counts it among the most valuable offensive stats.</td></tr>
+          <tr><td>Perfect Chance</td><td>Chance of a Perfect hit, which uses maximum damage.</td></tr>
+          <tr><td>Weapon damage bonus</td><td>Multiplies weapon-based damage. Pairs well with max attack.</td></tr>
+          <tr><td>Damage bonus</td><td>General multiplier. Countered by damage tolerance.</td></tr>
+          <tr><td>Critical damage bonus</td><td>Raises critical damage.</td></tr>
+          <tr><td>Combat speed</td><td>Raises attack and animation speed.</td></tr>
+          <tr><td>Endurance</td><td>Chance to take half damage.</td></tr>
+          <tr><td>Regeneration</td><td>Recovers part of the damage taken as HP.</td></tr>
+        </tbody>
+      </table></div></div>
+    </details>
+
+    <details>
+      <summary>Primary attributes</summary>
+      <div><div class="table-scroll"><table>
+        <thead><tr><th>Attribute</th><th>Every 10 points</th></tr></thead>
+        <tbody>
+          <tr><td>Might</td><td>1% attack</td></tr>
+          <tr><td>Precision</td><td>1% critical hit and 1% accuracy</td></tr>
+          <tr><td>Dexterity</td><td>1% evasion, 1% block, 1% critical damage resistance</td></tr>
+          <tr><td>Intelligence</td><td>1% status effect chance</td></tr>
+          <tr><td>Constitution</td><td>1% HP</td></tr>
+          <tr><td>Willpower</td><td>1% status effect resistance</td></tr>
+        </tbody>
+      </table></div></div>
+    </details>
+
+    <details>
+      <summary>Divine stats</summary>
+      <div><p class="dim">On Global it takes 10 points for each 1%.</p>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Divine</th><th>Every 10 points</th></tr></thead>
+        <tbody>
+          <tr><td>Destruction</td><td>1% attack and 1% Perfect resistance</td></tr>
+          <tr><td>Death</td><td>1% critical hit and 1% regeneration penetration</td></tr>
+          <tr><td>Wisdom</td><td>1% Smite/Double Chance and 1% MP cost reduction</td></tr>
+          <tr><td>Destiny</td><td>1% MP and 1% Endurance chance</td></tr>
+          <tr><td>Space</td><td>1% movement speed and 1% block</td></tr>
+          <tr><td>Time</td><td>1% combat speed and 1% Smite/Double Chance resistance</td></tr>
+          <tr><td>Life</td><td>1% HP and 1% regeneration</td></tr>
+          <tr><td>Illusion</td><td>1% cooldown reduction and 1% Endurance penetration</td></tr>
+          <tr><td>Freedom</td><td>1% accuracy and 1% evasion</td></tr>
+          <tr><td>Justice</td><td>1% defense and 1% Perfect Chance</td></tr>
+        </tbody>
+      </table></div></div>
+    </details>
+  </section>
+
+  <section id="en-equip">
+    <span class="eyebrow">Priorities per slot</span>
+    <h2>Gear</h2>
+    <p class="lead">In every list the stat on the left matters most.</p>
+    <ul class="tight">
+      <li>Crafted PvE gear is always the best, because it has one more line.</li>
+      <li>Season 1 has no heroic gear: crafted gear goes up to 5 slots. Early on, dungeon gear has 4 lines (3 with an extendable weapon).</li>
+      <li>Later on, heroic crafted gear will have 6 slots, and philostones add a line to everything: 7 lines for heroic crafted, 6 for heroic dungeon gear, 5 for unique dungeon gear.</li>
+      <li>On Global you can only craft T1 gear directly. It's account-bound, can't be sold and is upgraded with Transfer Crafting.</li>
+      <li>PvE Damage Boost was removed from weapons, guards and accessories, and PvE Damage Tolerance from armour. They can still be enhanced, but how isn't clear.</li>
+    </ul>
+
+    <details open>
+      <summary>Weapon and guard</summary>
+      <div><p>Same priority for both.</p>
+      <ol class="pri"><li>Combat Speed</li><li>Weapon Damage Boost</li><li>Damage Boost</li><li>Might</li><li>Precision</li><li>Multi-hit Chance</li><li>Attack</li></ol>
+      <p class="dim">PvP only: Status Effect Chance. If you play PvP with a single weapon or guard, you have to give up a line for it.</p></div>
+    </details>
+
+    <details>
+      <summary>Armour</summary>
+      <div><div class="table-scroll"><table>
+        <thead><tr><th>Slot</th><th>Priority</th></tr></thead>
+        <tbody>
+          <tr><td>Helm</td><td>Double Chance, Attack Increase, Attack, Spirit Strike, Mental Focus, Element Unification, Spirit Revitalization</td></tr>
+          <tr><td>Chest</td><td>Damage Boost, Perfect Chance, Attack, Spirit Strike, Mental Focus, Element Unification, Spirit Revitalization</td></tr>
+          <tr><td>Legs</td><td>Attack Increase, Damage Tolerance, Perfect Chance, Attack, Spirit Strike, Mental Focus, Element Unification</td></tr>
+          <tr><td>Cloak</td><td>Double Chance, Attack Increase, Attack, Spirit Strike, Mental Focus, Element Unification, Spirit Revitalization</td></tr>
+          <tr><td>Pauldrons</td><td>Double Chance, Critical Damage Boost, Attack, Spirit Strike, Mental Focus, Element Unification, Spirit Revitalization</td></tr>
+          <tr><td>Gloves</td><td>Combat Speed, Perfect Chance, Attack, Spirit Strike, Mental Focus, Element Unification, Spirit Revitalization</td></tr>
+          <tr><td>Boots</td><td>Movement Speed, Perfect Chance, Attack, Spirit Strike, Mental Focus, Element Unification, Spirit Revitalization</td></tr>
+        </tbody>
+      </table></div></div>
+    </details>
+
+    <details>
+      <summary>Accessories and bracelets</summary>
+      <div><div class="table-scroll"><table>
+        <thead><tr><th>Slot</th><th>Priority</th></tr></thead>
+        <tbody>
+          <tr><td>Earring</td><td>Move Speed, Might, Precision, Spirit Strike, Mental Focus, Element Unification, Spirit Revitalization</td></tr>
+          <tr><td>Necklace</td><td>Combat Speed, Spirit Strike, Mental Focus, Element Unification, Spirit Revitalization, Attack</td></tr>
+          <tr><td>Ring</td><td>Might, Precision, active skills (depending on your arcana and the levels you're missing). If there's no room, drop Precision.</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Bracelets</h3>
+      <ul class="tight">
+        <li>Main story: a unique bracelet with fixed stats.</li>
+        <li>Second slot: the blue bracelet from the side quests.</li>
+        <li>Sanctuary: the best option. It can have divine stats and be amplified for another 5% attack.</li>
+      </ul>
+      <p>Divine stat priority:</p>
+      <ol class="pri"><li>Wisdom</li><li>Destruction</li><li>Time</li><li>Illusion</li><li>Justice</li><li>Death / Freedom</li></ol></div>
+    </details>
+
+    <details>
+      <summary>Amulet, belt, runes</summary>
+      <div>
+        <ul class="tight">
+          <li><b>Amulet:</b> level up with the monolith and use the reward scrolls to take the starting green amulet to unique grade.</li>
+          <li><b>Belt:</b> earned by completing the Verteron and Altgard Strongholds.</li>
+          <li><b>Runes:</b> the only gear that can break when enhanced: if it fails, the item is destroyed. Only enhance spare copies, never the ones you use.</li>
+          <li><b>PvE runes:</b> you get at least 2 from side quests while levelling.</li>
+          <li><b>PvP runes:</b> mostly from the Abyss Trade Shop and the Season Shop.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>Manastones, theostones, wings</summary>
+      <div>
+        <h3>Manastones</h3>
+        <p>Rolling is a gamble: you can't lock lines. Early on aim for Attack and Critical/Accuracy. At endgame chase better rolls only if you can afford it: the +100 [1%] damage bonuses are the best but cost many stones.</p>
+        <ol class="pri"><li>Front/Back Damage Boost</li><li>Weapon Damage Boost</li><li>Critical Damage Boost</li><li>Damage Boost</li><li>Attack</li><li>Critical Hit</li><li>Accuracy</li></ol>
+        <h3>Theostones</h3>
+        <p>In PvE they're secondary, pick the ones you like. For PvP the guide suggests Paralyse, Seal, Stun and Blind.</p>
+        <h3>Wings</h3>
+        <ul class="tight">
+          <li>Wings have active stats (equipped) and passive stats (owned): collect every one you can for the passives.</li>
+          <li>They can no longer be made with Substance Morph and feathers: they only drop from dungeon cubes, at a low rate.</li>
+          <li>Enhancement isn't available in Season 1, so ignore the +10 prefix.</li>
+          <li><b>Early:</b> the Vakron Sky Garden cube (rare drop). <b>Mid:</b> Nightmare Trade Shop. <b>End:</b> Season Shop.</li>
+          <li><b>Final goal: Talisra.</b> Damage and full stats, but above all cooldown reduction. From the Season Shop as soon as you can.</li>
+        </ul>
+      </div>
+    </details>
+
+    <h3>What to do at each stage</h3>
+    <div class="cards">
+      <div class="card"><span class="tag">Levelling</span>
+        <ul class="tight"><li>Dungeon gear, following the priorities above</li><li>Story bracelet and the blue side-quest bracelet</li><li>PvE runes from side quests</li><li>Manastones on Attack and Critical/Accuracy</li><li>The monolith amulet</li><li>First wings from the Vakron cube</li></ul></div>
+      <div class="card"><span class="tag s">Endgame</span>
+        <ul class="tight"><li>Crafted gear (heroic once it's out)</li><li>+100 [1%] manastones only if you have the resources</li><li>Talisra wings from the Season Shop</li><li>PvP runes from the Abyss Trade Shop and the Season Shop, if you play PvP</li></ul></div>
+    </div>
+  </section>
+
+  <section id="en-titoli">
+    <span class="eyebrow">Partial</span>
+    <h2>Titles</h2>
+    <div class="callout warn">On Global, Smite/Double Chance was removed from every title, and Combat Speed and Cooldown Reduction were cut by about 30%. There are also new titles still to be evaluated.</div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Stage</th><th>Type</th><th>How to get it</th></tr></thead>
+      <tbody>
+        <tr><td>Early</td><td>Offensive</td><td>Verteron/Altgard monolith at level 20</td></tr>
+        <tr><td>Early</td><td>Defensive</td><td>Verteron/Altgard monolith at level 30</td></tr>
+        <tr><td>Early</td><td>Other</td><td>Complete the Sealed Dungeon: Ruins of the Ancient City of Roah</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="en-mancano">
+    <span class="eyebrow">Work in progress</span>
+    <h2>Still to come</h2>
+    <p>This guide grows with the game. Still missing:</p>
+    <ul class="tight">
+      <li>the active skills at levels 12-14 and the B and C tier passives;</li>
+      <li>the table of skill specialisation priorities;</li>
+      <li>the exact commands to type in the macros;</li>
+      <li>the endgame titles, with names and stats;</li>
+      <li>a basic PvP section.</li>
+    </ul>
+  </section>
+</div>
 </main>
 <!--footer-->
 <footer class="foot">
@@ -407,11 +755,11 @@
   <nav aria-label="Altre pagine">
     <a href="community.html">Community e Discord</a>
     <a href="privacy.html">Privacy</a>
-    <a href="https://benzodaeskisumi.github.io/aion-market/" target="_blank" rel="noopener">Sito in inglese (Marchutan)</a>
   </nav>
 </footer>
 <!--/footer-->
 <script src="js/base.js"></script>
+<script src="js/i18n.js"></script>
 <script>countVisit();</script>
 </body>
 </html>

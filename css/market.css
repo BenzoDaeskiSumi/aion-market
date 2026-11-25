@@ -30,8 +30,6 @@
 .win.noside .side { display: none; }
 .win.craftview:not(.noside) .body { grid-template-columns: 216px minmax(0, 1fr) 420px; }
 .win.craftview.noside .body { grid-template-columns: minmax(0, 1fr) 420px; }
-.win.charview .side { display: none; }
-.win.charview .body, .win.charview.noside .body { grid-template-columns: minmax(0, 1fr) 420px; }
 .side, .main, .aside { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
 
 /* categories */
@@ -62,6 +60,7 @@
 .tbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tbtn svg { width: 16px; height: 16px; flex: none; }
 .tbtn.wide { width: 100%; justify-content: center; color: var(--text); }
+.tbtn.maplink { margin-bottom: 12px; text-decoration: none; display: flex; align-items: center; }
 .charsrv { min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); max-width: 230px; }
 .grades { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 8px; font-size: 13px; }
 .grades .lbl { color: var(--dim); margin-right: 4px; }

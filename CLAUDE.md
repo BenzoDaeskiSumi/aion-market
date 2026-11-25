@@ -22,16 +22,18 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   shared by the two sites. https://aion2italia.com must be in Supabase → Authentication → URL configuration → Redirect URLs, or the Discord login fails.
 
 ## Differences from the original
-- Italian only: no js/i18n.js, no language buttons. js/base.js defines LANG 'it', LOCALE 'it-IT', and no-op NAMES/iname for the tracker
-  scripts. Write UI text in Italian; item names, Market categories and game terms stay in the game's English.
+- Italian by default, English since 25 Nov 2026 (see 'English' below). Write UI text in Italian (+ its English, see below); item names, Market
+  categories and game terms stay in the game's English in both languages. js/base.js keeps no-op NAMES/iname for the tracker scripts.
 - Every synced server (23 EU Asmodian ones today; Elyos servers are NOT synced by the original pipeline yet): header picker
   (#srvbtn + #srvpop, hidden <select id="server"> is the source of truth and fires 'change'), ?s=<id>, localStorage 'aion-server'.
-  Personaggi searches every EU server, Elyos and Asmodian (official NCSOFT data through Mauro's /char routes).
 - Cross-server price comparison: one request per server to h/<slug>.json (last row = current price).
   Home board (js/home.js) and 'Sugli altri server' in the item details (drawCompare in js/main.js).
-- Sections: Market, Crafting, Database, Personaggi (views of market.html, ?v=craft|db|char), Mappa (mappa.html), Guide
+- Sections: Market, Crafting, Database (views of market.html, ?v=craft|db), Calcolatore (calcolatore.html), Mappa (mappa.html), Guide
   (guide.html + guida-<classe>.html), Community (community.html: Discord join through Mauro's /join, verification steps, the four bots).
-  No Deals tab, no overlay, no service worker (only manifest.webmanifest). No Legione branding (dead roster code remains in js/chars.js).
+  No Deals tab, no overlay, no service worker (only manifest.webmanifest). No Legione branding.
+- Personaggi view REMOVED (25 Nov 2026, the user: 'ormai inutile'): js/chars.js deleted, no nav link; old links market.html?v=char[&ch=S:ID] are redirected
+  by the first lines of js/url.js to calcolatore.html[?ch=S:ID] (the calculator looks characters up too). Mauro's /character links there as well.
+- No links to the old GitHub Pages site anywhere (25 Nov 2026, the user asked): it is only the DATA source (SRC); footer, privacy, LICENSE and the bots point to aion2italia.com.
 
 ## Files
 - tools/head.html, header.html, footer.html = the parts every page shares; after editing them run `python3 tools/chrome.py`,
@@ -39,8 +41,8 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   market.html also gets the Account / Tax settings rows). Never edit those blocks by hand in a page.
 - css/base.css = design system (tokens, fonts, header, server picker, buttons, footer). css/market.css = tracker.
   css/home.css, css/pagine.css (community, privacy, 404), css/guide.css, css/mappa.css.
-- js/base.js first on every page (SRC, BOT, theme, settings panel, server picker, SERVERS_READY, countVisit).
-  Tracker: base, core, market, craft, db, chars, ui, alerts, account, url, main (in that order). js/home.js, js/map.js.
+- js/base.js first on every page (SRC, BOT, LANG/LOCALE/T, theme, language buttons, settings panel, server picker, SERVERS_READY, countVisit), then js/i18n.js
+  on every page. Tracker: base, i18n, core, market, craft, db, ui, alerts, account, url, main (in that order). js/home.js, js/map.js, js/calcolatore.js, js/community.js.
 - fonts/: Bricolage Grotesque (wght only, opsz 36 / wdth 100 pinned) and Figtree as WOFF, subset to Latin, made with fonttools from
   google/fonts (OFL licences next to them). Self-hosted on purpose: visitors never contact Google. Do not add other families.
 - .github/workflows/pages.yml: on push to main; scripts/selfhost.py only moves the supabase-js CDN script into lib/.
@@ -56,7 +58,7 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
 - Phone (<= 760 px): sections as a scrolling strip under the header, item details as a bottom sheet (body.sheet-open).
 
 ## Gear calculator (calcolatore.html, 23 Nov 2026, the user asked: 'much better than kisk.app', exact CP per stat roll)
-- js/calcolatore.js + css/calcolatore.css; nav item 'Calcolatore' (tools/header.html); Personaggi detail links to it (?ch=<NCSOFT server>:<characterId>).
+- js/calcolatore.js + css/calcolatore.css; nav item 'Calcolatore' (tools/header.html); deep link ?ch=<NCSOFT server>:<characterId> (Mauro's /character, Alberto's /gear, old ?v=char links).
 - Data: Mauro's Worker /char/search, /char/full (info + equipment + every item's detail + Daevanion nodes + titles + skills + pet/wings),
   /char/item?s&ch&slot&id&e (a worn item at another enchant level: the official site only answers with the character).
 - Edits: sub-stat / stone rows (stat + value), enchant stepper; each edit = stat-key deltas; CP = sum of weight x delta x (1 + the character's % for that stat).
@@ -84,6 +86,42 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   real totals box: Attack, Critical Hit, Accuracy, Defense, HP (placeholders = our estimate). v1 files still work (old formulas), so the two deploys can land in any order.
 - 23 Nov fix (a member reported it): the gear column spilled over the inspector on PC with long item names. Every grid track in .board/.doll is minmax(0, ..)
   and its children min-width 0; slot names wrap to 2 lines (full name in the title); .rinfo wraps. Check long names (e.g. 'Splendent Ebony Dragon Lord Ring') at 1000-1920 px.
+
+## English (25 Nov 2026, the user asked: 'opzione lingua inglese, tutto tradotto')
+- Italian stays the default. The <head> script (tools/head.html) sets <html lang="en" class="tr"> before paint when localStorage 'aion-it-lang' is 'en' or the URL has
+  ?lang=en (?lang=it switches back; both are saved); .tr hides the page until js/i18n.js has translated it (1.5 s safety timeout). Switches: the EN/IT button in the
+  header (#langbtn, one click, shows the other language) and 'Lingua' in the settings panel; both save and reload. LOCALE en-GB for numbers and dates.
+- js/i18n.js = engine + EN dictionary + EN_RE patterns, built by Claude's session script from the main site's EN entries (same tracker strings) + this site's own:
+  edit it directly now. tr() normalises whitespace, tries EN, then EN_RE, then ' · ' parts; a MutationObserver translates what scripts add later (text nodes +
+  placeholder/title/aria-label/alt) and <title>. Skipped: [data-l], [translate="no"] (command names on the community page), elements with their own lang attribute,
+  svg/script/style. I18N_MISS (Set) collects Italian-looking strings with no translation: check it in the browser console after adding UI.
+- Sentences built in code with numbers/conditions use T(it, en) from js/base.js (calculator, map, community). Long texts are written twice in the HTML:
+  <… data-l="it"> and <… data-l="en"> (css/base.css shows one): community, privacy, the Spiritmaster guide (EN copy with ids prefixed 'en-').
+- RULE: any new Italian UI text needs its English (an EN entry, a pattern, T(), or a data-l="en" twin). Check: render the same views with ?lang=it and ?lang=en
+  and compare the visible text (strings identical in both must be names/game terms only).
+
+## Map (mappa.html, js/map.js; reworked 25 Nov 2026, the user asked: 'perfect it, add what other sites have')
+- Compared with MetaBot.GG, AION2 Hub, Aion2.Online, Aion2Atlas, InteractiveMap.app, Questlog: added what they have and we lacked, data still MetaBot.GG only
+  (other sites' datasets are not reused: no permission).
+- Panel: regions, search (zones, bosses, dungeons, places AND gathering materials from data/map/items.json: rings every node that gives it in gold, other nodes fade;
+  #hl chip to clear), 'Prossimi eventi' (D.timers: bosses + rifts with live countdown; server clock UTC+9 shared by all global regions per MetaBot/AION2 Hub/allthings.how,
+  community data; local time shown), 'I tuoi progressi' (Hidden Cubes per group / Empyrean Traces marked found: localStorage 'aion-map-found' by MetaBot key,
+  'aion-map-hidefound', reset per region), layers grouped (LGROUPS). Both boxes are <details> remembered in 'aion-map-open-<id>'.
+- Popups: 'Segna come trovato', 'Copia link' (?m=<slug>&p=<layer>:<x>,<y> or zone:<id> opens that point), boss/rift countdowns. Zone labels open a zone card
+  (level, PvP, description, monster/gathering types, found x/y). ?item=<name> (from the Market item detail 'Dove si raccoglie: apri la mappa', Gathering Material only)
+  opens the region with the most nodes. Missing tiles show a note (#notiles). NAME_FIX: Abyss_Reshanta_D shown as 'Chaotic Outer Reshanta' (MetaBot's current name).
+- MetaBot's API answers 403 to our weekly refresh since mid-November (original repo CLAUDE.md): the map data is the 11 Nov copy until they allow us again.
+
+## Community page (25 Nov 2026, the user asked: 'keep it up to date with the commands')
+- The bots' command lists come from SRC data/commands.json, written on every deploy of the original site by scripts/commands.mjs from the bots' own definitions
+  (bot/commands.mjs, ita/commands.mjs): js/community.js renders them per bot (Italian/English descriptions, staff commands folded), the static lists in the HTML are
+  only a fallback. Features that are not commands (channels, teams, news, progress...) are static text: update both data-l blocks when a bot gains one.
+
+## Privacy / legal (25 Nov 2026)
+- privacy.html = 'Privacy e note legali', IT + EN blocks: data table (login, alerts, verification, weekly progress, Ludra/teams/tickets, browser-only storage incl.
+  language, calculator values, map progress), visit counter, the Combat Power study (hashed panel of ~2,000 characters; opt-out = add the character's hash to
+  data/cp_exclude.json in the original repo: track.py drops it and its past records), providers (Cloudflare incl. Workers AI for news, GitHub, Supabase, Discord,
+  NCSOFT icons, QuickChart), rights, copyright and trademarks. Contact = Discord (ticket with Ciro or DM Benzodaeskisumi), no GitHub links.
 
 ## Checks before pushing
 - Serve both sites side by side and open every page at 1440 px and on a phone size, in both themes; no console errors, no horizontal scroll.

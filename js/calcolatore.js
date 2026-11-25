@@ -14,6 +14,9 @@ const SLOT_IT = {MainHand: 'Arma', SubHand: 'Seconda mano', Helmet: 'Elmo', Shou
   Boots: 'Stivali', Cape: 'Mantello', Belt: 'Cintura', Necklace: 'Collana', Earring1: 'Orecchino', Earring2: 'Orecchino', Ring1: 'Anello', Ring2: 'Anello',
   Bracelet1: 'Bracciale', Bracelet2: 'Bracciale', Amulet: 'Amuleto', Rune1: 'Runa', Rune2: 'Runa', Arcana1: 'Arcana', Arcana2: 'Arcana', Arcana3: 'Arcana',
   Arcana4: 'Arcana', Arcana5: 'Arcana'};
+if (LANG === 'en') Object.assign(SLOT_IT, {MainHand: 'Weapon', SubHand: 'Off-hand', Helmet: 'Helm', Shoulder: 'Pauldrons', Torso: 'Breastplate', Pants: 'Greaves',
+  Gloves: 'Gloves', Boots: 'Boots', Cape: 'Cloak', Belt: 'Belt', Necklace: 'Necklace', Earring1: 'Earring', Earring2: 'Earring', Ring1: 'Ring', Ring2: 'Ring',
+  Bracelet1: 'Bracelet', Bracelet2: 'Bracelet', Amulet: 'Amulet', Rune1: 'Rune', Rune2: 'Rune', Arcana1: 'Arcana', Arcana2: 'Arcana', Arcana3: 'Arcana', Arcana4: 'Arcana', Arcana5: 'Arcana'});
 const GOD = ['STR', 'DEX', 'INT', 'CON', 'AGI', 'WIS', 'Justice', 'Freedom', 'Illusion', 'Life', 'Time', 'Destruction', 'Death', 'Wisdom', 'Destiny', 'Space'];
 // stats the character's base and god stats multiply (Might -> Attack +x%, ...): one extra point is worth more on a character with more %
 const MUL = {atk: 'atk%', def: 'def%', hp: 'hp%', crit: 'crit%', acc: 'acc%', eva: 'eva%', block: 'block%', critres: 'critres%', mp: 'mp%'};
@@ -60,7 +63,7 @@ const weightsReady = getJson(SRC + 'data/cpweights.json').then((w) => { W = w; }
 let R = null;
 const rollsReady = getJson(SRC + 'data/rolls.json').then((r) => { R = r; }).catch(() => { R = null; });
 const GRADE_ORDER = ['Common', 'Rare', 'Legend', 'Unique', 'Epic'];
-const GRADE_IT = {Common: 'Comune', Rare: 'Rara', Legend: 'Leggendaria', Unique: 'Unica', Epic: 'Mitica'};
+const GRADE_IT = LANG === 'en' ? {Common: 'Common', Rare: 'Rare', Legend: 'Legend', Unique: 'Unique', Epic: 'Epic'} : {Common: 'Comune', Rare: 'Rara', Legend: 'Leggendaria', Unique: 'Unica', Epic: 'Mitica'};
 const ACC = ['Necklace', 'Earrings', 'Ring', 'Bracelet', 'Belt', 'Amulet', 'Rune', 'Brooch'];
 // pool of the picked item: exact name, else the closest item of the same category and level (marked as an estimate)
 function poolOf(it) {
@@ -270,7 +273,8 @@ function drawCP() {
     dl.className = 'cpdelta ' + (t.cp > 0.5 ? 'up' : t.cp < -0.5 ? 'down' : '');
     dl.classList.remove('bump'); void dl.offsetWidth; dl.classList.add('bump');
   } else dl.hidden = true;
-  $('cpnote').textContent = EDITS.length && W ? `${W.provisional ? 'Stima provvisoria' : 'Simulato'}. Ufficiale: ${nf(base)}${t.unknown.length ? ' · alcune statistiche non hanno ancora un peso' : ''}`
+  $('cpnote').textContent = EDITS.length && W ? T(`${W.provisional ? 'Stima provvisoria' : 'Simulato'}. Ufficiale: ${nf(base)}${t.unknown.length ? ' · alcune statistiche non hanno ancora un peso' : ''}`,
+    `${W.provisional ? 'Provisional estimate' : 'Simulated'}. Official: ${nf(base)}${t.unknown.length ? ' · some stats have no weight yet' : ''}`)
     : W ? 'Valore ufficiale' : 'Valore ufficiale · i pesi del CP sono in calibrazione';
 }
 
@@ -303,8 +307,8 @@ function drawDoll() {
 // official equipment -> skill.skillList: category Active | Passive | Dp (= stigma), acquired, equip, skillLevel (incl. +levels from gear and Daevanion).
 // CP of a skill (data/cpweights.json 'skills', measured by the tracker). v2: 'lv' = CP of reaching each level, the same inside a band ('bands'), with
 // single levels that unlock an effect (stigma: 5, 10, 15, 20 — 14 -> 15 is +1,900 CP, 19 -> 20 +2,800). v1: 'lin' per level + 'over' above 20 + bonus 'at' 12/14/16/20.
-const SK_CAT = {Active: 'Attive', Dp: 'Stigma', Passive: 'Passive'};
-const SK_ONE = {Active: 'attiva', Dp: 'stigma', Passive: 'passiva'};
+const SK_CAT = T({Active: 'Attive', Dp: 'Stigma', Passive: 'Passive'}, {Active: 'Active', Dp: 'Stigma', Passive: 'Passive'});
+const SK_ONE = T({Active: 'attiva', Dp: 'stigma', Passive: 'passiva'}, {Active: 'active', Dp: 'stigma', Passive: 'passive'});
 const SK_MIN = {Active: 1, Passive: 1, Dp: 0}, SK_MAX = {Active: 25, Passive: 25, Dp: 20};   // caps seen on 450 characters: active 23, passive 25, stigma 20
 let SKTAB = 'Active';
 const skModel = (cat) => W?.skills?.[cat] || W?.skills?.Active || null;
@@ -333,17 +337,18 @@ function skillsButton() {
   const b = el('button', 'slot skslot'); b.type = 'button'; b.dataset.slot = 'skills';
   b.setAttribute('aria-pressed', String(PICK === 'skills'));
   if (EDITS.some((e) => e.kind === 'skill')) b.classList.add('edited');
-  const tx = el('span', 'tx'); tx.append(el('span', 'sl', 'Abilità · livelli totali'), el('span', 'nm', `${nf(skTotal('Active'))} attive · ${nf(skTotal('Dp'))} stigma · ${nf(skTotal('Passive'))} passive`));
+  const tx = el('span', 'tx'); tx.append(el('span', 'sl', 'Abilità · livelli totali'), el('span', 'nm', T(`${nf(skTotal('Active'))} attive · ${nf(skTotal('Dp'))} stigma · ${nf(skTotal('Passive'))} passive`, `${nf(skTotal('Active'))} active · ${nf(skTotal('Dp'))} stigma · ${nf(skTotal('Passive'))} passive`)));
   const badge = el('span', 'sklv'); badge.append(el('b', null, nf(skTotal())), el('small', null, 'livelli'));
   b.append(badge, tx);
-  b.setAttribute('aria-label', `Abilità: ${nf(skTotal())} livelli in totale; ${nf(skTotal('Active'))} attive, ${nf(skTotal('Dp'))} stigma, ${nf(skTotal('Passive'))} passive`);
+  b.setAttribute('aria-label', T(`Abilità: ${nf(skTotal())} livelli in totale; ${nf(skTotal('Active'))} attive, ${nf(skTotal('Dp'))} stigma, ${nf(skTotal('Passive'))} passive`,
+    `Skills: ${nf(skTotal())} levels in total; ${nf(skTotal('Active'))} active, ${nf(skTotal('Dp'))} stigma, ${nf(skTotal('Passive'))} passive`));
   b.addEventListener('click', () => { PICK = 'skills'; drawDoll(); drawInsp(); if (matchMedia('(max-width: 980px)').matches) $('insp').scrollIntoView({behavior: 'smooth', block: 'start'}); });
   return b;
 }
 function setSkill(s, lv) {
   const id = 'skill|' + s.id, from = s.skillLevel || 0;
   EDITS = EDITS.filter((e) => e.id !== id);
-  if (lv !== from) EDITS.push({id, slot: 'skills', kind: 'skill', label: `${s.category === 'Dp' ? 'Stigma' : 'Abilità'} · ${s.name}`, text: `livello ${from} → ${lv}`,
+  if (lv !== from) EDITS.push({id, slot: 'skills', kind: 'skill', label: `${s.category === 'Dp' ? 'Stigma' : T('Abilità', 'Skill')} · ${s.name}`, text: T(`livello ${from} → ${lv}`, `level ${from} → ${lv}`),
     from, to: lv, delta: {skillcp: skCP(s.category, from, lv)}});
   redraw();
 }
@@ -352,14 +357,14 @@ function skillTile(s) {
   const ic = el('span', 'skic'); if (s.icon) { const i = el('img'); i.src = s.icon; i.alt = ''; i.loading = 'lazy'; ic.append(i); }
   box.append(ic, el('span', 'skn', s.name));
   box.title = s.name;
-  if (!live) { box.append(el('small', 'skoff', s.acquired ? 'non equipaggiata' : `non acquisita · livello ${s.needLevel || '?'}`)); return box; }
+  if (!live) { box.append(el('small', 'skoff', s.acquired ? 'non equipaggiata' : T(`non acquisita · livello ${s.needLevel || '?'}`, `not acquired · level ${s.needLevel || '?'}`))); return box; }
   const st = el('div', 'skst'), lo = SK_MIN[s.category] ?? 1, hi = skHi(s);
   const minus = el('button', 'step sm', '−'), plus = el('button', 'step sm', '+');
   [minus, plus].forEach((x) => { x.type = 'button'; });
-  minus.setAttribute('aria-label', `Abbassa ${s.name}`); plus.setAttribute('aria-label', `Alza ${s.name}`);
+  minus.setAttribute('aria-label', T(`Abbassa ${s.name}`, `Lower ${s.name}`)); plus.setAttribute('aria-label', T(`Alza ${s.name}`, `Raise ${s.name}`));
   minus.disabled = lv <= lo; plus.disabled = lv >= hi;
   minus.addEventListener('click', () => setSkill(s, lv - 1)); plus.addEventListener('click', () => setSkill(s, lv + 1));
-  const n = el('b', 'sknum', String(lv)); n.setAttribute('aria-label', `livello ${lv}`);
+  const n = el('b', 'sknum', String(lv)); n.setAttribute('aria-label', T(`livello ${lv}`, `level ${lv}`));
   st.append(minus, n, plus);
   if (ed) { const c = chip(editDelta(ed)); c.textContent = c.textContent.replace(/^≈ /, '').replace(/ CP$/, ''); c.classList.add('skchip'); c.title = 'Combat Power di questo cambio (stima)'; st.append(c); }
   // progress to 20 with the unlock levels marked
@@ -367,7 +372,7 @@ function skillTile(s) {
   const fill = el('i'); fill.style.width = `${Math.min(lv, 20) / 20 * 100}%`; bar.append(fill);
   for (const t of skJumps(s.category)) if (t < 20) { const k = el('b', lv >= t ? 'on' : ''); k.style.left = `${t / 20 * 100}%`; bar.append(k); }
   const nx = lv < hi ? skCP(s.category, lv, lv + 1) : null, jump = lv < hi && skJump(s.category, lv + 1);
-  const next = el('small', 'sknext' + (jump ? ' jump' : ''), lv >= hi ? 'livello massimo' : nx == null ? '' : `livello ${lv + 1}: ≈ +${nf(Math.round(nx))} CP${jump ? ' · sblocca un effetto' : ''}`);
+  const next = el('small', 'sknext' + (jump ? ' jump' : ''), lv >= hi ? 'livello massimo' : nx == null ? '' : T(`livello ${lv + 1}: ≈ +${nf(Math.round(nx))} CP${jump ? ' · sblocca un effetto' : ''}`, `level ${lv + 1}: ≈ +${nf(Math.round(nx))} CP${jump ? ' · unlocks an effect' : ''}`));
   box.append(st, bar, next);
   if (jump) box.classList.add('nearjump');
   return box;
@@ -376,13 +381,13 @@ function drawSkills(box) {
   const L = CH.skills || [], byLv = (a, b) => (b.skillLevel || 0) - (a.skillLevel || 0);
   const worth = skLive().reduce((a, s) => a + (skV(s.category, skLevel(s)) || 0), 0);
   const head = el('div', 'ihead'), t = el('div');
-  t.append(el('h3', null, 'Abilità'), el('p', 'meta', [CH.profile.className, `${nf(skTotal())} livelli in totale`, W?.skills ? `valgono ≈ ${nf(Math.round(worth / 100) * 100)} CP` : ''].filter(Boolean).join(' · ')));
+  t.append(el('h3', null, 'Abilità'), el('p', 'meta', [CH.profile.className, T(`${nf(skTotal())} livelli in totale`, `${nf(skTotal())} levels in total`), W?.skills ? T(`valgono ≈ ${nf(Math.round(worth / 100) * 100)} CP`, `worth ≈ ${nf(Math.round(worth / 100) * 100)} CP`) : ''].filter(Boolean).join(' · ')));
   head.append(t);
   // the three totals, always visible
   const tots = el('div', 'sktots');
   for (const c of ['Active', 'Dp', 'Passive']) {
     const b = el('button', null); b.type = 'button'; b.setAttribute('aria-pressed', String(SKTAB === c));
-    b.append(el('span', null, SK_CAT[c]), el('b', null, nf(skTotal(c))), el('small', null, `livelli · ${L.filter((s) => s.category === c && skCounts(s)).length} abilità`));
+    b.append(el('span', null, SK_CAT[c]), el('b', null, nf(skTotal(c))), el('small', null, T(`livelli · ${L.filter((s) => s.category === c && skCounts(s)).length} abilità`, `levels · ${L.filter((s) => s.category === c && skCounts(s)).length} skills`)));
     if (EDITS.some((e) => e.kind === 'skill' && L.find((s) => 'skill|' + s.id === e.id)?.category === c)) b.classList.add('edited');
     b.addEventListener('click', () => { SKTAB = c; drawInsp(); });
     tots.append(b);
@@ -394,34 +399,39 @@ function drawSkills(box) {
     .map((x) => ({...x, cp: skCP(x.s.category, x.lv, x.lv + 1)})).filter((x) => x.cp != null).sort((a, b) => b.cp - a.cp)[0];
   if (best && W?.skills) {
     const p = el('p', 'skbest');
-    p.append('Il prossimo livello che rende di più: ', el('b', null, best.s.name), ` (${SK_ONE[best.s.category]}, ${best.lv} → ${best.lv + 1}) ≈ +${nf(Math.round(best.cp))} CP.`);
+    p.append(T('Il prossimo livello che rende di più: ', 'The next level worth the most: '), el('b', null, best.s.name), ` (${SK_ONE[best.s.category]}, ${best.lv} → ${best.lv + 1}) ≈ +${nf(Math.round(best.cp))} CP.`);
     parts.push(p);
   }
   const m = skModel(SKTAB);
-  const jumps = skJumps(SKTAB), and = (a) => a.join(', ').replace(/, (\d+)$/, ' e $1');
+  const jumps = skJumps(SKTAB), and = (a) => a.join(', ').replace(/, (\d+)$/, T(' e $1', ' and $1'));
   if (m?.lv && m.bands) {
     // the measured scale: one pill per band ('6–9 · 182 l'uno') and per unlock level ('10° · +1.187', gold)
-    const sc = el('div', 'skscale'); sc.setAttribute('role', 'list'); sc.setAttribute('aria-label', `CP per livello, ${SK_CAT[SKTAB]}`);
+    const sc = el('div', 'skscale'); sc.setAttribute('role', 'list'); sc.setAttribute('aria-label', T(`CP per livello, ${SK_CAT[SKTAB]}`, `CP per level, ${SK_CAT[SKTAB]}`));
     for (const b of m.bands) {
       const lo = Array.isArray(b) ? b[0] : b, hi = Array.isArray(b) ? b[1] : b;
       if (lo > (SK_MAX[SKTAB] ?? 25)) continue;
       const one = !Array.isArray(b), j = one && skJump(SKTAB, lo), x = el('span', j ? 'j' : null); x.setAttribute('role', 'listitem');
-      x.append(el('b', null, one ? `${lo}°` : lo > 20 ? 'oltre il 20' : `${lo}–${Math.min(hi, SK_MAX[SKTAB] ?? 25)}`), ` ${one ? '+' : ''}${nf(skLv(m, lo))}${one ? '' : ' l\'uno'}`);
+      x.append(el('b', null, one ? T(`${lo}°`, `Lv ${lo}`) : lo > 20 ? T('oltre il 20', 'above 20') : `${lo}–${Math.min(hi, SK_MAX[SKTAB] ?? 25)}`), ` ${one ? '+' : ''}${nf(skLv(m, lo))}${one ? '' : T(' l\'uno', ' each')}`);
       sc.append(x);
     }
-    parts.push(el('p', 'help', `${SK_CAT[SKTAB]}: CP che dà ogni livello${jumps.length ? `; a ${and(jumps)} l'abilità sblocca un effetto e il CP salta` : ''}. ` +
-      'Il livello comprende i +livelli da equipaggiamento e Daevanion. Misurato sui cambi reali dei giocatori.'), sc);
+    parts.push(el('p', 'help', T(`${SK_CAT[SKTAB]}: CP che dà ogni livello${jumps.length ? `; a ${and(jumps)} l'abilità sblocca un effetto e il CP salta` : ''}. ` +
+      'Il livello comprende i +livelli da equipaggiamento e Daevanion. Misurato sui cambi reali dei giocatori.',
+      `${SK_CAT[SKTAB]}: the CP each level gives${jumps.length ? `; at ${and(jumps)} the skill unlocks an effect and CP jumps` : ''}. ` +
+      'The level includes the +levels from gear and Daevanion. Measured on real players\' changes.')), sc);
   } else {
-    parts.push(el('p', 'help', m ? `${SK_CAT[SKTAB]}: ogni livello vale circa ${nf(m.lin)} CP${m.over ? ` (oltre il 20: ${nf(m.over)})` : ''}` +
+    parts.push(el('p', 'help', !m ? T('Il valore delle abilità è in calibrazione.', 'Skill values are being calibrated.') : T(`${SK_CAT[SKTAB]}: ogni livello vale circa ${nf(m.lin)} CP${m.over ? ` (oltre il 20: ${nf(m.over)})` : ''}` +
       (jumps.length ? `, ma il CP salta quando un'abilità arriva a ${and(jumps)}: sono i livelli che sbloccano un effetto in più (${jumps.map((x) => `${x}° ≈ +${nf(Math.round(skCP(SKTAB, x - 1, x)))}`).join(', ')}).` : '.') +
-      ` Il livello comprende i +livelli da equipaggiamento e Daevanion. Stima dai cambi reali dei giocatori, si affina da sola.` : 'Il valore delle abilità è in calibrazione.'));
+      ` Il livello comprende i +livelli da equipaggiamento e Daevanion. Stima dai cambi reali dei giocatori, si affina da sola.`,
+      `${SK_CAT[SKTAB]}: each level is worth about ${nf(m.lin)} CP${m.over ? ` (above 20: ${nf(m.over)})` : ''}` +
+      (jumps.length ? `, but CP jumps when a skill reaches ${and(jumps)}: those levels unlock an extra effect (${jumps.map((x) => `Lv ${x} ≈ +${nf(Math.round(skCP(SKTAB, x - 1, x)))}`).join(', ')}).` : '.') +
+      ` The level includes the +levels from gear and Daevanion. Estimated from real players' changes, it refines itself.`)));
   }
   const grid = el('div', 'sks'), mine = L.filter((s) => s.category === SKTAB);
   grid.append(...mine.filter(skCounts).sort(byLv).map(skillTile));
   parts.push(grid);
   const off = mine.filter((s) => !skCounts(s));
   if (off.length) {
-    const d = el('details', 'skmore'); d.append(el('summary', null, `Stigma non equipaggiate o non acquisite (${off.length})`));
+    const d = el('details', 'skmore'); d.append(el('summary', null, T(`Stigma non equipaggiate o non acquisite (${off.length})`, `Stigmas not equipped or not acquired (${off.length})`)));
     const g2 = el('div', 'sks'); g2.append(...off.sort(byLv).map(skillTile)); d.append(g2, el('p', 'help', 'Contano per il Combat Power solo quando le equipaggi.'));
     parts.push(d);
   }
@@ -451,7 +461,7 @@ function chip(delta) {
 }
 const perText = (k) => { const pp = perPoint(k); return pp != null && W ? `1${k.endsWith('%') ? '%' : ''} = ${nf(pp, pp < 10 ? 2 : 1)} CP` : ''; };
 function undoBtn(id, label) {
-  const u = el('button', 'undo', 'Annulla'); u.type = 'button'; u.setAttribute('aria-label', `Annulla la modifica a ${label}`);
+  const u = el('button', 'undo', 'Annulla'); u.type = 'button'; u.setAttribute('aria-label', T(`Annulla la modifica a ${label}`, `Undo the change to ${label}`));
   u.addEventListener('click', () => { EDITS = EDITS.filter((e) => e.id !== id); redraw(); });
   return u;
 }
@@ -482,7 +492,7 @@ function skillChoices(it) {
   return (CH.skills || []).filter((k) => k.category === cat && !seen.has(k.name) && seen.add(k.name)).map((k) => ({name: k.name, cat}));
 }
 function subRow(it, idx, orig, pool, random, taken) {
-  const id = `${PICK}|sub|${idx}`, ed = EDITS.find((e) => e.id === id), label = `riga ${idx + 1}`;
+  const id = `${PICK}|sub|${idx}`, ed = EDITS.find((e) => e.id === id), label = T(`riga ${idx + 1}`, `line ${idx + 1}`);
   const row = el('div', 'srow' + (ed ? ' changed' : ''));
   const rows = (pool?.pool || []).slice().sort((a, b) => b[4] - a[4]);
   const rOf = (n) => rows.find((r) => r[0] === n);
@@ -498,7 +508,7 @@ function subRow(it, idx, orig, pool, random, taken) {
   const cur = ed ? ed.to : orig.kind === 'skill' ? {kind: 'skill', name: orig.name, level: orig.level, cat: orig.cat} : {kind: 'stat', name: orig.name, raw: ov};
   const isSkill = cur.kind === 'skill', r = isSkill ? null : rOf(cur.name), pct = r ? r[3] : (!isSkill && opct);
   // the menu: the stats of the pool, then the class skills this slot can roll
-  const sel = el('select', 'rollk'); sel.setAttribute('aria-label', `Statistica o abilità della ${label}`);
+  const sel = el('select', 'rollk'); sel.setAttribute('aria-label', T(`Statistica o abilità della ${label}`, `Stat or skill of ${label}`));
   const gS = el('optgroup'); gS.label = 'Statistiche';
   const names = (rows.length ? rows.map((x) => x[0]) : ROLLS.slice()).filter((n) => n === cur.name || !taken?.has(n));
   if (!isSkill && !names.includes(cur.name)) names.unshift(cur.name);
@@ -511,14 +521,15 @@ function subRow(it, idx, orig, pool, random, taken) {
   sel.append(gS); if (sk.length) sel.append(gK);
   sel.value = (isSkill ? 'skill:' : 'stat:') + cur.name;
   const inp = el('input', 'rollv'); inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = pct ? '0.1' : '1';
-  inp.value = String(isSkill ? cur.level : cur.raw); inp.setAttribute('aria-label', isSkill ? `Livello di ${cur.name}` : `Valore di ${cur.name}`);
+  inp.value = String(isSkill ? cur.level : cur.raw); inp.setAttribute('aria-label', isSkill ? T(`Livello di ${cur.name}`, `Level of ${cur.name}`) : T(`Valore di ${cur.name}`, `Value of ${cur.name}`));
   if (isSkill) { inp.min = 1; inp.max = maxLv; } else if (r) { inp.min = r[1]; inp.max = r[2]; }
   const slide = el('input', 'rolls'); slide.type = 'range';
-  if (r) { slide.min = r[1]; slide.max = r[2]; slide.step = pct ? '0.1' : '1'; slide.value = String(cur.raw); slide.setAttribute('aria-label', `Valore di ${cur.name} nel suo intervallo`); }
+  if (r) { slide.min = r[1]; slide.max = r[2]; slide.step = pct ? '0.1' : '1'; slide.value = String(cur.raw); slide.setAttribute('aria-label', T(`Valore di ${cur.name} nel suo intervallo`, `Value of ${cur.name} within its range`)); }
   else slide.hidden = true;
   const sp = skillPool(it);
-  const info = el('span', 'rinfo', isSkill ? `abilità di classe · ${skillCat(it) === 'Active' ? 'attiva' : 'passiva'}${sp ? ` · livello massimo ${sp.max}${sp.each ? ` · ognuna esce nel ${nf(sp.each, 1)}% dei roll abilità` : ''}` : ''}`
-    : r ? `${nf(r[1], 1)}${pct ? '%' : ''} – ${nf(r[2], 1)}${pct ? '%' : ''} · ${nf(r[4], 1)}% di uscire` : rows.length ? 'non in questo pool' : 'intervallo non ancora disponibile');
+  const info = el('span', 'rinfo', isSkill ? T(`abilità di classe · ${skillCat(it) === 'Active' ? 'attiva' : 'passiva'}${sp ? ` · livello massimo ${sp.max}${sp.each ? ` · ognuna esce nel ${nf(sp.each, 1)}% dei roll abilità` : ''}` : ''}`,
+    `class skill · ${skillCat(it) === 'Active' ? 'active' : 'passive'}${sp ? ` · max level ${sp.max}${sp.each ? ` · each comes out in ${nf(sp.each, 1)}% of skill rolls` : ''}` : ''}`)
+    : r ? `${nf(r[1], 1)}${pct ? '%' : ''} – ${nf(r[2], 1)}${pct ? '%' : ''} · ${nf(r[4], 1)}% ${T('di uscire', 'chance')}` : rows.length ? 'non in questo pool' : 'intervallo non ancora disponibile');
   const same = (to) => to.kind === orig.kind && to.name === orig.name && (to.kind === 'skill' ? to.level === orig.level : to.raw === ov);
   const commit = (to) => {
     if (to.kind === 'stat') {
@@ -539,7 +550,7 @@ function subRow(it, idx, orig, pool, random, taken) {
   slide.addEventListener('change', () => commit({kind: 'stat', name: cur.name, raw: num(slide.value)}));
   const right = el('span', 'rgt');
   if (ed) right.append(chip(editDelta(ed)), undoBtn(id, label));
-  else right.append(el('span', 'per', isSkill ? (() => { const s = (CH.skills || []).find((k) => k.name === cur.name), l = s?.skillLevel || 0, x = W ? skCP(s?.category || cur.cat, l, l + 1) : null; return x != null ? `+1 livello ≈ ${nf(Math.round(x))} CP` : 'valore in misura'; })() : perText(key(cur.name, pct ? '1%' : '1'))));
+  else right.append(el('span', 'per', isSkill ? (() => { const s = (CH.skills || []).find((k) => k.name === cur.name), l = s?.skillLevel || 0, x = W ? skCP(s?.category || cur.cat, l, l + 1) : null; return x != null ? `+1 ${T('livello', 'level')} ≈ ${nf(Math.round(x))} CP` : 'valore in misura'; })() : perText(key(cur.name, pct ? '1%' : '1'))));
   const ctl = el('div', 'rctl'); ctl.append(slide, info);
   row.append(el('span', 'lbl', label), sel, inp, el('span', 'unit', pct ? '%' : isSkill ? 'Lv' : ''), right, ctl);
   return row;
@@ -553,38 +564,38 @@ function stoneKind(it) {
 }
 // stone values: data/rolls.json, plus whatever this character already has mounted (so the menus are never empty)
 function stoneTable(kind) {
-  const T = {};
-  const add = (g, n, v) => { ((T[g] ||= {})[n] ||= []); if (!T[g][n].includes(v)) T[g][n].push(v); };
+  const tab = {};
+  const add = (g, n, v) => { ((tab[g] ||= {})[n] ||= []); if (!tab[g][n].includes(v)) tab[g][n].push(v); };
   for (const [g, st] of Object.entries(R?.stones?.[kind] || {})) for (const [n, vs] of Object.entries(st)) vs.forEach((v) => add(g, n, v));
   for (const x of CH?.items || []) if (stoneKind(x) === kind) for (const st of x.magicStoneStat || []) add(st.grade || 'Common', st.name, num(st.value));
-  for (const g of Object.values(T)) for (const vs of Object.values(g)) vs.sort((a, b) => a - b);
-  return T;
+  for (const g of Object.values(tab)) for (const vs of Object.values(g)) vs.sort((a, b) => a - b);
+  return tab;
 }
 function stoneRow(it, idx, orig) {
-  const id = `${PICK}|stone|${idx}`, ed = EDITS.find((e) => e.id === id), label = orig ? `pietra ${idx + 1}` : `slot libero`;
-  const T = stoneTable(stoneKind(it));
+  const id = `${PICK}|stone|${idx}`, ed = EDITS.find((e) => e.id === id), label = orig ? T(`pietra ${idx + 1}`, `stone ${idx + 1}`) : T('slot libero', 'empty slot');
+  const ST = stoneTable(stoneKind(it));      // values that exist, per grade and stat
   const cur = ed ? ed.to : orig ? {grade: orig.grade || 'Common', name: orig.name, raw: num(orig.value)} : null;
   const row = el('div', 'srow stone' + (ed ? ' changed' : '') + (cur ? ' gr-' + (GRADE[cur.grade] || 'white') : ' free'));
-  const grades = GRADE_ORDER.filter((g) => T[g]);
-  const gsel = el('select', 'rollg'); gsel.setAttribute('aria-label', `Grado della ${label}`);
+  const grades = GRADE_ORDER.filter((g) => ST[g]);
+  const gsel = el('select', 'rollg'); gsel.setAttribute('aria-label', T(`Grado della ${label}`, `Grade of ${label}`));
   if (!cur) gsel.append(Object.assign(el('option', null, 'Vuoto'), {value: ''}));
   for (const g of grades) gsel.append(Object.assign(el('option', null, GRADE_IT[g] || g), {value: g}));
   if (cur && !grades.includes(cur.grade)) gsel.append(Object.assign(el('option', null, GRADE_IT[cur.grade] || cur.grade), {value: cur.grade}));
   gsel.value = cur ? cur.grade : '';
-  const stats = cur ? Object.keys(T[cur.grade] || {}) : [];
+  const stats = cur ? Object.keys(ST[cur.grade] || {}) : [];
   if (cur && !stats.includes(cur.name)) stats.unshift(cur.name);
-  const ssel = el('select', 'rollk'); ssel.setAttribute('aria-label', `Statistica della ${label}`); ssel.disabled = !cur;
+  const ssel = el('select', 'rollk'); ssel.setAttribute('aria-label', T(`Statistica della ${label}`, `Stat of ${label}`)); ssel.disabled = !cur;
   for (const n of stats) ssel.append(Object.assign(el('option', null, n), {value: n}));
   if (cur) ssel.value = cur.name;
-  const vals = cur ? (T[cur.grade]?.[cur.name] || [cur.raw]) : [];
+  const vals = cur ? (ST[cur.grade]?.[cur.name] || [cur.raw]) : [];
   if (cur && !vals.includes(cur.raw)) vals.push(cur.raw);
-  const vsel = el('select', 'rollv'); vsel.setAttribute('aria-label', `Valore della ${label}`); vsel.disabled = !cur;
+  const vsel = el('select', 'rollv'); vsel.setAttribute('aria-label', T(`Valore della ${label}`, `Value of ${label}`)); vsel.disabled = !cur;
   for (const v of vals.slice().sort((a, b) => a - b)) vsel.append(Object.assign(el('option', null, '+' + nf(v, 1)), {value: String(v)}));
   if (cur) vsel.value = String(cur.raw);
   const from = orig ? {k: key(orig.name, orig.value), v: num(orig.value)} : null;
   const commit = (grade, name, value) => {
     if (!grade) { EDITS = EDITS.filter((e) => e.id !== id); redraw(); return; }
-    const pool = T[grade] || {};
+    const pool = ST[grade] || {};
     if (!pool[name]) name = Object.keys(pool).includes(cur?.name) ? cur.name : Object.keys(pool)[0];
     const vs = pool[name] || [value];
     if (!vs.includes(value)) value = vs[vs.length - 1];        // a new grade or stat starts at its best value
@@ -611,7 +622,7 @@ function drawInsp() {
   const ic = el('span', 'ic big g-' + g); if (it.icon) { const i = el('img'); i.src = it.icon; i.alt = ''; ic.append(i); }
   const t = el('div');
   t.append(el('h3', 'g-' + g, it.name || '—'));
-  t.append(el('p', 'meta', [SLOT_IT[PICK], it.categoryName, it.level ? `livello ${it.level}` : '', it.gradeName].filter(Boolean).join(' · ')));
+  t.append(el('p', 'meta', [SLOT_IT[PICK], it.categoryName, it.level ? T(`livello ${it.level}`, `level ${it.level}`) : '', it.gradeName].filter(Boolean).join(' · ')));
   head.append(ic, t);
   const parts = [head];
 
@@ -639,14 +650,14 @@ function drawInsp() {
       const r = el('div', 'mrow');
       const tot = num(s.value) + num(s.extra), pct = isPct(s.value);
       r.append(el('span', 'lbl', s.name), el('b', null, nf(tot, 1) + (pct ? '%' : '')));
-      if (num(s.extra)) r.append(el('small', 'muted', `${nf(num(s.value), 1)} + ${nf(num(s.extra), 1)} dal potenziamento`));
-      if (s.minValue) r.append(el('small', 'muted', `minimo ${s.minValue}`));
-      if (ed?.preview?.[s.name] != null && ed.preview[s.name] !== tot) r.append(el('small', 'muted', `→ ${nf(ed.preview[s.name], 1)}${pct ? '%' : ''} a +${ed.to}`));
+      if (num(s.extra)) r.append(el('small', 'muted', T(`${nf(num(s.value), 1)} + ${nf(num(s.extra), 1)} dal potenziamento`, `${nf(num(s.value), 1)} + ${nf(num(s.extra), 1)} from enchantment`)));
+      if (s.minValue) r.append(el('small', 'muted', T(`minimo ${s.minValue}`, `minimum ${s.minValue}`)));
+      if (ed?.preview?.[s.name] != null && ed.preview[s.name] !== tot) r.append(el('small', 'muted', `→ ${nf(ed.preview[s.name], 1)}${pct ? '%' : ''} ${T('a', 'at')} +${ed.to}`));
       sec.append(r);
     }
     parts.push(sec);
   }
-  for (const s of it.surpassStats || []) parts.push(el('p', 'meta', `Superamento: ${s.name} ${s.value}`));
+  for (const s of it.surpassStats || []) parts.push(el('p', 'meta', `${T('Superamento', 'Breakthrough')}: ${s.name} ${s.value}`));
 
   const sub = it.subStats || [], pool = poolOf(it);
   if (sub.length || it.subStatCount || it.subSkills?.length) {
@@ -654,7 +665,8 @@ function drawInsp() {
     // rollable = the official flag; without it, trust the pool (MetaBot lists 0 random stats for fixed pieces)
     const random = it.subStatRandom === true || (!!pool?.pool?.length && !pool.near);
     sec.append(el('p', 'help', !random ? 'Questo pezzo ha sotto-statistiche fisse: non si rollano.'
-      : pool?.pool?.length ? `Ogni riga può essere una statistica del pool di questo pezzo (valore nel suo intervallo reale) o un'abilità di classe +1. Cambiando statistica tieni la stessa qualità del roll.${pool.near ? ` Pool preso da ${pool.near} (stesso tipo): gli intervalli possono variare un po'.` : ''}`
+      : pool?.pool?.length ? T(`Ogni riga può essere una statistica del pool di questo pezzo (valore nel suo intervallo reale) o un'abilità di classe +1. Cambiando statistica tieni la stessa qualità del roll.${pool.near ? ` Pool preso da ${pool.near} (stesso tipo): gli intervalli possono variare un po'.` : ''}`,
+        `Each line can be a stat from this piece's pool (value within its real range) or a class skill +1. Changing the stat keeps the same roll quality.${pool.near ? ` Pool taken from ${pool.near} (same type): ranges may differ a little.` : ''}`)
       : 'Il pool di questo pezzo non è ancora disponibile: puoi scegliere qualsiasi statistica e valore.'));
     // one list of soul-bind lines: stats first, then skills (they share the slots)
     const lines = [...sub.map((x) => ({kind: 'stat', name: x.name, value: x.value})),
@@ -662,7 +674,7 @@ function drawInsp() {
     const curName = (i) => EDITS.find((e) => e.id === `${PICK}|sub|${i}`)?.to.name || lines[i].name;
     lines.forEach((l, i) => sec.append(subRow(it, i, l, random ? pool : null, random, new Set(lines.map((_, j) => j !== i ? curName(j) : null).filter(Boolean)))));
     const tot = Math.max(it.subStatCount || 0, pool?.n || 0);
-    if (random && tot > lines.length) sec.append(el('p', 'muted', `${tot - lines.length} righe ancora da sbloccare su ${tot}.`));
+    if (random && tot > lines.length) sec.append(el('p', 'muted', T(`${tot - lines.length} righe ancora da sbloccare su ${tot}.`, `${tot - lines.length} of ${tot} lines still locked.`)));
     parts.push(sec);
   }
   const st = it.magicStoneStat || [];
@@ -673,10 +685,10 @@ function drawInsp() {
     for (let i = st.length; i < (it.magicStoneSlotCount || 0); i++) sec.append(stoneRow(it, i, null));
     parts.push(sec);
   }
-  if (it.godStoneSlotCount) parts.push(el('p', 'meta', `Pietra divina: ${it.godStoneStat?.length ? it.godStoneStat.map((x) => x.name).join(', ') : 'slot vuoto'}`));
+  if (it.godStoneSlotCount) parts.push(el('p', 'meta', `${T('Pietra divina', 'God stone')}: ${it.godStoneStat?.length ? it.godStoneStat.map((x) => x.name).join(', ') : T('slot vuoto', 'empty slot')}`));
   if (it.set?.name) {
-    const sec = el('section', 'blk'); sec.append(el('h4', null, `Set ${it.set.name} · ${it.set.equippedCount || 0} pezzi`));
-    for (const b of it.set.bonuses || []) sec.append(el('p', 'meta', `${b.count || b.equipCount || ''} pezzi: ${(b.descs || b.statList || []).map((x) => x.desc || x).join(', ') || b.desc || ''}`));
+    const sec = el('section', 'blk'); sec.append(el('h4', null, `Set ${it.set.name} · ${it.set.equippedCount || 0} ${T('pezzi', 'pieces')}`));
+    for (const b of it.set.bonuses || []) sec.append(el('p', 'meta', `${b.count || b.equipCount || ''} ${T('pezzi', 'pieces')}: ${(b.descs || b.statList || []).map((x) => x.desc || x).join(', ') || b.desc || ''}`));
     parts.push(sec);
   }
   if (it.sources?.length) parts.push(el('p', 'meta', 'Si ottiene da: ' + it.sources.join(', ')));
@@ -697,7 +709,7 @@ function setEnchant(it, lv) {
       const kk = key(s.name, s.value); delta[kk] = (delta[kk] || 0) + (a - b);
     }
     EDITS = EDITS.filter((e) => e.id !== id);
-    EDITS.push({id, slot, kind: 'enchant', label: `${SLOT_IT[slot]} · potenziamento`, text: `+${cur} → +${lv}`, from: cur, to: lv, delta, preview});
+    EDITS.push({id, slot, kind: 'enchant', label: `${SLOT_IT[slot]} · ${T('potenziamento', 'enchantment')}`, text: `+${cur} → +${lv}`, from: cur, to: lv, delta, preview});
     redraw();
   }).catch(() => { $('cpnote').textContent = 'Non riesco a leggere le statistiche a quel livello. Riprova.'; });
 }
@@ -712,7 +724,7 @@ function drawLedger() {
   for (const e of EDITS) {
     const li = el('li');
     const t = el('div'); t.append(el('b', null, e.label), el('small', null, e.text));
-    const x = el('button', 'undo', 'Annulla'); x.type = 'button'; x.setAttribute('aria-label', `Annulla: ${e.label}`);
+    const x = el('button', 'undo', 'Annulla'); x.type = 'button'; x.setAttribute('aria-label', `${T('Annulla', 'Undo')}: ${e.label}`);
     x.addEventListener('click', () => { EDITS = EDITS.filter((y) => y !== e); redraw(); });
     li.append(t, chip(editDelta(e)), x); list.append(li);
   }
@@ -755,9 +767,12 @@ function drawWorth() {
   const note = W.provisional
     ? el('p', 'muted prov', 'Stima provvisoria: la community coreana ha ricostruito quanto CP dà ogni statistica; confrontandola con 450 personaggi europei va moltiplicata per circa 5 (le percentuali difensive, come Damage Tolerance, molto meno: circa 1,6). ' +
       'È indicativa (su una singola statistica può sbagliare anche della metà): stiamo misurando i valori veri sui cambi reali dei giocatori e la tabella si aggiornerà da sola.')
-    : el('p', 'muted', `Misurato su ${nf(W.events)} cambi reali di circa 2.000 personaggi seguiti ogni 2 ore` +
+    : el('p', 'muted', T(`Misurato su ${nf(W.events)} cambi reali di circa 2.000 personaggi seguiti ogni 2 ore` +
       `${W.cv?.new ? `: su personaggi esclusi dal calcolo sbaglia di ±${nf(W.cv.new.median)} CP a cambio (errore tipico)` : `. Errore tipico ±${nf(W.holdout_median_abs_err || W.median_abs_err)} CP su un cambio`}. ` +
-      `Per te i valori di Attack, Critical Hit, Defense… includono le tue percentuali e la parte che l'armeria non mostra.${when && !isNaN(when) ? ' Aggiornato il ' + when.toLocaleDateString(LOCALE) + '.' : ''}`);
+      `Per te i valori di Attack, Critical Hit, Defense… includono le tue percentuali e la parte che l'armeria non mostra.${when && !isNaN(when) ? ' Aggiornato il ' + when.toLocaleDateString(LOCALE) + '.' : ''}`,
+      `Measured on ${nf(W.events)} real changes of about 2,000 characters followed every 2 hours` +
+      `${W.cv?.new ? `: on characters left out of the fit it misses by ±${nf(W.cv.new.median)} CP per change (typical error)` : `. Typical error ±${nf(W.holdout_median_abs_err || W.median_abs_err)} CP per change`}. ` +
+      `For you, Attack, Critical Hit, Defense… include your percentages and the part the armory doesn't show.${when && !isNaN(when) ? ' Updated ' + when.toLocaleDateString(LOCALE) + '.' : ''}`));
   const star = el('p', 'muted', W.version >= 2 ? '* misurata su pochi cambi (meno di 20): indicativa.' : '* stima più grezza: la tabella coreana non le elenca. PvP e Flight Power non contano per il Combat Power.');
   // real totals: makes Might, Destruction, Justice… exact for this character
   const real = realTotals(), form = el('div', 'realbox');

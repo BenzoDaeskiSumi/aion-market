@@ -17,7 +17,7 @@ Promise.all([get(SRC + 'data/settings.json'), get(SRC + 'data/icons.json').catch
 // page heading: what you are looking at, and on which server when that matters
 function paintTitle() {
   const sn = srvSel.selectedOptions[0]?.textContent || '';
-  const t = {market: `Market di ${sn}`, craft: `Crafting su ${sn}`, db: 'Database degli oggetti', char: 'Personaggi'}[VIEW] || `Market di ${sn}`;
+  const t = {market: `Market di ${sn}`, craft: `Crafting su ${sn}`, db: 'Database degli oggetti'}[VIEW] || `Market di ${sn}`;
   document.getElementById('pagetitle').textContent = t; document.title = `${t} · Aion 2 Market Italia`;
 }
 { const dt = drawTable; drawTable = function () { dt(); paintTitle(); }; }
@@ -29,6 +29,11 @@ function drawCompare(r) {
   const box = document.getElementById('xserver');
   if (!r || VIEW !== 'market') { box.hidden = true; return; }
   box.hidden = false; box.replaceChildren();
+  // gathering materials: the map rings every node that gives it (mappa.html?item=<name> opens the region with the most nodes)
+  if (r.category === 'Gathering Material') {
+    const a = Object.assign(document.createElement('a'), {className: 'tbtn wide maplink', href: `mappa.html?item=${encodeURIComponent(r.item)}`, textContent: 'Dove si raccoglie: apri la mappa'});
+    box.appendChild(a);
+  }
   const h = document.createElement('h3'); h.textContent = 'Sugli altri server'; box.appendChild(h);
   const state = XS.get(r.item);
   if (!state) {

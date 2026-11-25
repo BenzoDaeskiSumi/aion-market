@@ -60,7 +60,6 @@ function drawCraftCats() {
 function drawCats() {
   if (VIEW === 'craft') return drawCraftCats();
   if (VIEW === 'db') return drawDbCats();
-  if (VIEW === 'char') return document.getElementById('cats').replaceChildren();
   const counts = d3.rollup(ITEMS, (v) => v.length, (r) => r.category);
   const nav = document.getElementById('cats'); nav.replaceChildren();
   const mk = (cls, label, n, pressed) => {
@@ -98,12 +97,9 @@ function drawCats() {
 
 /* ---------- table ---------- */
 function drawTable() {
-  const craft = VIEW === 'craft', db = VIEW === 'db', ch = VIEW === 'char';
-  document.getElementById('maintab').hidden = craft || db || ch; document.getElementById('crafttab').hidden = !craft;
+  const craft = VIEW === 'craft', db = VIEW === 'db';
+  document.getElementById('maintab').hidden = craft || db; document.getElementById('crafttab').hidden = !craft;
   document.getElementById('dbtab').hidden = !db; if (!db) document.getElementById('dbmore').hidden = true;
-  document.getElementById('chartab').hidden = !ch; if (!ch) document.getElementById('charmore').hidden = true;
-  document.getElementById('charsrv').hidden = !ch; sideBtn.style.display = ch ? 'none' : '';
-  document.getElementById('win').classList.toggle('charview', ch);
   document.getElementById('win').classList.toggle('craftview', craft || db);
   document.getElementById('win').classList.toggle('dbview', db);
   document.getElementById('dealfilter').hidden = VIEW !== 'deals';
@@ -111,11 +107,10 @@ function drawTable() {
   document.querySelectorAll('#craftkind button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === CKIND)));
   document.querySelectorAll('.tabs [data-view]').forEach((t) => { if (t.dataset.view === VIEW) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
   document.querySelectorAll('#dealfilter button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.deal === DEAL)));
-  document.getElementById('grades').style.display = craft || ch ? 'none' : ''; naBtn.style.display = craft || db || ch ? 'none' : '';
-  favBtnEl.style.display = db || ch ? 'none' : '';
+  document.getElementById('grades').style.display = craft ? 'none' : ''; naBtn.style.display = craft || db ? 'none' : '';
+  favBtnEl.style.display = db ? 'none' : '';
   if (craft) return drawCraft();
   if (db) return drawDb();
-  if (ch) return drawChars();
   const term = fold(document.getElementById('q').value.trim());
   const dealSig = DEAL === 'buy' ? 'Compra per rivendere' : 'Vendi ora';
   const rows = ITEMS.filter((r) => inSel(r) && GRADES_ON.has(r.grade) && (VIEW !== 'deals' || r.signal === dealSig) && (showNA || r.available || VIEW === 'deals' || onlyFav) && (!onlyFav || FAVS.has(r.item)) && (!term || fold(r.item + ' ' + (NAMES[r.item] || '') + ' ' + catName(r.category) + ' ' + GRADE[r.grade]).includes(term)))
@@ -194,7 +189,7 @@ function drawWhen(r) {
   if (opt && opt.dataset.f === 'Elyos') return;              // the patterns come from the Asmodian markets only
   if (!PATTERNS) {
     patLoad = patLoad || fetch(SRC + 'data/patterns.json').then((x) => (x.ok ? x.json() : {items: {}})).catch(() => ({items: {}})).then((j) => { PATTERNS = j; });
-    patLoad.then(() => { if (picked === r.item && VIEW !== 'craft' && VIEW !== 'db' && VIEW !== 'char') drawWhen(r); });
+    patLoad.then(() => { if (picked === r.item && VIEW !== 'craft' && VIEW !== 'db') drawWhen(r); });
     return;
   }
   const p = PATTERNS.items && PATTERNS.items[r.item]; if (!p) return;
@@ -228,7 +223,7 @@ function drawWhen(r) {
 function drawChart() {
   const cd = document.getElementById('craftdetail'), help = document.querySelector('.aside .help');
   const chartBox = document.getElementById('chart');
-  if (VIEW === 'craft' || VIEW === 'db' || VIEW === 'char') { document.getElementById('alertbox').hidden = true; document.querySelectorAll('.aside .favbig').forEach((x) => x.remove()); document.getElementById('hero').hidden = true; help.hidden = true; chartBox.style.display = 'none'; document.getElementById('ranges').hidden = true; return VIEW === 'db' ? drawDbDetail() : VIEW === 'char' ? drawCharDetail() : drawCraftDetail(); }
+  if (VIEW === 'craft' || VIEW === 'db') { document.getElementById('alertbox').hidden = true; document.querySelectorAll('.aside .favbig').forEach((x) => x.remove()); document.getElementById('hero').hidden = true; help.hidden = true; chartBox.style.display = 'none'; document.getElementById('ranges').hidden = true; return VIEW === 'db' ? drawDbDetail() : VIEW === 'char' ? drawCharDetail() : drawCraftDetail(); }
   cd.hidden = true; help.hidden = false; chartBox.style.display = '';
   const box = document.getElementById('chart'); box.replaceChildren();
   const r = ITEMS.find((x) => x.item === picked);

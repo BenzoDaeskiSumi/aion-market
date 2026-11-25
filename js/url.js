@@ -2,6 +2,8 @@
 /* Aion 2 Market — Shareable links: the address bar always describes what is on screen (server, tab, category, search,
    grades, favourites filter, open item), the browser's Back/Forward buttons move between items and tabs, and a copied
    link opens the same view. Classic script: shares globals with the others, loaded in order by index.html. */
+// the Personaggi view was removed (25 Nov 2026): its links open the gear calculator, which looks characters up too
+{ const p = new URLSearchParams(location.search); if (p.get('v') === 'char') { const ch = p.get('ch'); location.replace('calcolatore.html' + (/^\d{4}:[A-Za-z0-9_\-=]{10,80}$/.test(ch || '') ? '?ch=' + encodeURIComponent(ch) : '')); } }
 let URL_READY = false, URL_KEY = '';
 const ALL_GRADES = Object.keys(GRADE);
 function urlState() {
@@ -15,7 +17,7 @@ function urlState() {
   const q = document.getElementById('q').value.trim(); if (q) p.set('q', q);
   if (VIEW !== 'craft' && GRADES_ON.size !== ALL_GRADES.length) p.set('g', [...GRADES_ON].join(',') || '-');
   if (onlyFav) p.set('fav', '1');
-  if (VIEW === 'craft') { if (pickedCraft) p.set('craft', pickedCraft); } else if (VIEW === 'db') { if (DPICK) p.set('id', DPICK); } else if (VIEW === 'char') { if (charSrv.value) p.set('cs', charSrv.value); if (CPICK) p.set('ch', CPICK); } else if (picked) p.set('item', picked);
+  if (VIEW === 'craft') { if (pickedCraft) p.set('craft', pickedCraft); } else if (VIEW === 'db') { if (DPICK) p.set('id', DPICK); } else if (picked) p.set('item', picked);
   return p;
 }
 function writeURL() {
@@ -28,9 +30,7 @@ function writeURL() {
 }
 // read a link into the state (before drawing); items are applied after the server's data is loaded
 function readURL(p) {
-  VIEW = ['craft', 'db', 'char'].includes(p.get('v')) ? p.get('v') : 'market';
-  CPICK = /^\d{4}:[A-Za-z0-9_\-=]{10,80}$/.test(p.get('ch') || '') ? p.get('ch') : null;
-  CS_URL = /^\d{4}$/.test(p.get('cs') || '') ? p.get('cs') : ''; if (CMETA) charSrv.value = CS_URL;
+  VIEW = ['craft', 'db'].includes(p.get('v')) ? p.get('v') : 'market';
   DEAL = p.get('d') === 'sell' ? 'sell' : 'buy';
   CKIND = p.get('k') === 'transfer' ? 'transfer' : 'craft';
   const c = p.get('c'), [type, ...rest] = (c || 'all').split(':'), sel = type === 'all' ? {type: 'all'} : {type, id: rest.join(':') || undefined};
@@ -58,9 +58,9 @@ function showFromURL(p, first) {
   applyItemFromURL(p); drawCats(); drawTable(); drawChart();
   URL_KEY = [p.get('s'), p.get('v'), p.get('item'), p.get('craft'), p.get('id'), p.get('ch'), p.get('c')].join('|');
   URL_READY = true;
-  const row = document.querySelector(VIEW === 'craft' ? '#crows tr.sel' : VIEW === 'db' ? '#drows tr.sel' : VIEW === 'char' ? '#chrows tr.sel' : '#rows tr.sel'), sc = document.querySelector('.scroll');
+  const row = document.querySelector(VIEW === 'craft' ? '#crows tr.sel' : VIEW === 'db' ? '#drows tr.sel' : '#rows tr.sel'), sc = document.querySelector('.scroll');
   if (row && sc) sc.scrollTo({top: row.offsetTop - sc.clientHeight / 2});
-  if (first && (picked || pickedCraft || DB_URL_ID || CPICK) && MOBILE()) showDetail();
+  if (first && (picked || pickedCraft || DB_URL_ID) && MOBILE()) showDetail();
 }
 window.addEventListener('popstate', () => {
   const p = new URLSearchParams(location.search), s = +p.get('s');

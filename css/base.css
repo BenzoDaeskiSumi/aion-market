@@ -65,6 +65,14 @@ h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.01
 .srvbtn b { font-weight: 700; }
 .srvbtn::after { content: ''; width: 7px; height: 7px; border-right: 1.5px solid var(--dim); border-bottom: 1.5px solid var(--dim); transform: rotate(45deg); margin: -3px 2px 0 2px; }
 .srvbtn:hover, .srvbtn[aria-expanded="true"], .menubtn:hover, .menubtn[aria-expanded="true"] { border-color: var(--accent); }
+/* language: Italian by default; with English the head script sets <html lang="en" class="tr"> and js/i18n.js translates, then shows the page.
+   Long texts are written twice, <… data-l="it"> and <… data-l="en">: only the current language is shown. */
+html.tr body { visibility: hidden; }
+html[lang="en"] [data-l="it"], html:not([lang="en"]) [data-l="en"] { display: none !important; }
+.langbtn { display: inline-grid; place-items: center; min-width: 38px; height: 38px; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
+  color: var(--dim); font-size: 13px; font-weight: 700; letter-spacing: .02em; cursor: pointer; }
+.langbtn:hover { border-color: var(--accent); color: var(--text); }
+.langbtn:focus-visible, .menubtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .menubtn { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--dim); cursor: pointer; }
 .menubtn svg { width: 19px; height: 19px; }
 .pop { position: absolute; right: 0; top: calc(100% + 10px); z-index: 60; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px; }

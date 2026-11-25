@@ -16,7 +16,10 @@
 <link rel="apple-touch-icon" href="img/favicon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/figtree.woff" as="font" type="font/woff" crossorigin>
-<script>try { if (localStorage.getItem('aion-it-theme') === 'elysea') document.documentElement.dataset.theme = 'elysea'; } catch (e) {}</script>
+<script>(function (d) { try { var q = new URLSearchParams(location.search).get('lang'), l = q === 'it' || q === 'en' ? q : localStorage.getItem('aion-it-lang');
+  if (q === 'it' || q === 'en') localStorage.setItem('aion-it-lang', q);
+  if (l === 'en') { d.lang = 'en'; d.classList.add('tr'); setTimeout(function () { d.classList.remove('tr'); }, 1500); }
+  if (localStorage.getItem('aion-it-theme') === 'elysea') d.dataset.theme = 'elysea'; } catch (e) {} })(document.documentElement);</script>
 <link rel="stylesheet" href="css/base.css">
 <!--/head-->
 <title>Aion 2 Market Italia · i prezzi di ogni server, in italiano</title>
@@ -33,7 +36,6 @@
     <a href="market.html" data-view="market">Market</a>
     <a href="market.html?v=craft" data-view="craft">Crafting <span id="tab-craft"></span></a>
     <a href="market.html?v=db" data-view="db">Database <span id="tab-db"></span></a>
-    <a href="market.html?v=char" data-view="char">Personaggi</a>
     <a href="calcolatore.html" data-page="calcolatore">Calcolatore</a>
     <span class="gap" aria-hidden="true"></span>
     <a href="mappa.html" data-page="mappa">Mappa</a>
@@ -43,6 +45,7 @@
   <div class="barend">
     <button class="srvbtn" id="srvbtn" type="button" aria-expanded="false" aria-controls="srvpop" title="Cambia server"><small>Server</small><b>Marchutan</b></button>
     <select id="server" aria-label="Server" hidden><option value="12305">Marchutan</option></select>
+    <button class="langbtn" id="langbtn" type="button" data-lang="en" lang="en" aria-label="Switch to English" title="English">EN</button>
     <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="barright" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <div class="pop srvpop" id="srvpop" role="dialog" aria-label="Scegli il server" hidden>
       <h2>Scegli il server</h2>
@@ -51,6 +54,10 @@
       <div class="srvlist"></div>
     </div>
     <div class="pop right" id="barright" role="dialog" aria-label="Impostazioni">
+      <div class="setrow"><span class="setlbl">Lingua</span><div class="themes langs" role="group" aria-label="Lingua">
+        <button type="button" data-lang="it" lang="it">Italiano</button>
+        <button type="button" data-lang="en" lang="en">English</button>
+      </div></div>
       <div class="setrow"><span class="setlbl">Tema</span><div class="themes" role="group" aria-label="Tema">
         <button type="button" data-theme="asmodae"><i style="background:#2a2038"></i>Asmodae</button>
         <button type="button" data-theme="elysea"><i style="background:#f4f5fa"></i>Elysea</button>
@@ -64,7 +71,7 @@
   <section class="hero wrap">
     <div class="pitch">
       <h1>Quanto costa, sul tuo server e su tutti gli altri</h1>
-      <p>I prezzi del Market di Aion 2 per ogni server europeo, aggiornati ogni ora. Storico, costi di crafting, database degli oggetti e schede dei personaggi, in italiano e senza account.</p>
+      <p>I prezzi del Market di Aion 2 per ogni server europeo, aggiornati ogni ora. Storico, costi di crafting, database degli oggetti e calcolatore dell'equipaggiamento, senza account.</p>
       <div class="cta">
         <a class="btn primary" href="market.html" id="go-market">Apri il Market di <span id="l-server">Marchutan</span></a>
         <a class="btn" href="community.html">Entra nella community</a>
@@ -90,7 +97,7 @@
       <a class="sec" href="market.html"><h3>Market</h3><p>Prezzo più basso, media, vendite al giorno e andamento di ogni oggetto. Quelli sotto la media sono segnalati, con il guadagno che resta dopo la tassa.</p></a>
       <a class="sec" href="market.html?v=craft"><h3>Crafting</h3><p>Quanto costa davvero creare un oggetto, contando fallimenti e combo, e se conviene rispetto a comprarlo. Ogni ingrediente al prezzo più basso tra Market, NPC e crafting.</p></a>
       <a class="sec" href="market.html?v=db"><h3>Database</h3><p>Tutti gli oggetti del dizionario ufficiale NCSOFT con statistiche e descrizione, e il prezzo se sono sul Market.</p></a>
-      <a class="sec" href="market.html?v=char"><h3>Personaggi</h3><p>Cerca un personaggio di qualsiasi server EU, Elyos o Asmodian: Gear Score, Combat Power, equipaggiamento e Daevanion dal sito ufficiale.</p></a>
+      <a class="sec" href="calcolatore.html"><h3>Calcolatore equipaggiamento</h3><p>Cerca il tuo personaggio, apri ogni pezzo e scopri quanto Combat Power ti darebbe un roll diverso, una pietra migliore o un livello di abilità in più.</p></a>
       <a class="sec" href="mappa.html"><h3>Mappa</h3><p>Le regioni di Atreia con boss, dungeon, punti di raccolta, Hidden Cube e portali. I punti di raccolta mostrano il prezzo di ciò che danno.</p></a>
       <a class="sec" href="guide.html"><h3>Guide</h3><p>Guide alle classi scritte in italiano, pensate per essere lette anche dal telefono mentre giochi.</p></a>
     </div>
@@ -120,11 +127,11 @@
   <nav aria-label="Altre pagine">
     <a href="community.html">Community e Discord</a>
     <a href="privacy.html">Privacy</a>
-    <a href="https://benzodaeskisumi.github.io/aion-market/" target="_blank" rel="noopener">Sito in inglese (Marchutan)</a>
   </nav>
 </footer>
 <!--/footer-->
 <script src="js/base.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/home.js"></script>
 </body>
 </html>

@@ -16,7 +16,10 @@
 <link rel="apple-touch-icon" href="img/favicon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/figtree.woff" as="font" type="font/woff" crossorigin>
-<script>try { if (localStorage.getItem('aion-it-theme') === 'elysea') document.documentElement.dataset.theme = 'elysea'; } catch (e) {}</script>
+<script>(function (d) { try { var q = new URLSearchParams(location.search).get('lang'), l = q === 'it' || q === 'en' ? q : localStorage.getItem('aion-it-lang');
+  if (q === 'it' || q === 'en') localStorage.setItem('aion-it-lang', q);
+  if (l === 'en') { d.lang = 'en'; d.classList.add('tr'); setTimeout(function () { d.classList.remove('tr'); }, 1500); }
+  if (localStorage.getItem('aion-it-theme') === 'elysea') d.dataset.theme = 'elysea'; } catch (e) {} })(document.documentElement);</script>
 <link rel="stylesheet" href="css/base.css">
 <!--/head-->
 <title>Community italiana di Aion 2 · Aion 2 Market Italia</title>
@@ -31,7 +34,6 @@
     <a href="market.html" data-view="market">Market</a>
     <a href="market.html?v=craft" data-view="craft">Crafting <span id="tab-craft"></span></a>
     <a href="market.html?v=db" data-view="db">Database <span id="tab-db"></span></a>
-    <a href="market.html?v=char" data-view="char">Personaggi</a>
     <a href="calcolatore.html" data-page="calcolatore">Calcolatore</a>
     <span class="gap" aria-hidden="true"></span>
     <a href="mappa.html" data-page="mappa">Mappa</a>
@@ -41,6 +43,7 @@
   <div class="barend">
     <button class="srvbtn" id="srvbtn" type="button" aria-expanded="false" aria-controls="srvpop" title="Cambia server"><small>Server</small><b>Marchutan</b></button>
     <select id="server" aria-label="Server" hidden><option value="12305">Marchutan</option></select>
+    <button class="langbtn" id="langbtn" type="button" data-lang="en" lang="en" aria-label="Switch to English" title="English">EN</button>
     <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="barright" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <div class="pop srvpop" id="srvpop" role="dialog" aria-label="Scegli il server" hidden>
       <h2>Scegli il server</h2>
@@ -49,6 +52,10 @@
       <div class="srvlist"></div>
     </div>
     <div class="pop right" id="barright" role="dialog" aria-label="Impostazioni">
+      <div class="setrow"><span class="setlbl">Lingua</span><div class="themes langs" role="group" aria-label="Lingua">
+        <button type="button" data-lang="it" lang="it">Italiano</button>
+        <button type="button" data-lang="en" lang="en">English</button>
+      </div></div>
       <div class="setrow"><span class="setlbl">Tema</span><div class="themes" role="group" aria-label="Tema">
         <button type="button" data-theme="asmodae"><i style="background:#2a2038"></i>Asmodae</button>
         <button type="button" data-theme="elysea"><i style="background:#f4f5fa"></i>Elysea</button>
@@ -60,7 +67,8 @@
 <!--/header-->
 <main class="page widepage">
   <h1>La community italiana di Aion 2</h1>
-  <p class="lead">Un server Discord per chi gioca ad Aion 2 in italiano, su qualsiasi server europeo. Elyos e Asmodiani stanno negli stessi canali: la fazione si vede dal ruolo, non da dove puoi scrivere.</p>
+  <p class="lead" data-l="it">Un server Discord per chi gioca ad Aion 2 in italiano, su qualsiasi server europeo. Elyos e Asmodiani stanno negli stessi canali: la fazione si vede dal ruolo, non da dove puoi scrivere.</p>
+  <p class="lead" data-l="en">A Discord server for people who play Aion 2 in Italian, on any European server. Elyos and Asmodians share the same channels: your faction shows in your role, not in where you can write. English speakers have their own channel too.</p>
   <div class="cta">
     <a class="btn discord" href="https://aion-market-bot.aion2-market.workers.dev/join" rel="noopener">Entra nel server Discord</a>
     <a class="btn" href="market.html">Apri il Market</a>
@@ -70,11 +78,28 @@
   <ol class="steps">
     <li><div><b>Entra nel server</b><span>All'inizio vedi solo le regole e il canale di verifica.</span></div></li>
     <li><div><b>Fai uno screenshot in gioco</b><span>Deve leggersi il nome del tuo personaggio, per esempio dalla finestra del personaggio (tasto P).</span></div></li>
-    <li><div><b>Scrivi /verifica</b><span>Scegli il personaggio dai suggerimenti e allega lo screenshot. Lo staff controlla e ti approva: ricevi fazione, classe e fascia di Gear Score, e il tuo nome diventa quello del personaggio con classe e sigla del server.</span></div></li>
+    <li><div><b>Scrivi /verifica</b><span>Scegli il personaggio dai suggerimenti e allega lo screenshot. Lo staff controlla e ti approva: ricevi fazione, classe, fascia di Gear Score e di Combat Power, e il tuo nome diventa quello del personaggio con classe e sigla del server.</span></div></li>
   </ol>
+  <p class="small" data-l="it">Vuoi solo dare un'occhiata? Nel canale di verifica c'è il pulsante «Entra come ospite»: vedi e usi i canali dei membri anche senza verificarti.</p>
+  <p class="small" data-l="en">Just want a look around? The verification channel has an “Enter as a guest” button: you see and use the members' channels without verifying.</p>
 
   <h2>Cosa trovi dentro</h2>
-  <p>Canali per cercare gruppo, la lista del Ludra di ogni sera, PvP e assedi, un forum per le domande e uno per le guide, la sezione delle legioni dove i Legion Leader presentano la propria, e i canali del Market con i comandi dei bot.</p>
+  <ul class="feats">
+    <li data-l="it"><b>Ludra ogni sera.</b> Stanze da 10 con /raid (due party da tank, cleric, chanter e 2 DPS), un ruolo per ogni stanza che vi tagga un'ora e un quarto d'ora prima, e i canali vocali dei party. I team fissi hanno la priorità nelle stanze e un loro canale privato.</li>
+    <li data-l="en"><b>Ludra every evening.</b> 10-player rooms with /raid (two parties of tank, cleric, chanter and 2 DPS), a role for each room that pings you an hour and a quarter of an hour before, and party voice channels. Static teams get priority in the rooms and a private channel of their own.</li>
+    <li data-l="it"><b>Il Market su Discord.</b> Prezzi, grafici e costi di crafting con Mauro, avvisi quando un oggetto arriva al prezzo che vuoi nel canale avvisi-prezzi, e ogni sera gli oggetti che sono saliti e scesi di più.</li>
+    <li data-l="en"><b>The Market on Discord.</b> Prices, charts and crafting costs with Mauro, alerts in the price-alerts channel when an item reaches the price you want, and every evening the items that went up and down the most.</li>
+    <li data-l="it"><b>Equipaggiamento e Combat Power.</b> /gear, /roll e /consiglio usano gli stessi calcoli del <a href="calcolatore.html">calcolatore</a> del sito; i ruoli di Gear Score e Combat Power si aggiornano da soli.</li>
+    <li data-l="en"><b>Gear and Combat Power.</b> /gear, /roll and /consiglio use the same numbers as the site's <a href="calcolatore.html">calculator</a>; your Gear Score and Combat Power roles update by themselves.</li>
+    <li data-l="it"><b>Notizie in italiano.</b> Le patch e gli annunci ufficiali di AION 2 arrivano tradotti nel canale patch-e-news.</li>
+    <li data-l="en"><b>News in Italian.</b> AION 2's official patch notes and announcements are posted, translated, in the patch-and-news channel.</li>
+    <li data-l="it"><b>Progressi della settimana.</b> Ogni mercoledì un riepilogo di Gear Score e Combat Power dei membri verificati, legione per legione.</li>
+    <li data-l="en"><b>Weekly progress.</b> Every Wednesday a summary of the verified members' Gear Score and Combat Power, legion by legion.</li>
+    <li data-l="it"><b>Legioni.</b> Un forum dove i Legion Leader presentano la propria legione; il ruolo della legione arriva in automatico a chi è verificato.</li>
+    <li data-l="en"><b>Legions.</b> A forum where Legion Leaders present their legion; verified members get their legion's role automatically.</li>
+    <li data-l="it"><b>E poi</b> cerca-gruppo, PvP e assedi con i ruoli Force PvP da taggare, un forum per le domande e uno per le guide, un canale in inglese e i ticket per parlare con lo staff.</li>
+    <li data-l="en"><b>And also</b> group finder, PvP and sieges with taggable Force PvP roles, a forum for questions and one for guides, an English channel and tickets to talk to the staff.</li>
+  </ul>
 
   <h2>I quattro bot</h2>
   <p>Ognuno fa una cosa sola, così se uno si ferma gli altri continuano a funzionare.</p>
@@ -82,8 +107,9 @@
     <article class="bot">
       <img src="img/bots/mauro.png" alt="" width="76" height="76" loading="lazy">
       <h3>Mauro</h3>
-      <p class="role">Market: porta su Discord i prezzi di questo sito.</p>
-      <dl>
+      <p class="role" data-l="it">Market: porta su Discord i prezzi di questo sito, manda gli avvisi di prezzo e ogni sera i rialzi e i ribassi del giorno.</p>
+      <p class="role" data-l="en">Market: brings this site's prices to Discord, sends price alerts and, every evening, the day's biggest rises and drops.</p>
+      <dl class="cmds" data-bot="mauro">
         <div><dt>/item</dt><dd>Prezzo più basso, media e grafico a 7 o 30 giorni di un oggetto.</dd></div>
         <div><dt>/craft</dt><dd>Quanto costa craftare un oggetto, passo per passo.</dd></div>
         <div><dt>/alert add</dt><dd>Ti avvisa quando un oggetto scende o sale al prezzo che scegli.</dd></div>
@@ -95,35 +121,37 @@
     <article class="bot">
       <img src="img/bots/alberto.png" alt="" width="76" height="76" loading="lazy">
       <h3>Alberto</h3>
-      <p class="role">Verifica e ruoli.</p>
-      <dl>
+      <p class="role" data-l="it">Verifica, ruoli, legioni e consigli sull'equipaggiamento. Nel canale ruoli ha i pulsanti per interessi, ping e ruoli Force PvP.</p>
+      <p class="role" data-l="en">Verification, roles, legions and gear advice. In the roles channel he has the buttons for interests, pings and Force PvP roles.</p>
+      <dl class="cmds" data-bot="alberto">
         <div><dt>/verifica</dt><dd>Chiede l'accesso con il tuo personaggio e uno screenshot.</dd></div>
-        <div><dt>/aggiorna</dt><dd>Rilegge classe e Gear Score dal sito ufficiale e aggiorna i tuoi ruoli. Lo fa anche da solo, ogni giorno.</dd></div>
-        <div><dt>Canale ruoli</dt><dd>Pulsanti per scegliere interessi, ruoli da taggare e ruoli Force PvP.</dd></div>
-        <div><dt>Legion Leader</dt><dd>Un ticket per farsi riconoscere come leader: Alberto crea il ruolo della legione e lo dà ai suoi membri verificati.</dd></div>
+        <div><dt>/aggiorna</dt><dd>Rilegge classe, Gear Score e Combat Power dal sito ufficiale e aggiorna i tuoi ruoli.</dd></div>
+        <div><dt>/gear</dt><dd>L'equipaggiamento di un personaggio, pezzo per pezzo.</dd></div>
+        <div><dt>/roll</dt><dd>Quanto è buono un roll e quanto Combat Power vale.</dd></div>
+        <div><dt>/consiglio</dt><dd>Gli upgrade che ti danno più Combat Power.</dd></div>
       </dl>
     </article>
     <article class="bot">
       <img src="img/bots/gettulio.png" alt="" width="76" height="76" loading="lazy">
       <h3>Gettulio</h3>
-      <p class="role">Eventi: per ora il Ludra.</p>
-      <dl>
-        <div><dt>/raid</dt><dd>Apre una stanza Ludra da 10 nel canale del Ludra: due party da 1 tank, 1 cleric, 1 chanter e 2 DPS. Ognuno sceglie party e ruolo con i pulsanti.</dd></div>
-        <div><dt>Ruolo della stanza</dt><dd>Chi si iscrive riceve il ruolo della stanza e viene taggato un'ora prima e 15 minuti prima.</dd></div>
-        <div><dt>Vocali dei party</dt><dd>Quando la stanza è piena crea un canale vocale per party, visibile a tutti; si entra solo se sei in quel party. Lo staff lo chiude quando avete finito.</dd></div>
-        <div><dt>Staff</dt><dd>Admin e moderatori possono spostare, aggiungere o togliere i partecipanti.</dd></div>
+      <p class="role" data-l="it">Eventi: le stanze del Ludra, i team fissi con il loro canale privato, il riepilogo settimanale dei progressi e le notizie ufficiali tradotte.</p>
+      <p class="role" data-l="en">Events: Ludra rooms, static teams with their private channel, the weekly progress summary and the translated official news.</p>
+      <dl class="cmds" data-bot="gettulio">
+        <div><dt>/raid</dt><dd>Apre una stanza Ludra da 10 nel canale del Ludra: due party da 1 tank, 1 cleric, 1 chanter e 2 DPS.</dd></div>
+        <div><dt>/team</dt><dd>Lo staff crea i team fissi, con la priorità nelle stanze.</dd></div>
       </dl>
     </article>
     <article class="bot">
       <img src="img/bots/ciro.png" alt="" width="76" height="76" loading="lazy">
       <h3>Ciro</h3>
-      <p class="role">Moderazione e ticket.</p>
-      <dl>
+      <p class="role" data-l="it">Moderazione e ticket: segnalazioni, idee e richieste di aiuto in una conversazione privata con lo staff. Blocca da solo spam, link di invito e vendita di Kinah.</p>
+      <p class="role" data-l="en">Moderation and tickets: reports, ideas and help requests in a private conversation with the staff. On its own it blocks spam, invite links and Kinah selling.</p>
+      <dl class="cmds" data-bot="ciro">
         <div><dt>Ticket</dt><dd>Segnalazioni, idee e richieste di aiuto in una conversazione privata con lo staff.</dd></div>
-        <div><dt>Regole automatiche</dt><dd>Blocca spam, link di invito e vendita di Kinah.</dd></div>
       </dl>
     </article>
   </div>
+  <p class="small" id="cmdnote" hidden></p>
 
   <h2>Regole in due righe</h2>
   <p>Rispetto per tutti, niente vendita di Kinah o account per soldi veri, niente spam. Le regole complete sono nel primo canale del server.</p>
@@ -138,11 +166,12 @@
   <nav aria-label="Altre pagine">
     <a href="community.html">Community e Discord</a>
     <a href="privacy.html">Privacy</a>
-    <a href="https://benzodaeskisumi.github.io/aion-market/" target="_blank" rel="noopener">Sito in inglese (Marchutan)</a>
   </nav>
 </footer>
 <!--/footer-->
 <script src="js/base.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/community.js"></script>
 <script>countVisit();</script>
 </body>
 </html>

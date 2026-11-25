@@ -8,7 +8,10 @@
 const SRC = ['localhost', '127.0.0.1'].includes(location.hostname) ? '/aion-market/' : 'https://benzodaeskisumi.github.io/aion-market/';
 const BOT = 'https://aion-market-bot.aion2-market.workers.dev';       // Mauro's Worker: /char/* (official character data), /hit (visit counter)
 const DEFAULT_SERVER = 12305;                                          // Marchutan
-const LANG = 'it', LOCALE = 'it-IT';                                   // Italian only; item, category and game terms stay in the game's English
+// language: Italian by default, English when chosen (the <head> script sets <html lang> from localStorage 'aion-it-lang' or ?lang=it|en before paint);
+// pages are written in Italian and js/i18n.js translates them. Item, category and game terms stay in the game's English in both.
+const LANG = document.documentElement.lang === 'en' ? 'en' : 'it', LOCALE = LANG === 'en' ? 'en-GB' : 'it-IT';
+const T = (it, en) => (LANG === 'en' ? en : it);      // a sentence built in code, in both languages (simple text goes through js/i18n.js)
 let NAMES = {};                                                        // kept for the tracker scripts (was the French item-name table)
 const DICT = {};
 const iname = (n) => n;
@@ -27,6 +30,20 @@ document.querySelectorAll('.themes button[data-theme]').forEach((b) => b.addEven
   document.dispatchEvent(new CustomEvent('themechange'));
 }));
 paintThemes();
+
+/* ---------- language: the header button switches to the other one, the settings panel shows both ---------- */
+(() => {
+  const set = (l) => { lsSet('aion-it-lang', l); const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.href); };
+  const lb = document.getElementById('langbtn'), other = LANG === 'en' ? 'it' : 'en';
+  if (lb) {
+    lb.dataset.lang = other; lb.lang = other; lb.textContent = other.toUpperCase(); lb.title = other === 'en' ? 'English' : 'Italiano';
+    lb.setAttribute('aria-label', other === 'en' ? 'Switch to English' : 'Passa all\'italiano'); lb.addEventListener('click', () => set(other));
+  }
+  document.querySelectorAll('.langs button[data-lang]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
+    b.addEventListener('click', () => { if (b.dataset.lang !== LANG) set(b.dataset.lang); });
+  });
+})();
 
 /* ---------- settings panel under the gear button ---------- */
 (() => {
@@ -84,6 +101,6 @@ function countVisit(server) {
   try {
     if (sessionStorage.getItem('aion-visit')) return;
     sessionStorage.setItem('aion-visit', '1');
-    navigator.sendBeacon(BOT + '/hit', JSON.stringify({l: 'it', s: server || savedServer(), m: matchMedia('(max-width: 760px)').matches ? 1 : 0}));
+    navigator.sendBeacon(BOT + '/hit', JSON.stringify({l: LANG, s: server || savedServer(), m: matchMedia('(max-width: 760px)').matches ? 1 : 0}));
   } catch (e) {}
 }
