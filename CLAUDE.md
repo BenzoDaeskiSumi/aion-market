@@ -87,6 +87,15 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
 - 23 Nov fix (a member reported it): the gear column spilled over the inspector on PC with long item names. Every grid track in .board/.doll is minmax(0, ..)
   and its children min-width 0; slot names wrap to 2 lines (full name in the title); .rinfo wraps. Check long names (e.g. 'Splendent Ebony Dragon Lord Ring') at 1000-1920 px.
 
+- Grades and reroll advice (25 Nov 2026, the user asked: like kisk.app/scoring, our own data; original repo CLAUDE.md 'Gear grades and reroll advice'):
+  js/meta.js (GEAR engine, loaded before js/calcolatore.js; ita/meta.js on main is an exact copy for Alberto: change both) + SRC data/meta.json (weekly, top Korean
+  players per class). gearLines(slot) = the piece's soul-bind lines incl. simulated edits (row order: subStats then subSkills, 'added' lines dropped);
+  gearPlan(slot) -> grade/score/best/rows/first/gain/tries. Shown as: a grade tag on every doll slot (.gtag, gold fill for S+ and BiS), the 'Voto per un <class>'
+  block at the top of the inspector (metaBlock: score bar with this item's maximum, first reroll + targets in two tiers, route to S+ or 'massimo X', soul-bind
+  note when soulBindRate < 100, chips of what the strongest players carry, Arcana and fixed pieces explained), and '#upg' Reroll consigliati (drawUpg: grade
+  counts + up to 8 cards by points per try; click = open the piece). #upg is a grid item of .board: under the gear on >= 981 px (insp and side span 2 rows), after
+  the inspector on phones. All texts via T().
+
 ## English (25 Nov 2026, the user asked: 'opzione lingua inglese, tutto tradotto')
 - Italian stays the default. The <head> script (tools/head.html) sets <html lang="en" class="tr"> before paint when localStorage 'aion-it-lang' is 'en' or the URL has
   ?lang=en (?lang=it switches back; both are saved); .tr hides the page until js/i18n.js has translated it (1.5 s safety timeout). Switches: the EN/IT button in the

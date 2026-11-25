@@ -460,6 +460,7 @@ const EN = {
   "L'equipaggiamento di un personaggio, pezzo per pezzo.": "A character's gear, piece by piece.",
   "Quanto è buono un roll e quanto Combat Power vale.": "How good a roll is and how much Combat Power it's worth.",
   "Gli upgrade che ti danno più Combat Power.": "The upgrades that give you the most Combat Power.",
+  "Reroll consigliati": "Suggested rerolls",
   "Apre una stanza da 10 per il Ludra o la Corroded Decontamination Facility: due party da 1 tank, 1 cleric, 1 chanter e 2 DPS.": "Opens a 10-player room for Ludra or the Corroded Decontamination Facility: two parties of 1 tank, 1 cleric, 1 chanter and 2 DPS.",
   "Lo staff crea i team fissi, con la priorità nelle stanze.": "The staff sets up static teams, with priority in the rooms.",
   "Segnalazioni, idee e richieste di aiuto in una conversazione privata con lo staff.": "Reports, ideas and help requests in a private conversation with the staff.",

@@ -62,6 +62,9 @@ const weightsReady = getJson(SRC + 'data/cpweights.json').then((w) => { W = w; }
 // random-stat pools per item (MetaBot.GG item pages) and manastone values per grade: data/rolls.json (scripts/cp/rolls.py)
 let R = null;
 const rollsReady = getJson(SRC + 'data/rolls.json').then((r) => { R = r; }).catch(() => { R = null; });
+// grades and reroll advice (js/meta.js): what the strongest Korean players of each class carry on each slot (data/meta.json, weekly)
+let MT = null;
+const metaReady = getJson(SRC + 'data/meta.json').then((m) => { MT = m; }).catch(() => { MT = null; });
 const GRADE_ORDER = ['Common', 'Rare', 'Legend', 'Unique', 'Epic'];
 const GRADE_IT = LANG === 'en' ? {Common: 'Common', Rare: 'Rare', Legend: 'Legend', Unique: 'Unique', Epic: 'Epic'} : {Common: 'Comune', Rare: 'Rara', Legend: 'Leggendaria', Unique: 'Unica', Epic: 'Mitica'};
 const ACC = ['Necklace', 'Earrings', 'Ring', 'Bracelet', 'Belt', 'Amulet', 'Rune', 'Brooch'];
@@ -232,10 +235,10 @@ function search(q) {
 function open(server, id, push) {
   $('sheet').hidden = false; $('intro').classList.add('compact');
   $('cname').textContent = 'Carico…'; $('csub').textContent = 'Leggo l\'armeria ufficiale: equipaggiamento, pietre, Daevanion.';
-  ['gear-l', 'gear-r', 'gear-a', 'gear-s', 'insp', 'ledger', 'worth'].forEach((x) => $(x).replaceChildren());
+  ['gear-l', 'gear-r', 'gear-a', 'gear-s', 'insp', 'ledger', 'worth', 'upg'].forEach((x) => $(x).replaceChildren());
   $('cpnum').textContent = '—'; $('cpdelta').hidden = true;
   if (push) history.pushState(null, '', `?ch=${server}:${encodeURIComponent(id)}`);
-  Promise.all([getJson(`${CAPI}/full?s=${server}&id=${encodeURIComponent(id)}`), weightsReady, rollsReady]).then(([d]) => {
+  Promise.all([getJson(`${CAPI}/full?s=${server}&id=${encodeURIComponent(id)}`), weightsReady, rollsReady, metaReady]).then(([d]) => {
     if (!d?.profile) throw new Error('empty');
     CH = d; CHID = [server, id]; EDITS = []; TOT = null; PICK = (d.items.find((x) => x.slot === 'MainHand') || d.items[0])?.slot || null;
     draw();
@@ -251,7 +254,7 @@ function fromURL() {
 }
 
 // ---------- drawing ----------
-function draw() { drawHero(); drawDoll(); drawInsp(); drawLedger(); drawWorth(); }
+function draw() { drawHero(); drawDoll(); drawInsp(); drawLedger(); drawWorth(); drawUpg(); }
 
 function drawHero() {
   const p = CH.profile, face = $('face');
@@ -291,6 +294,8 @@ function slotButton(slot) {
   if (it.exceed) ic.append(el('span', 'ex', '✦' + it.exceed));
   const tx = el('span', 'tx'); tx.append(el('span', 'sl', SLOT_IT[slot] || slot), el('span', 'nm', it.name || '—'));
   b.append(ic, tx);
+  const gp = gearPlan(slot);
+  if (gp) { const g = gradeTag(gp.grade); g.title = T(`Voto ${gp.grade}: ${nf(gp.score)} su 100 per la tua classe`, `Grade ${gp.grade}: ${nf(gp.score)} out of 100 for your class`); b.append(g); }
   b.setAttribute('aria-label', `${SLOT_IT[slot]}: ${it.name}${it.enchant ? ' +' + it.enchant : ''}`); b.title = it.name || '';
   b.addEventListener('click', () => { PICK = slot; drawDoll(); drawInsp(); if (matchMedia('(max-width: 980px)').matches) $('insp').scrollIntoView({behavior: 'smooth', block: 'start'}); });
   return b;
@@ -610,7 +615,7 @@ function stoneRow(it, idx, orig) {
   row.append(el('span', 'lbl', label), gsel, ssel, vsel, right);
   return row;
 }
-function redraw() { drawCP(); drawDoll(); drawInsp(); drawLedger(); }
+function redraw() { drawCP(); drawDoll(); drawInsp(); drawLedger(); drawUpg(); }
 
 function drawInsp() {
   const box = $('insp');
@@ -625,6 +630,7 @@ function drawInsp() {
   t.append(el('p', 'meta', [SLOT_IT[PICK], it.categoryName, it.level ? T(`livello ${it.level}`, `level ${it.level}`) : '', it.gradeName].filter(Boolean).join(' · ')));
   head.append(ic, t);
   const parts = [head];
+  const mb = metaBlock(it); if (mb) parts.push(mb);
 
   // enchant: official stats of the same item at another level
   if (it.enchantable || it.maxEnchantLevel) {
@@ -784,6 +790,130 @@ function drawWorth() {
     lab.append(el('span', null, label), inp); form.append(lab);
   }
   box.replaceChildren(rows.length ? tb : el('p', 'muted', 'Nessuna statistica ancora misurata.'), form, star, note);
+}
+
+// ---------- grades and reroll advice (25 Nov 2026, the user asked: like kisk.app's scoring, from our own data) ----------
+// GEAR (js/meta.js) scores a piece's soul-bind lines against the best possible piece of its slot for the character's class; rerolls ranked by the
+// points one try adds on average. Simulated sub-stat edits count (the grade follows what you try in the rows).
+const ARCANA = /^Arcana/;
+const GT = {BiS: 'bis', 'S+': 'sp', S: 's', A: 'a', B: 'b', C: 'c', D: 'd'};
+function gradeTag(g, big) { const t = el('span', 'gtag gt-' + (GT[g] || 'd') + (big ? ' big' : ''), g); t.setAttribute('aria-label', T(`voto ${g}`, `grade ${g}`)); return t; }
+function gearLines(slot) {               // the piece's soul-bind lines as they are now, in the order of the rows (subStats, then subSkills)
+  const it = item(slot); if (!it) return [];
+  const all = [...(it.subStats || []).map((x) => ({kind: 'stat', name: x.name, value: num(x.value), pct: isPct(x.value), added: x.added})),
+    ...(it.subSkills || []).map((x) => ({kind: 'skill', name: x.name, level: x.level || 1, added: x.added}))];
+  return all.map((l, i) => {
+    const e = EDITS.find((x) => x.id === `${slot}|sub|${i}`)?.to;
+    return !e ? l : e.kind === 'skill' ? {kind: 'skill', name: e.name, level: e.level} : {kind: 'stat', name: e.name, value: e.raw, pct: e.pct};
+  }).filter((l) => !l.added);
+}
+function gearPlan(slot) {
+  const it = item(slot), cls = CH?.profile?.className;
+  if (!it || !MT || typeof GEAR === 'undefined') return null;
+  const F = GEAR.frame(MT, cls, it.categoryName); if (!F) return null;
+  const lines = gearLines(slot); if (!lines.length) return null;
+  const arcana = ARCANA.test(slot), p0 = arcana || it.subStatRandom === false ? null : poolOf(it), pool = p0?.pool?.length || p0?.skills ? p0 : null;
+  if (!arcana && !pool) return null;          // fixed lines: nothing to reroll, no grade (the cut-offs are measured on pieces that can change)
+  return {...GEAR.plan(MT, F, lines, pool, cls, GEAR.cut(MT, 'S+')), F, lines, arcana, cls};
+}
+const lineText = (l) => (l.kind === 'skill' ? `${l.name} +${l.level}` : `${l.name} ${nf(l.value, 1)}${l.pct ? '%' : ''}`);
+const targetText = (x) => x.name + (x.kind === 'skill' ? T(' (abilità)', ' (skill)') : '');
+function targetsEl(row) {
+  const s = el('span', 'tg');
+  const t1 = row.targets.filter((x) => x.tier === 1), t2 = row.targets.filter((x) => x.tier === 2);
+  t1.forEach((x, i) => { if (i) s.append(', '); s.append(el('b', null, targetText(x))); });
+  if (t2.length) s.append(t1.length ? T(' · anche ', ' · also ') : '', t2.map(targetText).join(', '));
+  return s;
+}
+function goalText(p, short) {
+  if (p.score >= (GEAR.cut(MT, 'S+') ?? 101)) return short ? T('già S+', 'already S+') : T('Già S+: tra i pezzi migliori per la tua classe.', 'Already S+: among the best pieces for your class.');
+  if (!p.reach) return short ? T(`massimo ${GEAR.grade(MT, p.best)}`, `tops out at ${GEAR.grade(MT, p.best)}`)
+    : T(`Con i roll migliori questo pezzo arriva al massimo a ${GEAR.grade(MT, p.best)} (${nf(p.best)} su 100): per S+ serve un pezzo migliore.`,
+      `With the best rolls this piece tops out at ${GEAR.grade(MT, p.best)} (${nf(p.best)} out of 100): S+ needs a better piece.`);
+  if (p.tries == null) return '';
+  const n = Math.max(1, Math.round(p.tries));
+  return short ? T(`S+ in circa ${nf(n)} tentativi`, `S+ in about ${nf(n)} tries`)
+    : T(`Per arrivare a S+ servono circa ${nf(n)} tentativi in media.`, `Reaching S+ takes about ${nf(n)} tries on average.`);
+}
+function metaBlock(it) {
+  const p = gearPlan(PICK); if (!p) return null;
+  const sec = el('section', 'blk mblk');
+  const h = el('div', 'mhead');
+  const sc = el('div', 'msc'); sc.append(el('b', null, nf(p.score)), el('small', null, T(' su 100', ' out of 100')));
+  const bar = el('div', 'mbar'); const fill = el('i'); fill.style.width = `${Math.max(2, p.score)}%`; bar.append(fill);
+  if (p.best > p.score + .5) { const mk = el('b'); mk.style.left = `${p.best}%`; mk.title = T(`Massimo di questo pezzo: ${nf(p.best)}`, `This piece's maximum: ${nf(p.best)}`); bar.append(mk); }
+  const ht = el('div', 'mht'); ht.append(el('h4', null, T(`Voto per un ${p.cls}`, `Grade for a ${p.cls}`)), sc, bar);
+  h.append(gradeTag(p.grade, true), ht);
+  sec.append(h, el('p', 'help', T('Confronta le righe di questo pezzo con il pezzo migliore possibile su questo slot: le righe che i giocatori coreani più forti della tua classe usano di più, al roll più alto.',
+    'Compares this piece\'s lines with the best possible piece for this slot: the lines the strongest Korean players of your class use most, at the top roll.')));
+  if (p.arcana) {
+    const best = GEAR.top(p.F, 2).map((x) => x.name).join(T(' e ', ' and '));
+    sec.append(el('p', 'madv', T(`Gli Arcana non si rerollano: si potenziano, oppure se ne crea uno nuovo con le abilità che i migliori usano di più${best ? ` (${best})` : ''}.`,
+      `Arcana can't be rerolled: enchant it, or craft a new one with the skills the best players use most${best ? ` (${best})` : ''}.`)));
+  } else if (p.first == null && !p.rows.length) {
+    sec.append(el('p', 'madv', T('Righe fisse: questo pezzo non si rerolla. Per salire di voto serve un altro pezzo.', 'Fixed lines: this piece can\'t be rerolled. A better grade needs another piece.')));
+  } else if (p.first != null) {
+    const r = p.rows[p.first], adv = el('p', 'madv');
+    adv.append(T(`Rerolla prima la riga ${p.first + 1} (${lineText(p.lines[p.first])}): punta a `, `Reroll line ${p.first + 1} first (${lineText(p.lines[p.first])}): aim for `), targetsEl(r),
+      T(`. In media +${nf(p.gain, 1)} punti a tentativo.`, `. +${nf(p.gain, 1)} points per try on average.`));
+    sec.append(adv);
+    const g = goalText(p); if (g) sec.append(el('p', 'madv', g));
+    if (it.soulBindRate != null && it.soulBindRate < 100) sec.append(el('p', 'muted', T('Lega il pezzo (soul bind) dopo i reroll: una riga cambiata dopo il legame va legata di nuovo.',
+      'Soul-bind the piece after your rerolls: a line changed after binding has to be bound again.')));
+  } else sec.append(el('p', 'madv', goalText(p) || T('Le righe di questo pezzo sono già le migliori che può avere.', 'This piece already has the best lines it can get.')));
+  // what the strongest players of the class carry on this slot
+  const have = new Set(p.lines.map((l) => l.name)), tops = GEAR.top(p.F, 8);
+  if (tops.length) {
+    const w = el('div', 'mtop');
+    w.append(el('span', 'lbl', T(`I ${p.cls} più forti su questo slot usano`, `The strongest ${p.cls}s use on this slot`)));
+    for (const x of tops) {
+      const c = el('span', 'mchip' + (have.has(x.name) ? ' on' : ''));
+      c.append(el('span', null, targetText(x)), el('b', null, nf(Math.round(x.share * 100)) + '%'));
+      if (have.has(x.name)) c.title = T('Ce l\'hai già', 'You have it');
+      w.append(c);
+    }
+    sec.append(w);
+  }
+  return sec;
+}
+function drawUpg() {
+  const box = $('upg'); if (!box) return;
+  if (!CH) { box.replaceChildren(); return; }
+  const slots = [...LEFT, ...RIGHT, ...ARC].filter((s) => item(s));
+  const plans = slots.map((s) => [s, gearPlan(s)]).filter(([, p]) => p);
+  const h = el('div', 'uhead'); h.append(el('h3', null, T('Reroll consigliati', 'Suggested rerolls')));
+  if (!MT) { box.replaceChildren(h, el('p', 'muted', T('I dati dei giocatori migliori non sono ancora pronti: riprova più tardi.', 'The best players\' data is not ready yet: try again later.'))); return; }
+  if (!plans.length) { box.replaceChildren(h, el('p', 'muted', T(`Per i ${CH.profile.className || '—'} non abbiamo ancora i dati dei giocatori migliori.`, `No data on the best ${CH.profile.className || '—'} players yet.`))); return; }
+  // grades at a glance
+  const cnt = {}; for (const [, p] of plans) cnt[p.grade] = (cnt[p.grade] || 0) + 1;
+  const sum = el('p', 'usum'); [...GEAR.ORDER, 'D'].filter((g) => cnt[g]).forEach((g) => { const x = el('span'); x.append(gradeTag(g), ` × ${cnt[g]}`); sum.append(x); });
+  h.append(sum);
+  const cards = el('div', 'ucards');
+  const list = plans.filter(([, p]) => p.first != null).sort((a, b) => b[1].gain - a[1].gain).slice(0, 8);
+  for (const [slot, p] of list) {
+    const it = item(slot), b = el('button', 'ucard'); b.type = 'button'; b.style.setProperty('--gc', `var(--g-${GRADE[it.grade] || 'white'})`);
+    const top = el('div', 'ut');
+    const ic = el('span', 'ic g-' + (GRADE[it.grade] || 'white')); if (it.icon) { const i = el('img'); i.src = it.icon; i.alt = ''; i.loading = 'lazy'; ic.append(i); }
+    const nm = el('span', 'tx'); nm.append(el('span', 'sl', (SLOT_IT[slot] || slot) + (/^(Earring|Ring|Bracelet)[12]$/.test(slot) ? ' ' + slot.slice(-1) : '')), el('span', 'nm', it.name || '—'));
+    const gs = el('span', 'ug'); gs.append(gradeTag(p.grade), el('small', null, nf(p.score)));
+    top.append(ic, nm, gs);
+    const r = p.rows[p.first], ln = el('p', 'ul');
+    ln.append(T(`Riga ${p.first + 1}: ${lineText(p.lines[p.first])} → `, `Line ${p.first + 1}: ${lineText(p.lines[p.first])} → `), targetsEl(r));
+    const ft = el('p', 'uf'); ft.append(el('b', null, T(`+${nf(p.gain, 1)} punti a tentativo`, `+${nf(p.gain, 1)} points per try`)));
+    const g = goalText(p, true); if (g) ft.append(el('span', null, g));
+    b.append(top, ln, ft);
+    b.setAttribute('aria-label', `${SLOT_IT[slot] || slot}: ${it.name}, ${T('voto', 'grade')} ${p.grade}`);
+    b.addEventListener('click', () => { PICK = slot; drawDoll(); drawInsp(); $('insp').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); });
+    cards.append(b);
+  }
+  const when = MT.updated ? new Date(MT.updated.replace('Z', ':00Z')) : null;
+  const note = el('p', 'muted', T(`Ordinati da quello che rende di più in media a ogni tentativo. Il voto (da D a BiS) confronta ogni pezzo con il migliore possibile per un ${CH.profile.className}: ` +
+    `le righe che usano di più i ${nf(MT.players?.[CH.profile.className] || 0)} giocatori coreani più forti della classe (armeria ufficiale NCSOFT)${when && !isNaN(when) ? `, letti il ${when.toLocaleDateString(LOCALE)}` : ''}. ` +
+    'Prova un reroll cambiando una riga nel pezzo: voto e consigli si aggiornano.',
+    `Sorted by what gains the most per try on average. The grade (D to BiS) compares each piece with the best possible one for a ${CH.profile.className}: ` +
+    `the lines the ${nf(MT.players?.[CH.profile.className] || 0)} strongest Korean players of the class use most (NCSOFT's official armory)${when && !isNaN(when) ? `, read on ${when.toLocaleDateString(LOCALE)}` : ''}. ` +
+    'Try a reroll by changing a line in the piece: grade and advice update.'));
+  box.replaceChildren(h, list.length ? cards : el('p', 'muted', T('Nessun reroll da consigliare: le righe dei tuoi pezzi sono già le migliori che possono avere.', 'No reroll to suggest: your pieces already have the best lines they can get.')), note);
 }
 
 fromURL();

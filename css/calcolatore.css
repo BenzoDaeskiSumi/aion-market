@@ -268,3 +268,68 @@ select:disabled { opacity: .5; }
 .realf { display: grid; gap: 4px; font-size: 12.5px; color: var(--dim); }
 .realf input { min-height: 34px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--field); text-align: right; font-variant-numeric: tabular-nums; min-width: 0; }
 .realf input:focus { border-color: var(--accent); outline: none; }
+
+/* ---------- grades and reroll advice (js/meta.js, 25 Nov 2026) ----------
+   Grade tags: gold fill for S+ and BiS (the accent marks what matters), quieter below. Game grade colours stay for item grades only. */
+.gtag { flex: none; margin-left: auto; display: inline-grid; place-content: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 7px;
+  font-family: var(--display); font-weight: 700; font-size: 12.5px; line-height: 1; border: 1px solid var(--line); color: var(--dim); background: var(--card);
+  font-variant-numeric: tabular-nums; }
+.gtag.gt-bis, .gtag.gt-sp { background: var(--accent-fill); color: var(--on-accent); border-color: transparent; }
+.gtag.gt-s { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+.gtag.gt-a { color: var(--text); border-color: color-mix(in srgb, var(--text) 35%, var(--line)); }
+.gtag.gt-b { color: var(--text); }
+.gtag.gt-c, .gtag.gt-d { opacity: .8; }
+.gtag.big { min-width: 56px; height: 56px; border-radius: 14px; font-size: 24px; margin: 0; }
+.doll .arc .slot .gtag { position: absolute; top: 3px; right: 3px; margin: 0; min-width: 24px; height: 18px; padding: 0 4px; font-size: 11px; }
+
+.mblk .mhead { display: flex; align-items: center; gap: 14px; }
+.mht { flex: 1; min-width: 0; }
+.mht h4 { margin: 0 0 2px; }
+.msc b { font-family: var(--display); font-size: 22px; font-variant-numeric: tabular-nums; }
+.msc small { color: var(--dim); font-size: 13px; }
+.mbar { position: relative; height: 6px; border-radius: 3px; background: var(--line); margin-top: 6px; }
+.mbar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--accent); }
+.mbar b { position: absolute; top: -3px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--dim); }
+.mblk .help { margin: 10px 0 8px; }
+.madv { margin: 6px 0; font-size: 14px; line-height: 1.55; }
+.madv .tg b { color: var(--accent); }
+.mblk > .muted { font-size: 13px; margin: 6px 0; }
+.mtop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 4px; }
+.mtop .lbl { flex: 1 1 100%; color: var(--dim); font-size: 13px; }
+.mchip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; }
+.mchip b { font-variant-numeric: tabular-nums; color: var(--dim); font-weight: 600; }
+.mchip.on { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.mchip.on b { color: var(--accent); }
+
+.upg:empty { display: none; }
+/* the reroll list sits under the gear (left column) next to the inspector on wide screens; on phones after the inspector */
+@media (min-width: 981px) {
+  .board { grid-template-rows: auto 1fr; }
+  .board > .doll { grid-column: 1; grid-row: 1; }
+  .board > .upg { grid-column: 1; grid-row: 2; margin-top: 8px; }
+  .board > .insp { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (min-width: 1181px) { .board > .side { grid-column: 3; grid-row: 1 / span 2; } }
+@media (min-width: 981px) and (max-width: 1180px) { .board > .side { grid-row: 3; } }
+.upg .ucards { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 980px) { .upg .ucards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); } }
+.uhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; }
+.uhead h3 { font-size: 20px; }
+.usum { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; color: var(--dim); font-size: 13px; }
+.usum span { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.usum .gtag { margin: 0; height: 20px; min-width: 26px; font-size: 11.5px; }
+.ucards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 10px; margin: 12px 0 10px; }
+.ucard { all: unset; box-sizing: border-box; cursor: pointer; display: grid; align-content: start; gap: 8px; padding: 12px 14px; border-radius: var(--r);
+  background: var(--panel); border: 1px solid var(--line); min-width: 0; --gc: var(--g-white); }
+.ucard:hover { border-color: var(--accent); }
+.ucard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ut { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ut .ic { width: 40px; height: 40px; }
+.ut .tx { flex: 1; }
+.ug { display: grid; justify-items: center; gap: 2px; flex: none; }
+.ug .gtag { margin: 0; }
+.ug small { color: var(--dim); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.ul { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.uf { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--dim); }
+.uf b { color: var(--text); }
+.upg > .muted { font-size: 13px; margin: 0; max-width: 90ch; }
