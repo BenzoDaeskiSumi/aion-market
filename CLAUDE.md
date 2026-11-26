@@ -591,6 +591,10 @@ each legion will get its own section later; verification like MarchutanEU; separ
 - 22 Nov 2026 (the user asked): ALL market stuff removed from MarchutanEU: category 💰 MARKET + #🌐・market-site + #🤖・market-bot deleted, the MARKET part of
   #server-guide dropped, marketOff() (replaces the booster perk boostOnly) answers every market command/button there 'not available on this server',
   watchDigest is off (it was MarchutanEU boosters only), the boosters footer no longer mentions perks, movers.py posts only on the Italian community.
+- MarchutanEU #📰・news (26 Nov 2026, the user asked): meuNews() in Mauro's */15 cron posts every new official AION 2 announcement from Steam (same feed as Gettulio's
+  Italian #patch-e-news), in ENGLISH (no translation), embed with type emoji (maintenance/patch/event/news by title), ~1,500 chars, first image, button to Steam.
+  Channel found by name (…news); KV meu:news:seen (first run posted only the newest: '[Notice] Hall of Fame & Ludra Hunt Updates'), errors news_err in /timers/status,
+  GET /news runs it; Discord setup mode 'meunews' runs it and lists the channel's last messages.
 - Exposed bot (31 Oct, the user agreed; Vagari's siege/party-search bot): applyVerify() POSTs every MarchutanEU verification to https://onlyexposed.tech/api/app/characters
   ({players: [{discord_id, characters: [{name, server, character_id}]}]}, Bearer = repo secret EXPOSED_API_KEY, put on the Worker by bot.yml); exposedBulk() in the cron sends
   everyone already verified once (KV exposed:bulk = {n, t}; errors in exposed_err; both shown by /timers/status). A failed push (their 502s) goes to KV exposed:retry, re-sent by the cron. Without the secret nothing is sent.
