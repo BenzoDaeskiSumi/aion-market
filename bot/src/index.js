@@ -1100,6 +1100,47 @@ async function boostLog(env, members) {
   }
   await env.USERS.put('boost:seen', JSON.stringify(now));
 }
+// ---------- 📰 MarchutanEU #news: official AION 2 announcements from Steam (26 Nov 2026, the user asked) ----------
+// Same source as Gettulio's #patch-e-news on the Italian community (Steam's public news API, developers' announcements feed only), kept in English
+// (the server's language), no translation. New items posted once (KV meu:news:seen); the first run posts just the newest one; at most 3 per run.
+const STEAM_APP = 3393110;
+function steamText(raw) {
+  const s = String(raw || '').replace(/\{STEAM_CLAN_IMAGE\}/g, 'https://clan.akamai.steamstatic.com/images');
+  const img = (s.match(/\[img[^\]]*\]\s*(https?:\/\/[^\s\[]+)\s*\[\/img\]/i) || s.match(/<img[^>]+src="(https?:\/\/[^"]+)"/i) || [])[1] || null;
+  const text = s.replace(/\[img[^\]]*\][\s\S]*?\[\/img\]/gi, ' ').replace(/\[url=[^\]]*\]([\s\S]*?)\[\/url\]/gi, '$1').replace(/\[\*\]/g, '\n• ')
+    .replace(/\[\/?b\]/gi, '**').replace(/\[\/?i\]/gi, '*').replace(/\[\/?u\]/gi, '__').replace(/\[\/?(strike|spoiler|noparse)\]/gi, '')
+    .replace(/\[\/?(h\d|list|olist|p|quote|code|hr|table|tr|td|th|previewyoutube[^\]]*|video[^\]]*)\]/gi, '\n')
+    .replace(/\[[^\]]{1,40}\]/g, ' ').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return {img, text};
+}
+function meuNewsMessage(n) {
+  const {img, text} = steamText(n.contents);
+  const cut = text.length > 1500 ? text.slice(0, 1500).replace(/\s+\S*$/, '') + '…' : text;
+  const kind = /maint/i.test(n.title) ? ['⏰', 'Maintenance', 0xe0a526] : /patch|update/i.test(n.title) ? ['🛠️', 'Patch notes', 0x3fb6d0] : /event/i.test(n.title) ? ['🎉', 'Event', 0xd9468f] : ['📰', 'News', 0x8a6cf0];
+  return {content: `${kind[0]} **${kind[1]} · AION 2**`, allowed_mentions: {parse: []},
+    components: [{type: 1, components: [{type: 2, style: 5, label: 'Read the full post on Steam', url: n.url}]}],
+    embeds: [{color: kind[2], author: {name: 'Official announcement'}, title: String(n.title || 'AION 2').slice(0, 250), url: n.url, description: cut.slice(0, 4000),
+      image: img ? {url: img} : undefined, footer: {text: 'Steam · official AION 2 news'}, timestamp: new Date(n.date * 1000).toISOString()}]};
+}
+async function meuNews(env) {
+  const r = await fetch(`https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=${STEAM_APP}&count=10&maxlength=0&feeds=steam_community_announcements&format=json`, {headers: {'User-Agent': 'aion-market-bot (Discord bot)'}});
+  if (!r.ok) throw new Error('steam ' + r.status);
+  const items = ((await r.json())?.appnews?.newsitems || []).sort((a, b) => a.date - b.date); if (!items.length) return 'no items';
+  const chs = await (await dapi(env, 'GET', `/guilds/${MEU}/channels`)).json().catch(() => []);
+  const ch = (Array.isArray(chs) ? chs : []).find((c) => (c.type === 0 || c.type === 5) && /(^|・|-)news$/.test(plainBold(c.name).toLowerCase())); if (!ch) return 'no #news channel';
+  const seen = JSON.parse(await env.USERS.get('meu:news:seen') || 'null');
+  const fresh = seen ? items.filter((n) => !seen.includes(String(n.gid))) : items.slice(-1);
+  let posted = 0;
+  for (const n of fresh.slice(-3)) {
+    const res = await dapi(env, 'POST', `/channels/${ch.id}/messages`, meuNewsMessage(n));
+    if (!res.ok) throw new Error(`post ${res.status} ${(await res.text()).slice(0, 120)}`);
+    posted++;
+  }
+  if (!seen || fresh.length) await env.USERS.put('meu:news:seen', JSON.stringify([...new Set([...(seen || []), ...items.map((n) => String(n.gid))])].slice(-60)));
+  return `ok ${items.length} items, ${posted} posted in #${ch.name}`;
+}
 function boostersEmbed(now) {
   const rows = Object.entries(now).sort((a, b) => Date.parse(a[1]) - Date.parse(b[1]));
   return {color: 0xf47fff, title: `💎 Current boosters (${rows.length})`, description: rows.length
@@ -2278,12 +2319,13 @@ function toItalianNames(d) {
 export default {
   // 11 Nov: the Legione server was wiped to become an Italian community: its cron tasks (timers, calls, raid/Ludra reminders, legion sweep,
   // weekly report) are off until the new server is built (they would re-create the deleted channels).
-  async scheduled(event, env, ctx) { ctx.waitUntil(Promise.allSettled([checkAlerts(env).catch((e) => putErr(env, 'alert_err', String(e?.message || e).slice(0, 300))), checkStale(env).catch(() => {}), artChallenge(env).catch((e) => putErr(env, 'art_err', String(e?.stack || e).slice(0, 300))), verifyClean(env).catch(() => {}), gsSweep(env).catch((e) => putErr(env, 'gs_err', String(e?.stack || e).slice(0, 300))), exposedBulk(env).catch((e) => putErr(env, 'exposed_err', String(e?.message || e).slice(0, 300)))])); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(Promise.allSettled([checkAlerts(env).catch((e) => putErr(env, 'alert_err', String(e?.message || e).slice(0, 300))), checkStale(env).catch(() => {}), artChallenge(env).catch((e) => putErr(env, 'art_err', String(e?.stack || e).slice(0, 300))), verifyClean(env).catch(() => {}), gsSweep(env).catch((e) => putErr(env, 'gs_err', String(e?.stack || e).slice(0, 300))), exposedBulk(env).catch((e) => putErr(env, 'exposed_err', String(e?.message || e).slice(0, 300))), meuNews(env).then(() => putErr(env, 'news_err', '')).catch((e) => putErr(env, 'news_err', String(e?.message || e).slice(0, 200)))])); },
   async fetch(req, env, ctx) {
     if (new URL(req.url).pathname === '/hit') return hit(req, env);
     if (/^\/join(\/cb)?$/.test(new URL(req.url).pathname)) return join(req, env);
     if (new URL(req.url).pathname === '/timers/run') { try { /* Legione tasks off since 11 Nov */ } catch (e) { await env.USERS.put('timer_err', String(e?.stack || e).slice(0, 500)); } }
-    if (new URL(req.url).pathname.startsWith('/timers/')) return Response.json({channel: await env.USERS.get('cfg:timer_channel'), msg: await env.USERS.get('cfg:timer_msg'), err: await env.USERS.get('timer_err'), alerts: await env.USERS.get('alert_err'), sweep: await env.USERS.get('sweep_err'), art: await env.USERS.get('art_err'), sweepAt: await env.USERS.get('cfg:sweep_at'), exposed: await env.USERS.get('exposed:bulk'), exposedErr: await env.USERS.get('exposed_err'), gs: await env.USERS.get('gs_err'), ludra: await env.USERS.get('ludra_err')});
+    if (new URL(req.url).pathname === '/news') return new Response(await meuNews(env).catch((e) => 'err ' + e));
+    if (new URL(req.url).pathname.startsWith('/timers/')) return Response.json({channel: await env.USERS.get('cfg:timer_channel'), msg: await env.USERS.get('cfg:timer_msg'), err: await env.USERS.get('timer_err'), alerts: await env.USERS.get('alert_err'), sweep: await env.USERS.get('sweep_err'), art: await env.USERS.get('art_err'), sweepAt: await env.USERS.get('cfg:sweep_at'), exposed: await env.USERS.get('exposed:bulk'), exposedErr: await env.USERS.get('exposed_err'), gs: await env.USERS.get('gs_err'), ludra: await env.USERS.get('ludra_err'), news: await env.USERS.get('news_err')});
     if (new URL(req.url).pathname.startsWith('/char/')) return charApi(req, env);
     // /legion and /legion/me (public Legione roster for the site) switched off on 29 Oct: the site no longer shows the Legione
     if (req.method !== 'POST') return new Response('Aion 2 Market bot: ok');
