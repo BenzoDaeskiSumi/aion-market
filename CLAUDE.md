@@ -403,6 +403,8 @@ each legion will get its own section later; verification like MarchutanEU; separ
 
 ## Italian community (ex Legione server, 11 Nov 2026): structure + three bots
 - Structure: scripts/discord/ita.py (Discord setup mode ita-check = secrets + bots in the server; ita-apply = roles, categories, channels, permissions; idempotent by name).
+  Giving a role by hand: Discord setup mode 'grant <who> [role]' (scripts/discord/grant.py, default Admin; acts only on exactly one name match, prints names only).
+  27 Nov 2026: Admin given to Artiks (the user asked).
   Roles: Admin (Administrator), Moderatore, Helper, [bots' roles], Shotcaller, Callshotter (27 Nov, the user asked: two identical honorary titles, gold, shown apart,
   no permissions, given by hand by the staff; mode 'itaroles' = scripts/discord/ita_roles.py), Legion Leader, separators (bold + U+3164) Fazione (Elyos, Asmodiani) / Classe (8) /
   Gear Score (GS 3000+ … 700+) / Interessi (PvE, PvP, Market e Crafting) / Ping (Ping Ludra, Ping Assedi, Ping Dungeon), Verificato.
