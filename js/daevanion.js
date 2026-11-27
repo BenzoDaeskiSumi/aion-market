@@ -16,7 +16,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
 };
 
-// ---------------- symbols for the roles (drawn for FYD) and the class emblems (img/fyd)
+// ---------------- symbols for the roles (drawn for FYD) and the official class icons (img/classi)
 const G = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 const ICON = {
   dps: `<svg viewBox="0 0 40 40" ${G} class="ic-dps" aria-hidden="true"><path d="M8 32 L28 8 L32 8 L32 12 L12 32"/><path d="M32 32 L12 8 L8 8 L8 12 L28 32"/><path d="M6 30 l4 4 M34 30 l-4 4"/></svg>`,
@@ -24,7 +24,7 @@ const ICON = {
   sup: `<svg viewBox="0 0 40 40" ${G} class="ic-sup" aria-hidden="true"><circle cx="20" cy="20" r="6"/><path d="M20 4 V10 M20 30 V36 M4 20 H10 M30 20 H36 M9 9 l4 4 M27 27 l4 4 M31 9 l-4 4 M13 27 l-4 4"/></svg>`,
 };
 const CLASSES = [['gladiator', 'Gladiator'], ['templar', 'Templar'], ['assassin', 'Assassin'], ['ranger', 'Ranger'], ['sorcerer', 'Sorcerer'], ['spiritmaster', 'Spiritmaster'], ['cleric', 'Cleric'], ['chanter', 'Chanter']];
-const imgOf = (id) => `img/fyd/${CLASS_DATA[id] ? id : 'gladiator'}.webp`;
+const imgOf = (id) => `img/classi/${CLASS_DATA[id] ? id : 'gladiator'}.webp`;   // official class icons (NCSOFT)
 const classIcon = (id) => `<img class="emblem" alt="" src="${imgOf(id)}" width="64" height="64">`;
 const className = (id) => (CLASSES.find((c) => c[0] === id) || [0, id])[1];
 

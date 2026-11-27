@@ -170,7 +170,7 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   = the app's format (builds move between the app and the site); .json files; PNG/JPG poster of the six boards (canvas, current theme).
 - Files: js/fyd-core.js = FYD's engine UNCHANGED inside 'const FYDCore = (() => {...})()' (checked: identical results to the original on the same input);
   js/fyd-worker.js imports it with the page's ?v= query; js/fyd-data.js = FYD_DATA, the boards from MetaBot.GG's Daevanion Planner (global client), same data as the app;
-  img/fyd/<class>.webp = the app's class emblems; js/daevanion.js = the app's UI ported: T() for every text (IT/EN), colours read from the theme tokens (node colours by
+  img/classi/<class>.webp = the OFFICIAL class icons (NCSOFT CDN class_icon_<file>.png, Spiritmaster = elementalist; read through Discord setup mode 'classicons' on main, 160 px WebP), not the app's emblems (the user didn't like them); js/daevanion.js = the app's UI ported: T() for every text (IT/EN), colours read from the theme tokens (node colours by
   cost = --g-white/blue/gold/orange, path/order numbers = --fyd-path), site fonts, plain downloads (the app's 'FYD folder' in Documenti and its Tauri/claude bridges dropped),
   events only on #fyd. css/daevanion.css (everything under .fyd; the board tabs are .btabs because .tabs is the site header). Nav item 'Daevanion' after Calcolatore,
   home card, privacy (browser-only storage). Credit: MetaBot.GG link under the board (data source); no FYD author credit (his wish).
