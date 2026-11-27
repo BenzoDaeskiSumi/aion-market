@@ -482,7 +482,7 @@ export default {
     const work = env.KV.get('legfill').then((q) => q && q !== '{}' ? legFill(env, 30) : sweep(env, min < 15 ? 22 : 38));   // queued legion roles first, the profile sweep next run (smaller in the hourly setup run)
     ctx.waitUntil(Promise.allSettled([
       ...(min < 15 ? [setup(env, true).catch((e) => putErr(env, 'setup_err', String(e?.message || e).slice(0, 200)))] : []),
-      work.catch((e) => putErr(env, 'sweep_err', String(e?.stack || e).slice(0, 300))),
+      work.then(async () => { if (await env.KV.get('sweep_err')) await env.KV.delete('sweep_err'); }).catch((e) => putErr(env, 'sweep_err', String(e?.stack || e).slice(0, 300))),   // a good run clears the old note
       cleanVerify(env).catch(() => {}),
     ]));
   },
