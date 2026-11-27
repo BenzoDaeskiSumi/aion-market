@@ -15,6 +15,8 @@
 //    of the team (R.team = {id, name, m}) that /team changes update while the room is open.
 // KV: raid:<id> = {title, t, ch, msg, note, by, byName, p, role, voice: [id, id] | null, pinged, called, done, team}; teams = {slug: {name, m: [uid]}}.
 import {GUILD, verified, dapi, djson, oops, defer, hook, opt, uidOf, roleId, channelId, channels, isStaff, putErr, localDay, atLocal, TZ, STAFF_ROLES, charProfile, CLASS_EMOJI, plainBold} from './lib.js';
+import {pollPress, pollsTick, testPoll} from './sondaggi.js';      // fashion week polls (28 Nov 2026)
+const keyOf = async (env) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.DISCORD_TOKEN)))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
 
 const LUDRA = {parties: 2};
 // the raids a room can be for. info(t) = an extra line on the board (the Corroded event of 25 Nov - 16 Dec 2026: stats normalized to the event boss,
@@ -789,11 +791,12 @@ async function newsRedo(env) {          // rewrites Gettulio's already posted ne
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(Promise.allSettled([weeklyTick(env).then((r) => env.KV.put('wk_state', r)).catch((e) => putErr(env, 'wk_err', String(e?.stack || e).slice(0, 300))), env.KV.get('teams_msg').then((m) => m ? null : teamBoard(env)).catch(() => {}), teamSpacesTick(env).catch((e) => putErr(env, 'team_err', String(e?.message || e).slice(0, 200))), convertDaily(env).catch(() => {}).then(() => dropOldDaily(env)).catch(() => {}), roomsTick(env).catch((e) => putErr(env, 'raid_err', String(e?.stack || e).slice(0, 300))), steamNews(env).then(() => env.KV.get('news_err').then((e) => e && env.KV.delete('news_err'))).catch((e) => putErr(env, 'news_err', String(e?.message || e).slice(0, 200)))]));
+    ctx.waitUntil(Promise.allSettled([weeklyTick(env).then((r) => env.KV.put('wk_state', r)).catch((e) => putErr(env, 'wk_err', String(e?.stack || e).slice(0, 300))), env.KV.get('teams_msg').then((m) => m ? null : teamBoard(env)).catch(() => {}), teamSpacesTick(env).catch((e) => putErr(env, 'team_err', String(e?.message || e).slice(0, 200))), convertDaily(env).catch(() => {}).then(() => dropOldDaily(env)).catch(() => {}), roomsTick(env).catch((e) => putErr(env, 'raid_err', String(e?.stack || e).slice(0, 300))), steamNews(env).then(() => env.KV.get('news_err').then((e) => e && env.KV.delete('news_err'))).catch((e) => putErr(env, 'news_err', String(e?.message || e).slice(0, 200))), pollsTick(env).catch((e) => putErr(env, 'poll_err', String(e?.stack || e).slice(0, 300)))]));
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    if (url.pathname === '/status') return Response.json({weekly: await env.KV.get('wk_state'), wk_err: await env.KV.get('wk_err'), ludra: await env.KV.get('ludra_err'), raid: await env.KV.get('raid_err'), voice: await env.KV.get('voice_err'), ev: await env.KV.get('ev_err'), news: await env.KV.get('news_err'), team: await env.KV.get('team_err')});
+    if (url.pathname === '/status') return Response.json({weekly: await env.KV.get('wk_state'), wk_err: await env.KV.get('wk_err'), ludra: await env.KV.get('ludra_err'), raid: await env.KV.get('raid_err'), voice: await env.KV.get('voice_err'), ev: await env.KV.get('ev_err'), news: await env.KV.get('news_err'), team: await env.KV.get('team_err'), poll: await env.KV.get('poll_err'), polls_open: await env.KV.get('fv:open')});
+    if (url.pathname === '/fvtest') return url.searchParams.get('k') === await keyOf(env) ? Response.json(await testPoll(env).catch((e) => ({err: String(e?.message || e).slice(0, 300)}))) : new Response('no', {status: 403});
     if (url.pathname === '/news') return new Response(await (url.searchParams.get('redo') ? newsRedo(env) : steamNews(env)).catch((e) => 'err ' + e));
     if (url.pathname === '/tick') { let err = null; const conv = await convertDaily(env).catch((e) => 'err ' + e); await dropOldDaily(env).catch(() => {}); await roomsTick(env).catch((e) => { err = String(e?.stack || e).slice(0, 300); }); if (!err) await env.KV.delete('raid_err');
       const rooms = [];
@@ -815,6 +818,7 @@ export default {
           .then((d) => hook(i, env, {...d, allowed_mentions: {parse: []}})));
         return defer();
       }
+      if (i.type === 3 && i.data.custom_id.startsWith('fv:')) return await pollPress(i, env, ctx);
       if (i.type === 3 && i.data.custom_id.startsWith('lr:')) return await press(i, env, ctx);
       if (i.type === 3 && i.data.custom_id.startsWith('le:')) return await editPick(i, env);
       if (i.type === 3 && i.data.custom_id.startsWith('lm:')) return await editMove(i, env, ctx);
