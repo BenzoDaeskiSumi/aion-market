@@ -62,6 +62,8 @@ const EN = {
   "Personaggio": "Character",
   "Classe": "Class",
   "Ruolo": "Role",
+  "Il bot ti scrive in privato su Discord (controllo ogni 15 minuti).": "The bot sends you a Discord DM (checked every 15 minutes).",
+  "Il bot ti tagga nel canale avvisi del server Discord (controllo ogni 15 minuti). Per riceverli in privato: impostazioni, Account.": "The bot tags you in the alerts channel of the Discord server (checked every 15 minutes). To get them as DMs: settings, Account.",
   "Skill core": "Core skills",
   "Punti e generazione": "Points and generation",
   "Avanti": "Next",

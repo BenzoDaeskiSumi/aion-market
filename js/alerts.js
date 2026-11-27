@@ -25,10 +25,14 @@ const parsePrice = (v) => {
 };
 function saveAlerts() { if (sb && USER) return sb.from('profiles').update({alerts: ALERTS, updated_at: new Date().toISOString()}).eq('id', USER.id); }
 function drawAlerts(r) {
-  const box = document.getElementById('alertbox'); box.hidden = !r || !sb; box.replaceChildren();
+  const box = document.getElementById('alertbox'); box.hidden = !r; box.replaceChildren();
   if (box.hidden) return;
   const h = document.createElement('h3'); h.textContent = 'Avviso di prezzo'; box.appendChild(h);
-  if (!USER) { const p = document.createElement('p'); p.textContent = 'Accedi con Discord per ricevere un messaggio dal bot quando questo oggetto arriva al prezzo che vuoi.'; box.appendChild(p); return; }
+  if (!USER) {
+    const p = document.createElement('p'); p.textContent = 'Accedi con Discord per ricevere un messaggio dal bot quando questo oggetto arriva al prezzo che vuoi.';
+    const l = document.createElement('button'); l.type = 'button'; l.className = 'loginbtn'; l.textContent = 'Accedi con Discord'; l.addEventListener('click', () => AUTH.login());
+    box.append(p, l); return;
+  }
   const mine = ALERTS.map((a, k) => [a, k]).filter(([a]) => a.item === r.item && a.server === SERVER);
   if (mine.length) {
     const ul = document.createElement('ul');
@@ -78,6 +82,6 @@ function drawAlerts(r) {
     drawAlerts(r);
   });
   const note = document.createElement('p'); note.style.marginTop = '6px'; note.style.fontSize = '12px';
-  note.textContent = 'Il bot ti scrive nel canale avvisi del server Discord (controllo ogni 15 minuti).';
+  note.textContent = AUTH.data?.dm ? 'Il bot ti scrive in privato su Discord (controllo ogni 15 minuti).' : 'Il bot ti tagga nel canale avvisi del server Discord (controllo ogni 15 minuti). Per riceverli in privato: impostazioni, Account.';
   box.append(f, err, note);
 }

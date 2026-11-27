@@ -115,6 +115,8 @@
 .vmsg { flex-basis: 100%; font-size: 13px; color: var(--up); }
 .vmsg:empty { display: none; }
 .vmsg.bad { color: var(--down); }
+.acctline { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--dim); }
+.acctline:empty { display: none; }
 .lib { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .libl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 340px; overflow: auto; }
 .libl li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }

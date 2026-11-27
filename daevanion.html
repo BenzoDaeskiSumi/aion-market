@@ -62,6 +62,7 @@
         <button type="button" data-theme="asmodae"><i style="background:#2a2038"></i>Asmodae</button>
         <button type="button" data-theme="elysea"><i style="background:#f4f5fa"></i>Elysea</button>
       </div></div>
+      <div class="setrow"><span class="setlbl">Account</span><div class="acct" id="acct"></div></div>
       
     </div>
   </div>
@@ -148,6 +149,7 @@
         <div class="row"><button class="btn sm primary" type="button" id="saveBtn">Salva build</button><button class="btn sm" type="button" id="libBtn" aria-expanded="false" aria-controls="lib">Le mie build (0)</button></div>
         <div class="row"><span class="label">Esporta immagine</span><button class="btn sm" type="button" id="expPng">PNG</button><button class="btn sm" type="button" id="expJpg">JPG</button></div>
         <span id="vaultMsg" class="vmsg" role="status" aria-live="polite"></span>
+        <p class="acctline" id="acctline"></p>
       </div>
       <div class="lib" id="lib" hidden></div>
       <div class="btabs" role="tablist" aria-label="Board" id="btabs"></div>
@@ -175,6 +177,7 @@
 <!--/footer-->
 <script src="js/base.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/auth.js"></script>
 <script src="js/fyd-data.js"></script>
 <script src="js/fyd-core.js"></script>
 <script src="js/daevanion.js"></script>

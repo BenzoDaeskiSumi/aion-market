@@ -255,8 +255,8 @@ function open(server, id, push) {
   if (push) history.pushState(null, '', `?ch=${server}:${encodeURIComponent(id)}`);
   Promise.all([getJson(`${CAPI}/full?s=${server}&id=${encodeURIComponent(id)}`), weightsReady, rollsReady, metaReady]).then(([d]) => {
     if (!d?.profile) throw new Error('empty');
-    CH = d; CHID = [server, id]; EDITS = []; TOT = null; PICK = (d.items.find((x) => x.slot === 'MainHand') || d.items[0])?.slot || null;
-    draw();
+    CH = d; CHID = [server, id]; EDITS = restoreSims(); TOT = null; PICK = (d.items.find((x) => x.slot === 'MainHand') || d.items[0])?.slot || null;
+    draw(); drawProg();
   }).catch(() => {
     $('cname').textContent = 'Non riesco a leggere questo personaggio';
     $('csub').textContent = 'Il sito ufficiale non ha risposto. Riprova tra qualche secondo.';
@@ -630,7 +630,61 @@ function stoneRow(it, idx, orig) {
   row.append(el('span', 'lbl', label), gsel, ssel, vsel, right);
   return row;
 }
-function redraw() { drawCP(); drawDoll(); drawInsp(); drawLedger(); drawUpg(); }
+function redraw() { drawCP(); drawDoll(); drawInsp(); drawLedger(); drawUpg(); saveSims(); }
+
+// ---------- simulations kept per character (27 Nov 2026, the user asked: 'tutto nell'account'): localStorage 'aion-calc-sim:<server>:<id>',
+// copied into the account by js/auth.js when logged in. An edit comes back only if its piece (or the skills) is still the same as when it was made.
+const SIM_KEY = () => 'aion-calc-sim:' + CHID.join(':');
+const hashOf = (x) => { const t = JSON.stringify(x ?? null); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const slotFp = (slot) => hashOf(slot === 'skills' ? (CH.skills || []).map((x) => [x.id, x.skillLevel || 0, x.equip]) : CH.items.find((x) => x.slot === slot));
+function saveSims() {
+  if (!CH || !CHID) return;
+  if (!EDITS.length) { try { localStorage.removeItem(SIM_KEY()); } catch (e) {} return; }
+  const fp = {}; for (const e of EDITS) fp[e.slot] = slotFp(e.slot);
+  lsSet(SIM_KEY(), JSON.stringify({fp, edits: EDITS}));
+}
+function restoreSims() {
+  try {
+    const s = JSON.parse(lsGet(SIM_KEY()) || 'null');
+    return s && Array.isArray(s.edits) ? s.edits.filter((e) => e && s.fp?.[e.slot] && s.fp[e.slot] === slotFp(e.slot)) : [];
+  } catch (e) { return []; }
+}
+
+// ---------- your verified character: opened by itself, and its Combat Power / Gear Score over time (Alberto writes one point a day) ----------
+const isMine = () => !!(CHID && AUTH.member && +AUTH.member.server === +CHID[0] && String(AUTH.member.char_id) === String(CHID[1]));
+async function drawProg() {
+  const box = $('prog'); if (!box) return;
+  if (!isMine()) { box.hidden = true; box.replaceChildren(); return; }
+  const pts = await AUTH.progress();
+  if (!isMine()) return;
+  box.hidden = false;
+  const h = el('h3', null, T('I tuoi progressi', 'Your progress'));
+  if (pts.length < 2) {
+    box.replaceChildren(h, el('p', 'muted', T('Alberto segna ogni giorno Combat Power e Gear Score del tuo personaggio verificato: il grafico si riempie da solo nei prossimi giorni.',
+      'Alberto records the Combat Power and Gear Score of your verified character every day: the chart fills in by itself over the next days.')));
+    return;
+  }
+  const spark = (label, key) => {
+    const vals = pts.map((p) => +p[key] || 0), lo = Math.min(...vals), hi = Math.max(...vals), W = 280, H = 56, n = vals.length;
+    const x = (i) => (i / (n - 1)) * (W - 4) + 2, y = (v) => H - 4 - (hi === lo ? (H - 8) / 2 : ((v - lo) / (hi - lo)) * (H - 8));
+    const d = vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+    const diff = vals[n - 1] - vals[0], wrap = el('div', 'pspark');
+    const top = el('div', 'phead');
+    top.append(el('span', null, label), el('b', null, nf(vals[n - 1])), el('small', diff > 0 ? 'up' : diff < 0 ? 'down' : 'muted', `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${nf(Math.abs(diff))}`));
+    wrap.append(top);
+    wrap.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(n - 1).toFixed(1)}" cy="${y(vals[n - 1]).toFixed(1)}" r="3" fill="currentColor"/></svg>`);
+    return wrap;
+  };
+  const first = new Date(pts[0].day), since = first.toLocaleDateString(LOCALE, {day: 'numeric', month: 'short'});
+  box.replaceChildren(h, spark('Combat Power', 'cp'), spark('Gear Score', 'gs'), el('p', 'muted', T(`Dal ${since}, un punto al giorno (aggiornamenti di Alberto).`, `Since ${since}, one point a day (Alberto's updates).`)));
+}
+AUTH.on((ev) => {
+  if (ev === 'member' && AUTH.member && !CHID && !new URLSearchParams(location.search).get('ch')) {
+    history.replaceState(null, '', `?ch=${AUTH.member.server}:${encodeURIComponent(AUTH.member.char_id)}`);
+    open(+AUTH.member.server, AUTH.member.char_id, false);
+  } else if (ev === 'member' || ev === 'logout') drawProg();
+  if (ev === 'data' && CH && !EDITS.length) { EDITS = restoreSims(); if (EDITS.length) { TOT = null; redraw(); } }
+});
 
 function drawInsp() {
   const box = $('insp');

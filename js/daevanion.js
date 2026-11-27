@@ -621,7 +621,7 @@ root.addEventListener('click', (e) => {
   if (!t || t.disabled) return;
   if (t.classList.contains('head')) { const n = +t.closest('.step').dataset.step; openStep = openStep === n ? 0 : n; store.set('dvf3.step', openStep); renderSteps(); return; }
   if (t.dataset.goto) { openStep = +t.dataset.goto; store.set('dvf3.step', openStep); renderSteps(); root.querySelector(`.step[data-step="${openStep}"]`).scrollIntoView({block: 'nearest', behavior: 'smooth'}); return; }
-  if (t.dataset.cls) { if (t.dataset.cls !== cls) loadClass(t.dataset.cls); return; }
+  if (t.dataset.cls) { store.set('dvf3.picked', true); if (t.dataset.cls !== cls) loadClass(t.dataset.cls); return; }
   if (t.dataset.role || t.dataset.focus || t.dataset.preset) {
     if (t.dataset.role) cfg.role = t.dataset.role;
     if (t.dataset.focus) cfg.focus = t.dataset.focus;
@@ -712,6 +712,23 @@ root.addEventListener('change', (e) => {
 });
 root.addEventListener('toggle', (e) => { if (e.target.id === 'libio') { ioOpen = e.target.open; return; } const g = e.target.dataset && e.target.dataset.g; if (g != null) e.target.open ? openGroups.add(+g) : openGroups.delete(+g); }, true);
 document.addEventListener('themechange', () => { if (model) renderViewer(); });
+// logged in (js/auth.js): builds and choices come from the account; the class of the character verified on the Discord, until one is picked here
+function renderAcct() {
+  const box = $('acctline'); if (!box) return;
+  box.replaceChildren();
+  if (AUTH.user) { if (AUTH.data) box.append(T('Build e scelte si salvano anche nel tuo account: le ritrovi su ogni dispositivo.', 'Builds and choices are also saved in your account: you find them on every device.')); return; }
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.textContent = T('Accedi con Discord', 'Log in with Discord'); b.addEventListener('click', () => AUTH.login());
+  box.append(T('Vuoi le build su PC e telefono? ', 'Want your builds on PC and phone? '), b);
+}
+AUTH.on((ev) => {
+  if (ev === 'data') { const c = store.get('dvf3.cls', cls); loadClass(CLASS_DATA[c] ? c : cls); }
+  if (ev === 'member' && AUTH.member && !store.get('dvf3.picked', false)) {
+    const id = String(AUTH.member.cls || '').toLowerCase();
+    if (CLASS_DATA[id] && id !== cls) loadClass(id);
+  }
+  renderAcct();
+});
+renderAcct();
 
 loadClass(cls);
 })();

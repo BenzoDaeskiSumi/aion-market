@@ -38,11 +38,11 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
 ## Files
 - tools/head.html, header.html, footer.html = the parts every page shares; after editing them run `python3 tools/chrome.py`,
   which rewrites the <!--head-->, <!--header-->, <!--footer--> blocks of every *.html (current nav item from <body data-page>;
-  market.html also gets the Account / Tax settings rows). Never edit those blocks by hand in a page.
+  market.html also gets the Tax settings row; the Account row is on every page). Never edit those blocks by hand in a page.
 - css/base.css = design system (tokens, fonts, header, server picker, buttons, footer). css/market.css = tracker.
   css/home.css, css/pagine.css (community, privacy, 404), css/guide.css, css/mappa.css.
 - js/base.js first on every page (SRC, BOT, LANG/LOCALE/T, theme, language buttons, settings panel, server picker, SERVERS_READY, countVisit), then js/i18n.js
-  on every page. Tracker: base, i18n, core, market, craft, db, ui, alerts, account, url, main (in that order). js/home.js, js/map.js, js/calcolatore.js, js/community.js,
+  and js/auth.js (Discord login, since 27 Nov 2026) on every page. Tracker: base, i18n, core, market, craft, db, ui, alerts, account, url, main (in that order). js/home.js, js/map.js, js/calcolatore.js, js/community.js,
   js/fyd-data.js + js/fyd-core.js + js/daevanion.js (Board Daevanion; js/fyd-worker.js runs the engine).
 - fonts/: Bricolage Grotesque (wght only, opsz 36 / wdth 100 pinned) and Figtree as WOFF, subset to Latin, made with fonttools from
   google/fonts (OFL licences next to them). Self-hosted on purpose: visitors never contact Google. Do not add other families.
@@ -174,3 +174,22 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   cost = --g-white/blue/gold/orange, path/order numbers = --fyd-path), site fonts, plain downloads (the app's 'FYD folder' in Documenti and its Tauri/claude bridges dropped),
   events only on #fyd. css/daevanion.css (everything under .fyd; the board tabs are .btabs because .tabs is the site header). Nav item 'Daevanion' after Calcolatore,
   home card, privacy (browser-only storage). Credit: MetaBot.GG link under the board (data source); no FYD author credit (his wish).
+
+## Logged-in extras (27 Nov 2026, the user asked for all four: 'Il mio personaggio', 'Tutto nell'account', 'Avvisi in privato', 'I tuoi progressi')
+- js/auth.js (every page, after i18n.js) = AUTH: the Supabase client (supabase-js loaded only with a saved session / the login callback / a click; on
+  aion2italia.com the self-hosted copy lib/@supabase_supabase-js@2.45.4_dist_umd_supabase.js that 'Publish site' writes for market.html), the Account row of the
+  settings panel on every page (login; name, logout, account deletion; 'Il tuo personaggio' link; two checkboxes = profiles.data.dm / data.digest + DM note),
+  'aion-login-back' (sessionStorage) brings the user back to the page where they pressed login, whatever URL Supabase returns to.
+  Sync: localStorage keys matching SYNC (dvf3.saves|cls|cfg.|mine.|plan., aion-owned, aion-calc-sim:, aion-calc-real:, aion-map-found) <-> profiles.data.ls
+  {key: {v, t}}, newest wins per key (local times in 'aion-sync-t'); local changes found by a 5 s poll + pagehide, uploaded 1.5 s later. Events AUTH.on(ev):
+  login / logout / deleted / data (keys changed from the account: Daevanion reloads the class, the Market reloads OWNED) / member.
+  A device with no saved server takes the verified character's (Market id = NCSOFT id + 10000) before 'login' fires.
+- js/account.js (Market only) now just reacts to AUTH: favourites/alerts/server columns as before; alerts.js shows a login button and says DM or channel.
+- Calculator: no ?ch + logged in + verified -> opens AUTH.member's character (replaceState ?ch=); '#prog' I tuoi progressi (drawProg: CP and Gear Score sparklines from
+  AUTH.progress() = my_progress(), only on your own character; 'fills in over the next days' under 2 points); simulations saved per character in localStorage
+  'aion-calc-sim:<server>:<id>' {fp: {slot: hash of the piece / skills}, edits} after every redraw, restored on open only for pieces that did not change.
+- Daevanion: class of the verified character until one is picked here ('dvf3.picked'); #acctline under the save bar (login button or 'saved in your account').
+- Data side (main branch): bot/supabase.sql 27 Nov block (profiles.data, members, progress, record_members, forget_member, my_member, my_progress, all_alerts2,
+  digest_users) — the USER runs it once in Supabase -> SQL Editor; until then the site works as before (AUTH.data null = no sync/flags, member undefined).
+  Alberto writes members/progress (one record_members call per cron run); Mauro DMs alerts (all_alerts2.dm) and the 18-22 evening digest (digest_users).
+  Supabase -> Authentication -> URL configuration -> Redirect URLs should include https://aion2italia.com/** (login from any page).

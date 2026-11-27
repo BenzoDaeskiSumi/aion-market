@@ -62,6 +62,7 @@
         <button type="button" data-theme="asmodae"><i style="background:#2a2038"></i>Asmodae</button>
         <button type="button" data-theme="elysea"><i style="background:#f4f5fa"></i>Elysea</button>
       </div></div>
+      <div class="setrow"><span class="setlbl">Account</span><div class="acct" id="acct"></div></div>
       
     </div>
   </div>
@@ -84,11 +85,13 @@
     <tbody>
       <tr><td>ID, nome e immagine del profilo Discord, email dell'account Discord</td><td>Login con Discord (li fornisce Discord quando accetti)</td><td>Supabase, il database del sito</td></tr>
       <tr><td>Preferiti, server scelto, avvisi di prezzo</td><td>Ritrovarli su ogni dispositivo; Mauro li usa per i preferiti e per gli avvisi</td><td>Supabase</td></tr>
+      <tr><td>Se sei collegato: build e scelte della pagina Board Daevanion, simulazioni del calcolatore, ingredienti che hai già, progressi sulla mappa; se vuoi gli avvisi in privato e il riepilogo serale dei preferiti</td><td>Ritrovarli su ogni dispositivo; Mauro usa le due scelte per scriverti in privato su Discord</td><td>Supabase (si cancellano con «Elimina account»)</td></tr>
       <tr><td>Server registrato con /server (con il tuo ID Discord)</td><td>Usarlo come predefinito nei comandi di Mauro</td><td>Cloudflare, dove girano i bot</td></tr>
       <tr><td>Verifica nel server Discord: personaggio scelto e screenshot (con il tuo ID Discord)</td><td>Lo staff controlla e approva; poi Alberto assegna fazione, classe, fasce di Gear Score e Combat Power, l'eventuale ruolo della legione e il soprannome, e li tiene aggiornati rileggendo il profilo pubblico del personaggio</td><td>Lo screenshot resta nel canale dello staff su Discord; il collegamento personaggio-account su Cloudflare</td></tr>
+      <tr><td>Personaggio verificato e, una volta al giorno, il suo Gear Score e Combat Power (con il tuo ID Discord)</td><td>Quando sei collegato al sito: aprire subito il tuo personaggio nel calcolatore e mostrarti i tuoi progressi. Li vedi solo tu</td><td>Supabase (si cancellano quando lo staff toglie la verifica con /verifica-rimuovi)</td></tr>
       <tr><td>Gear Score e Combat Power dei membri verificati, una volta a settimana</td><td>Il riepilogo dei progressi che Gettulio pubblica ogni mercoledì nel server</td><td>Cloudflare</td></tr>
       <tr><td>Iscrizioni alle stanze del Ludra, team fissi, avvertimenti della moderazione, ticket</td><td>Far funzionare le stanze, i team e i loro canali, e tenere traccia delle sanzioni; i ticket sono conversazioni private su Discord</td><td>Cloudflare e Discord</td></tr>
-      <tr><td>Tema, lingua, server, preferiti senza login, filtri, ingredienti che hai già, valori scritti nel calcolatore, scelte e build salvate nella pagina Board Daevanion, Hidden Cube e tracce segnati come trovati sulla mappa</td><td>Ricordare le tue scelte</td><td>Solo nel tuo browser: a noi non arrivano</td></tr>
+      <tr><td>Tema, lingua, server, preferiti senza login, filtri, ingredienti che hai già, valori scritti nel calcolatore, scelte e build salvate nella pagina Board Daevanion, Hidden Cube e tracce segnati come trovati sulla mappa</td><td>Ricordare le tue scelte</td><td>Solo nel tuo browser: a noi non arrivano (alcune vanno anche nel tuo account se sei collegato: vedi sopra)</td></tr>
     </tbody>
   </table></div>
   <p style="margin-top:14px"><b>Statistiche di visita.</b> Una volta per sessione la pagina invia a Mauro (Cloudflare) solo la lingua, il server scelto e se usi telefono o computer. Vengono sommati in contatori giornalieri. Niente cookie, nessun indirizzo IP né identificativo viene salvato: non è possibile risalire a te.</p>
@@ -127,11 +130,13 @@
     <tbody>
       <tr><td>Discord ID, name and profile picture, the Discord account's email</td><td>Discord login (Discord provides them when you accept)</td><td>Supabase, the site's database</td></tr>
       <tr><td>Favourites, chosen server, price alerts</td><td>Bringing them back on every device; Mauro uses them for favourites and alerts</td><td>Supabase</td></tr>
+      <tr><td>If you are logged in: builds and choices on the Daevanion boards page, calculator simulations, ingredients you already have, map progress; whether you want alerts by DM and the evening digest of favourites</td><td>Bringing them back on every device; Mauro uses the two choices to DM you on Discord</td><td>Supabase (deleted with "Delete account")</td></tr>
       <tr><td>Server saved with /server (with your Discord ID)</td><td>Using it as the default in Mauro's commands</td><td>Cloudflare, where the bots run</td></tr>
       <tr><td>Verification in the Discord server: chosen character and screenshot (with your Discord ID)</td><td>The staff checks and approves; then Alberto gives faction, class, Gear Score and Combat Power tiers, the legion role if any and the nickname, and keeps them up to date by reading the character's public profile again</td><td>The screenshot stays in the staff channel on Discord; the character-account link on Cloudflare</td></tr>
+      <tr><td>Verified character and, once a day, its Gear Score and Combat Power (with your Discord ID)</td><td>When you are logged in on the site: opening your character in the calculator right away and showing your progress. Only you see them</td><td>Supabase (deleted when the staff removes the verification with /verifica-rimuovi)</td></tr>
       <tr><td>Verified members' Gear Score and Combat Power, once a week</td><td>The progress summary Gettulio posts in the server every Wednesday</td><td>Cloudflare</td></tr>
       <tr><td>Ludra room sign-ups, static teams, moderation warnings, tickets</td><td>Running the rooms, the teams and their channels, and keeping track of sanctions; tickets are private conversations on Discord</td><td>Cloudflare and Discord</td></tr>
-      <tr><td>Theme, language, server, favourites without login, filters, ingredients you already have, values typed in the calculator, choices and builds saved on the Daevanion boards page, Hidden Cubes and traces marked as found on the map</td><td>Remembering your choices</td><td>Only in your browser: they never reach us</td></tr>
+      <tr><td>Theme, language, server, favourites without login, filters, ingredients you already have, values typed in the calculator, choices and builds saved on the Daevanion boards page, Hidden Cubes and traces marked as found on the map</td><td>Remembering your choices</td><td>Only in your browser: they never reach us (some also go into your account if you are logged in: see above)</td></tr>
     </tbody>
   </table></div>
   <p style="margin-top:14px"><b>Visit statistics.</b> Once per session the page sends Mauro (Cloudflare) only the language, the chosen server and whether you're on a phone or a computer. They're added into daily counters. No cookies, no IP address or identifier is stored: nothing can be traced back to you.</p>
@@ -170,5 +175,6 @@
 <!--/footer-->
 <script src="js/base.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/auth.js"></script>
 </body>
 </html>
