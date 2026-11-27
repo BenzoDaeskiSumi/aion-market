@@ -23,8 +23,12 @@
     const on = list.filter((x) => x.price > 0).sort((a, b) => a.price - b.price), off = list.length - on.length;
     if (!on.length) { rows.replaceChildren(); note.textContent = `${item}: nessun server lo ha in vendita in questo momento.`; return; }
     const max = on[on.length - 1].price, min = on[0].price;
-    rows.replaceChildren(...on.map((x) => {
+    // the 10 cheapest + your server (27 Nov 2026, unslop audit: 23 rows made the hero three times taller than its text); 'Mostra tutti' opens the rest
+    const TOP = 10, hi = on.findIndex((x) => x.id === home), board = $('board');
+    rows.replaceChildren(...on.map((x, k) => {
       const li = document.createElement('li'), a = document.createElement('a');
+      a.dataset.r = k + 1; if (k >= TOP && x.id !== home) li.className = 'more';
+      if (k >= TOP && x.id === home && k > TOP) li.classList.add('jump');
       a.href = `market.html?s=${x.id}&item=${encodeURIComponent(item)}`; if (x.id === home) a.setAttribute('aria-current', 'true');
       a.title = `Apri ${item} nel Market di ${x.name}`;
       const nm = Object.assign(document.createElement('span'), {className: 'bn', textContent: x.name});
@@ -33,6 +37,10 @@
       const qt = Object.assign(document.createElement('span'), {className: 'bq', textContent: `${x.n.toLocaleString(LOCALE)} in vendita`});
       a.append(nm, bar, pr, qt); li.appendChild(a); return li;
     }));
+    let tg = $('ball');
+    if (!tg) { tg = Object.assign(document.createElement('button'), {id: 'ball', type: 'button', className: 'ball'}); rows.after(tg); tg.addEventListener('click', () => { board.classList.toggle('all'); tg.dataset.open = board.classList.contains('all') ? '1' : ''; tg.textContent = tg.dataset.open ? 'Mostra solo i primi 10' : tg.dataset.label; tg.setAttribute('aria-expanded', tg.dataset.open ? 'true' : 'false'); }); }
+    tg.dataset.label = `Mostra tutti i ${on.length} server`; tg.hidden = on.length <= TOP + (hi >= TOP ? 1 : 0);
+    tg.textContent = board.classList.contains('all') ? 'Mostra solo i primi 10' : tg.dataset.label; tg.setAttribute('aria-expanded', board.classList.contains('all') ? 'true' : 'false');
     const spread = min > 0 ? Math.round((max / min - 1) * 100) : 0;
     note.textContent = `${item}: da ${kinah(min)} a ${kinah(max)} Kinah${spread ? ` (il più caro costa il ${spread}% in più)` : ''}.${off ? ` Non in vendita su ${off} server.` : ''}`;
   }

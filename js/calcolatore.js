@@ -767,7 +767,14 @@ function drawWorth() {
   const tb = el('table', 'wtab');
   const thead = el('thead'), hr = el('tr'); hr.append(el('th', null, 'Statistica'), el('th', 'num', '1 punto vale'), el('th', 'num', '+10 valgono')); thead.append(hr);
   const tbody = el('tbody');
-  for (const [label, v] of rows) { const tr = el('tr'); tr.append(el('td', null, label), el('td', 'num', nf(v, v < 10 ? 2 : 1) + ' CP'), el('td', 'num', nf(v * 10) + ' CP')); tbody.append(tr); }
+  // stats the game leaves out of Combat Power (measured ~0: Perfect Chance, regen, PvP…) at the bottom, said in words instead of '0 CP' (27 Nov, unslop audit)
+  const zero = (v) => v * 10 < 0.5;
+  for (const [label, v] of rows.filter((r) => !zero(r[1]))) { const tr = el('tr'); tr.append(el('td', null, label), el('td', 'num', nf(v, v < 10 ? 2 : 1) + ' CP'), el('td', 'num', nf(v * 10) + ' CP')); tbody.append(tr); }
+  const zs = rows.filter((r) => zero(r[1]));
+  if (zs.length) {
+    const sep = el('tr', 'wzero-h'), th = el('th', null, T('Non contano nel Combat Power', 'Not counted in Combat Power')); th.colSpan = 3; th.scope = 'rowgroup'; sep.append(th); tbody.append(sep);
+    for (const [label] of zs) { const tr = el('tr', 'wzero'), td = el('td', 'num', T('non conta nel CP', 'not in CP')); td.colSpan = 2; tr.append(el('td', null, label), td); tbody.append(tr); }
+  }
   tb.append(thead, tbody);
   const when = W.updated ? new Date(W.updated.replace('Z', ':00Z')) : null;
   const note = W.provisional

@@ -285,6 +285,7 @@ const EN = {
   "☕ Sostieni il sito su Ko-fi": "☕ Support the site on Ko-fi",
   "Sostieni il sito": "Support the site",
   "Sostienici": "Support us",
+  "Mostra solo i primi 10": "Show only the top 10",
   "Sito in inglese (Marchutan)": "Original tracker (Marchutan only)",
   "Aion 2 Market Italia · i prezzi di ogni server, in italiano": "Aion 2 Market Italia · prices on every server",
   "Quanto costa, sul tuo server e su tutti gli altri": "What it costs, on your server and on all the others",
@@ -482,6 +483,7 @@ const EN = {
 const RLABEL = {'nelle ultime 24 ore': 'in the last 24 hours', 'negli ultimi 7 giorni': 'in the last 7 days', 'negli ultimi 30 giorni': 'in the last 30 days', 'negli ultimi 90 giorni': 'in the last 90 days'};
 const rl = (x) => RLABEL[x] || x;
 const EN_RE = [
+  [/^Mostra tutti i (\d+) server$/, 'Show all $1 servers'],
 // market and item details
   [/^Rispetto alla media della settimana, sulle ultime (\d+) settimane di tutti i server asmodiani EU\. Si aggiorna ogni mercoledì\.$/, "Compared with each week's average, over the last $1 weeks of every EU Asmodian server. Updated every Wednesday."],
   [/^Nessun item contiene "(.*)" con questi filtri\. Prova un altro nome o mostra tutti i gradi\.$/, 'No item contains "$1" with these filters. Try another name or show all grades.'],

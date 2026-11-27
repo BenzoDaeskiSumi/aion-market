@@ -1,10 +1,16 @@
 /* © 2026 BenzoDaeskiSumi — Aion 2 Market Italia (aion2italia.com). Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. */
 /* Aion 2 Market — Formatting, Market structure, state, theme, loading the computed items. Classic script: shares globals with the others, loaded in order by index.html. */
-const fmtK = d3.format(',.0f');
-const fmtC = (v) => Math.abs(v) >= 100000 ? new Intl.NumberFormat('en', {notation: 'compact', maximumSignificantDigits: 3}).format(v) : fmtK(v);
-const fmtP = (v) => d3.format('+.1%')(v).replace('-', '−');
-const fmtPct = d3.format('.0%');
-const fmtSales = (v) => v >= 10 ? fmtK(Math.round(v)) : v < 0.05 ? '0' : d3.format('.1f')(v);
+// Numbers in the page's language (27 Nov 2026, the user approved the unslop audit: the Market showed 1,750,000 / 1.77M / -5.7% on Italian pages,
+// home and calculator 170.000): it-IT on Italian pages, en-GB on English ones (LOCALE from js/base.js).
+const NF0 = new Intl.NumberFormat(LOCALE, {maximumFractionDigits: 0}), NFC = new Intl.NumberFormat(LANG === 'en' ? 'en-US' : LOCALE, {notation: 'compact', maximumSignificantDigits: 3});
+const NFP = new Intl.NumberFormat(LOCALE, {style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero'});
+const NFP0 = new Intl.NumberFormat(LOCALE, {style: 'percent', maximumFractionDigits: 0}), NF1 = new Intl.NumberFormat(LOCALE, {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const fmtK = (v) => NF0.format(v);
+const fmtC = (v) => Math.abs(v) >= 100000 ? NFC.format(v) : fmtK(v);
+const fmtP = (v) => NFP.format(v).replace('-', '−');
+const fmtPct = (v) => NFP0.format(v);
+const fmtNum1 = (v) => NF1.format(v);
+const fmtSales = (v) => v >= 10 ? fmtK(Math.round(v)) : v < 0.05 ? '0' : fmtNum1(v);
 const fmtDT = (d) => { d = new Date(d); return isNaN(d) ? '—' : d.toLocaleString(LOCALE, {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}); };
 
 /* Market structure: groups and their sub-categories, in the game's order */

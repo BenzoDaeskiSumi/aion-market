@@ -141,3 +141,10 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   every page with the shared footer; mappa.html has none), section 'Sostieni il sito' on community.html (IT/EN), one line in privacy.html (payments stay on Ko-fi).
 - Same day (the user asked: a button next to the server list, in a colour that stands out): header '.kofibtn' before #srvbtn in tools/header.html, coral #c93a37 + white
   ('☕ Sostienici' / EN 'Support us'; only ☕ under 1180 px). The only header element not in the theme's colours.
+
+## Unslop pass (27 Nov 2026, the user approved A, B, D of the audit; C = Discord button colour left as it is)
+- A: numbers in the page language everywhere: js/core.js fmtK/fmtC/fmtP/fmtPct/fmtSales/fmtNum1 use Intl with LOCALE (it-IT 1.750.000, 1,77 Mln, −5,7%;
+  English pages 1,750,000, 1.77M via en-US compact); market.js fmtY (chart axis) and craft.js use them too. No d3.format left for numbers.
+- B: home board shows the 10 cheapest servers + yours (rank from data-r, dashed line above it when it is further down) and a 'Mostra tutti i N server' button
+  (#ball, toggles .board.all); hero text vertically centred against the board.
+- D: calculator 'Quanto vale ogni statistica': stats worth ~0 CP (Perfect Chance, regen, PvP…) moved under 'Non contano nel Combat Power' with 'non conta nel CP'.

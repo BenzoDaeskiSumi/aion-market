@@ -344,3 +344,7 @@ select:disabled { opacity: .5; }
 .uf { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--dim); }
 .uf b { color: var(--text); }
 .upg > .muted { font-size: 13px; margin: 0; max-width: 90ch; }
+
+/* stats that don't count in Combat Power, at the bottom of 'Quanto vale' */
+.wtab tr.wzero-h th { padding-top: 14px; text-align: left; font-size: 13px; font-weight: 600; color: var(--dim); }
+.wtab tr.wzero td { color: var(--dim); }

@@ -273,7 +273,7 @@ function drawChart() {
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('font-family', "Figtree, system-ui, sans-serif");
   const ext = d3.extent(pts, (d) => d.v), pad = (ext[1] - ext[0]) * 0.15 || ext[0] * 0.1;
   const y = d3.scaleLinear([Math.max(0, ext[0] - pad), ext[1] + pad], [H - 26, 10]).nice(), ticks = y.ticks(4);
-  const fmtY = (v) => Math.abs(v) >= 1e6 ? d3.format('.3~s')(v).replace('G', 'B') : fmtK(v);
+  const fmtY = (v) => Math.abs(v) >= 1e6 ? NFC.format(v) : fmtK(v);
   const probe = svg.append('text').attr('font-size', 14); const ml = d3.max(ticks, (t) => probe.text(fmtY(t)).node().getComputedTextLength()) + 14; probe.remove();
   const tx = pts.length > 1 ? d3.extent(pts, (d) => d.t) : [d3.timeHour.offset(pts[0].t, -12), d3.timeHour.offset(pts[0].t, 12)];
   const x = d3.scaleTime(tx, [ml, W - 22]);

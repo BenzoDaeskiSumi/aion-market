@@ -1,7 +1,7 @@
 /* © 2026 BenzoDaeskiSumi — Aion 2 Market Italia (aion2italia.com). Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. */
 /* Aion 2 Market Italia — home page. The one bold element is the board: one item, every server, cheapest first. */
 main { padding-bottom: 72px; }
-.hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: start; padding-top: clamp(36px, 7vw, 84px); }
+.hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: center; padding-top: clamp(36px, 7vw, 84px); }
 .pitch { position: sticky; top: 110px; }
 .pitch h1 { font-size: clamp(36px, 5.2vw, 64px); font-weight: 700; letter-spacing: -.035em; line-height: 1.02; }
 .pitch p { margin: 22px 0 28px; font-size: 18px; line-height: 1.55; color: var(--dim); max-width: 46ch; }
@@ -12,9 +12,9 @@ main { padding-bottom: 72px; }
 .pickrow input { width: 100%; padding: 12px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); font-size: 16px; font-weight: 600; }
 .pickrow input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 999px; }
 .bnote { margin: 10px 2px 12px; color: var(--dim); font-size: 14px; min-height: 2.9em; }
-.rows { list-style: none; margin: 0; padding: 0; counter-reset: r; }
+.rows { list-style: none; margin: 0; padding: 0; }
 .rows a { display: grid; grid-template-columns: 22px 104px minmax(0, 1fr) 96px 104px; align-items: center; gap: 12px; padding: 7px 8px; border-radius: 9px; color: var(--text); text-decoration: none; font-variant-numeric: tabular-nums; }
-.rows a::before { counter-increment: r; content: counter(r); color: var(--dim); font-size: 12.5px; text-align: right; }
+.rows a::before { content: attr(data-r); color: var(--dim); font-size: 12.5px; text-align: right; }
 .rows a:hover { background: var(--faint); }
 .rows .bn { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rows .bbar { height: 8px; border-radius: 4px; background: var(--faint); position: relative; }
@@ -24,6 +24,11 @@ main { padding-bottom: 72px; }
 .rows li:first-child .bbar::after { background: var(--up); } .rows li:first-child .bp { color: var(--up); }
 .rows a[aria-current="true"] { background: color-mix(in srgb, var(--accent) 13%, transparent); }
 .rows a[aria-current="true"] .bbar::after { background: var(--accent); }
+.board:not(.all) .rows li.more { display: none; }
+.board:not(.all) .rows li.jump { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.ball { display: block; width: 100%; margin: 8px 0 2px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--dim); font: inherit; font-size: 14px; cursor: pointer; }
+.ball:hover { color: var(--text); border-color: var(--accent); }
+.ball:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .sections { margin-top: clamp(64px, 9vw, 112px); }
 .sections h2, .ondiscord h2 { font-size: clamp(26px, 3vw, 36px); letter-spacing: -.025em; }
