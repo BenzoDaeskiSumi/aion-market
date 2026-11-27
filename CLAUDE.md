@@ -507,15 +507,15 @@ each legion will get its own section later; verification like MarchutanEU; separ
   handles codes). Challenges: fashion week (a theme every 2-3 days, vote), lucky screenshot of the week (vote), treasure hunt (staff posts a map spot, members send
   their own screenshot from the same spot privately), 5v5 PvP (teams play 10 Arena matches, points per win; cross-server grouping still to test), invites (points per
   newcomer who gets verified, capped). Merit only: no draws, no purchase/donation/boost needed (DPR 430/2001 excludes prizes for personal merit).
-- POINTS (28 Nov, the user set the direction: treasure hunt worth least, fashion a bit more since one winner, PvP 1 per win so low-CP players are not
-  crushed, screenshots ranked by likes instead of one winner). Checked with a Monte Carlo of a 4-week season (30 players, /tmp/season_sim.py in that session):
-  the winner makes ~20 points and every challenge is 14-25% of it, none decides alone (with PvP at 0.5: ~17.5, PvP 9%, the others 17-27%).
-  * caccia al tesoro: 1 point to everyone who finds the spot (staff ~2-3 clues a week);
-  * fashion week: theme every 2-3 days, 3 points to the most-starred post; the winner of a theme cannot win the next one (it goes to the runner-up; without
-    this rule one player reached 24 points); ties = both winners;
+- POINTS (28 Nov, the user set the direction: treasure hunt worth least, fashion a bit more since one winner, PvP 0.5 per win so low-CP players are not
+  crushed, screenshots ranked by likes instead of one winner; seasons of 1-2 weeks). Checked with Monte Carlo seasons (30 players, /tmp/season2.py in that session):
+  the winner makes ~5.5 points in 1 week, ~9.5 in 2; every challenge is 14-27% of it and a season is won by one challenge alone only 3-9% of the time.
+  With 4-week numbers (fashion 3, 10 PvP matches, 10 invites) a 1-week season was decided by fashion (41%) or PvP (33%), and 10 invites alone beat the winner.
+  * caccia al tesoro: 1 point to everyone who finds the spot; the staff posts 2 clues a week;
+  * fashion week: theme every 2-3 days, 2 points to the most-starred post; the winner of a theme cannot win the next one (it goes to the runner-up); ties = both;
   * colpi di fortuna: weekly ranking by stars, 1st 3, 2nd-3rd 2, 4th-10th 1; only each member's best post of the week counts;
-  * PvP: 0.5 points per win (the user, same night: 'facciamo 0.5'; max 5, ~9% of the winner's total in the simulation), the first 10 Arena matches of each team, every result sent (losses too);
-  * inviti: 1 point per newcomer who names you in /verifica, gets verified and is still there at the end; max 10;
+  * PvP: 0.5 points per win, 5 Arena matches per week per team (10 in a 2-week season), every result sent (losses too);
+  * inviti: 1 point per newcomer who names you in /verifica, gets verified and is still there at the end; max 2 per week of season;
   * votes: only verified members' stars, never your own; 1 vote per fashion theme and 3 per week for screenshots: more stars = the vote is split among them.
 - Channels: scripts/discord/ita_events.py, Discord setup mode 'eventi' (created 28 Nov, STAFF ONLY until the launch): category 『🏆 𝐄𝐕𝐄𝐍𝐓𝐈』 after GIOCO/TEAM with
   📣・eventi, 🏆・classifica, 👗・fashion-week + 🍀・colpi-di-fortuna (forums, gallery layout, ⭐ default reaction, tag Vincitore), 🗺️・caccia-al-tesoro, ⚔️・torneo-pvp,
