@@ -332,14 +332,17 @@ const discord = (env, path, body) => fetch(`https://discord.com/api/v10${path}`,
   headers: {Authorization: `Bot ${env.DISCORD_TOKEN}`, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
 
 // cron: every 15 minutes. An alert fires once when the price crosses the target, and re-arms when it goes back.
+// 27 Nov 2026 (the user asked): who chose 'avvisi in privato' on aion2italia.com (profiles.data.dm, all_alerts2) gets it as a DM; the alerts channel
+// is the fallback (DMs closed, or the SQL of 27 Nov not run yet: all_alerts2 missing -> all_alerts, everybody in the channel as before).
 async function checkAlerts(env) {
   const ch = await env.USERS.get('cfg:alert_channel');
-  if (!ch) return;
-  const rows = await rpc(env, 'all_alerts', {});
+  let rows;
+  try { rows = await rpc(env, 'all_alerts2', {}); } catch (e) { rows = await rpc(env, 'all_alerts', {}); }
+  if (!ch && !rows.some((r) => r.dm)) return;
   const state = JSON.parse(await env.USERS.get('alert_state') || '{}'), next = {};
   const sums = {}, [srv, ico] = await Promise.all([servers(env), icons(env)]);
-  let sent = 0;
-  for (const {discord_id: uid, alerts} of rows) {
+  let calls = 0;
+  for (const {discord_id: uid, alerts, dm} of rows) {
     for (const a of alerts || []) {
       if (!(a.server in sums)) sums[a.server] = await summary(env, a.server).catch(() => null);
       const r = sums[a.server]?.[a.item];
@@ -348,12 +351,17 @@ async function checkAlerts(env) {
       const hit = r.p > 0 && (a.dir === 'above' ? r.p >= a.price : r.p <= a.price);
       if (!hit) continue;                                  // not hit: dropped from the state, so it re-arms
       next[key] = state[key] || Date.now();
-      if (state[key] || sent >= 30) continue;              // already told / stay under the per-run request limit
-      const res = await discord(env, `/channels/${ch}/messages`, {
-        content: `<@${uid}> 🔔 **${a.item}** ${a.dir === 'above' ? 'rose to' : 'dropped to'} **${kin(r.p)}** kinah on ${serverName(srv, a.server)} (your alert: ${a.dir === 'above' ? 'above' : 'below'} ${kin(a.price)}).`,
-        embeds: [itemEmbed(a.item, r, a.server, serverName(srv, a.server), ico, env)],
-        allowed_mentions: {users: [uid]}});
-      if (res.ok) sent++; else delete next[key];          // retry next run
+      if (state[key] || calls >= 30) continue;             // already told / stay under the per-run request limit
+      const text = `🔔 **${a.item}** ${a.dir === 'above' ? 'rose to' : 'dropped to'} **${kin(r.p)}** kinah on ${serverName(srv, a.server)} (your alert: ${a.dir === 'above' ? 'above' : 'below'} ${kin(a.price)}).`;
+      const embeds = [itemEmbed(a.item, r, a.server, serverName(srv, a.server), ico, env)];
+      let res = null;
+      if (dm) {
+        calls += 2;
+        const c = await (await dapi(env, 'POST', '/users/@me/channels', {recipient_id: uid})).json().catch(() => null);
+        if (c?.id) res = await discord(env, `/channels/${c.id}/messages`, {content: text, embeds});
+      }
+      if (!res?.ok && ch) { calls++; res = await discord(env, `/channels/${ch}/messages`, {content: `<@${uid}> ${text}`, embeds, allowed_mentions: {users: [uid]}}); }
+      if (!res?.ok) delete next[key];                       // retry next run
     }
   }
   const out = JSON.stringify(next);
@@ -2275,23 +2283,25 @@ async function watchCmd(i, env) {
   return oops(on ? '👀 Daily watch **on**: every evening (18:00–22:00 server time) I DM you the prices of your favourites. Keep your DMs open for this server. Run /watch again to stop.'
     : '🔕 Daily watch **off**.');
 }
-// cron: from 18:00 to 22:00 Europe/Rome, each 15-minute run DMs the users whose turn it is (index % 16), so nobody gets two in a day and no KV writes are needed
+// cron: from 18:00 to 22:00 Europe/Rome, each 15-minute run DMs the users whose turn it is (index % 16), so nobody gets two in a day and no KV writes are needed.
+// 27 Nov 2026 (the user asked): the list is now everyone who turned on 'riepilogo serale dei preferiti' on aion2italia.com (profiles.data.digest, digest_users),
+// with the prices of their own server. (Until 22 Nov it was /watch, MarchutanEU boosters only.)
 async function watchDigest(env) {
   const now = new Date(), [h, m] = now.toLocaleString('en-GB', {timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit', hour12: false}).split(':').map(Number);
   if (h < 18 || h >= 22) return;
-  const slot = (h - 18) * 4 + Math.floor(m / 15), list = JSON.parse(await env.USERS.get('watch:list') || '[]').filter((_, k) => k % 16 === slot).slice(0, 6);
+  const slot = (h - 18) * 4 + Math.floor(m / 15);
+  const list = (await rpc(env, 'digest_users', {}).catch(() => [])).filter((_, k) => k % 16 === slot).slice(0, 8);
   if (!list.length) return;
-  const sum = await summary(env, 12305);
-  for (const uid of list) {
-    const mem = await (await dapi(env, 'GET', `/guilds/${MEU}/members/${uid}`)).json().catch(() => ({}));
-    if (!mem?.premium_since) continue;                               // boosters only
-    const prof = await profile(env, uid).catch(() => null), favs = (prof?.favorites || []).slice().sort().slice(0, 25);
-    if (!favs.length) continue;
+  const sums = {}, srv = await servers(env);
+  for (const {discord_id: uid, favorites, server_id} of list) {
+    const sid = server_id || 12305;
+    if (!(sid in sums)) sums[sid] = await summary(env, sid).catch(() => ({}));
+    const sum = sums[sid], favs = (favorites || []).slice().sort().slice(0, 25);
     const lines = favs.map((n) => { const r = sum[n]; if (!r) return `**${n}** — no data`;
       return `**${n}** — ${r.p > 0 ? kin(r.p) : 'not on sale'}${r.t7 != null ? ` · 7d ${r.t7 > 0 ? '▲ +' : r.t7 < 0 ? '▼ ' : ''}${pct(r.t7)}` : ''}${r.s === 'Compra per rivendere' ? ' · 🟢 buy' : r.s === 'Vendi ora' ? ' · 🔴 sell' : ''}`; });
     const ch = await (await dapi(env, 'POST', '/users/@me/channels', {recipient_id: uid})).json().catch(() => null);
-    if (ch?.id) await dapi(env, 'POST', `/channels/${ch.id}/messages`, {embeds: [{title: '👀 Your favourites today · Marchutan', url: siteOf(env), color: 0x5b8cff,
-      description: lines.join('\n').slice(0, 4000), footer: {text: 'Daily watch · /watch to turn it off'}}]}).catch(() => {});
+    if (ch?.id) await dapi(env, 'POST', `/channels/${ch.id}/messages`, {embeds: [{title: `👀 Your favourites today · ${serverName(srv, sid)}`, url: siteOf(env), color: 0x5b8cff,
+      description: lines.join('\n').slice(0, 4000), footer: {text: 'Evening digest · turn it off on aion2italia.com (settings, Account)'}}]}).catch(() => {});
   }
 }
 
@@ -2319,13 +2329,13 @@ function toItalianNames(d) {
 export default {
   // 11 Nov: the Legione server was wiped to become an Italian community: its cron tasks (timers, calls, raid/Ludra reminders, legion sweep,
   // weekly report) are off until the new server is built (they would re-create the deleted channels).
-  async scheduled(event, env, ctx) { ctx.waitUntil(Promise.allSettled([checkAlerts(env).catch((e) => putErr(env, 'alert_err', String(e?.message || e).slice(0, 300))), checkStale(env).catch(() => {}), artChallenge(env).catch((e) => putErr(env, 'art_err', String(e?.stack || e).slice(0, 300))), verifyClean(env).catch(() => {}), gsSweep(env).catch((e) => putErr(env, 'gs_err', String(e?.stack || e).slice(0, 300))), exposedBulk(env).catch((e) => putErr(env, 'exposed_err', String(e?.message || e).slice(0, 300))), meuNews(env).then(() => putErr(env, 'news_err', '')).catch((e) => putErr(env, 'news_err', String(e?.message || e).slice(0, 200)))])); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(Promise.allSettled([checkAlerts(env).catch((e) => putErr(env, 'alert_err', String(e?.message || e).slice(0, 300))), watchDigest(env).catch((e) => putErr(env, 'digest_err', String(e?.message || e).slice(0, 300))), checkStale(env).catch(() => {}), artChallenge(env).catch((e) => putErr(env, 'art_err', String(e?.stack || e).slice(0, 300))), verifyClean(env).catch(() => {}), gsSweep(env).catch((e) => putErr(env, 'gs_err', String(e?.stack || e).slice(0, 300))), exposedBulk(env).catch((e) => putErr(env, 'exposed_err', String(e?.message || e).slice(0, 300))), meuNews(env).then(() => putErr(env, 'news_err', '')).catch((e) => putErr(env, 'news_err', String(e?.message || e).slice(0, 200)))])); },
   async fetch(req, env, ctx) {
     if (new URL(req.url).pathname === '/hit') return hit(req, env);
     if (/^\/join(\/cb)?$/.test(new URL(req.url).pathname)) return join(req, env);
     if (new URL(req.url).pathname === '/timers/run') { try { /* Legione tasks off since 11 Nov */ } catch (e) { await env.USERS.put('timer_err', String(e?.stack || e).slice(0, 500)); } }
     if (new URL(req.url).pathname === '/news') return new Response(await meuNews(env).catch((e) => 'err ' + e));
-    if (new URL(req.url).pathname.startsWith('/timers/')) return Response.json({channel: await env.USERS.get('cfg:timer_channel'), msg: await env.USERS.get('cfg:timer_msg'), err: await env.USERS.get('timer_err'), alerts: await env.USERS.get('alert_err'), sweep: await env.USERS.get('sweep_err'), art: await env.USERS.get('art_err'), sweepAt: await env.USERS.get('cfg:sweep_at'), exposed: await env.USERS.get('exposed:bulk'), exposedErr: await env.USERS.get('exposed_err'), gs: await env.USERS.get('gs_err'), ludra: await env.USERS.get('ludra_err'), news: await env.USERS.get('news_err')});
+    if (new URL(req.url).pathname.startsWith('/timers/')) return Response.json({channel: await env.USERS.get('cfg:timer_channel'), msg: await env.USERS.get('cfg:timer_msg'), err: await env.USERS.get('timer_err'), alerts: await env.USERS.get('alert_err'), digest: await env.USERS.get('digest_err'), sweep: await env.USERS.get('sweep_err'), art: await env.USERS.get('art_err'), sweepAt: await env.USERS.get('cfg:sweep_at'), exposed: await env.USERS.get('exposed:bulk'), exposedErr: await env.USERS.get('exposed_err'), gs: await env.USERS.get('gs_err'), ludra: await env.USERS.get('ludra_err'), news: await env.USERS.get('news_err')});
     if (new URL(req.url).pathname.startsWith('/char/')) return charApi(req, env);
     // /legion and /legion/me (public Legione roster for the site) switched off on 29 Oct: the site no longer shows the Legione
     if (req.method !== 'POST') return new Response('Aion 2 Market bot: ok');

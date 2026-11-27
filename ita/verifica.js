@@ -4,6 +4,8 @@
 // /verifica-utente (staff, no screenshot), /verifica-rimuovi (staff), /aggiorna (own roles from the official profile).
 // Role board in #🎭・ruoli: buttons rb:<roleId> (Interessi + Ping). Cron: refreshes 10 verified members per run, keeps #✅・verifica clean.
 // KV: vlink:<uid> = {server, id, name, t}, vchar:<server>:<id> = uid (one character per account), vreq:<uid> = card message id (7 days), setup:* = message ids.
+// Supabase (27 Nov 2026, the user asked: extras for people logged in on aion2italia.com): every verification / refresh also writes the character and today's
+// Combat Power + Gear Score (record_members: tables members + progress, bot/supabase.sql); /verifica-rimuovi deletes them (forget_member). Best effort.
 import {COPY, GUILD, verified, dapi, djson, postFile, reply, oops, defer, hook, opt, uidOf, roles, roleId, sepId, channelId, isStaff, logTo, dm, putErr,
   charChoices, charProfile, CLASSES, GS_TIERS, gsTier, fmt, nickFor, TAIL_RE} from './lib.js';
 import {gearCmd, gearPiece, rollAuto, rollCmd, adviceCmd} from './gear.js';
@@ -21,6 +23,16 @@ const GROUPS = {Verificato: ['Verificato'], Fazione: FACTIONS, Classe: CLASSES, 
 const CARD_COLOR = {Elyos: 0x7fc8f8, Asmodiani: 0xb565d8};
 
 const member = (env, uid) => djson(env, 'GET', `/guilds/${GUILD}/members/${uid}`);
+// ---------- Supabase: the site shows the logged-in member their character and progress ----------
+async function sb(env, fn, args) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return null;
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {method: 'POST', body: JSON.stringify(args), headers: {apikey: env.SUPABASE_SERVICE_KEY,
+    'Content-Type': 'application/json', ...(env.SUPABASE_SERVICE_KEY.startsWith('eyJ') ? {Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`} : {})}});
+  if (!r.ok) throw new Error(`supabase ${fn} ${r.status} ${(await r.text().catch(() => '')).slice(0, 160)}`);
+  return r.json().catch(() => null);
+}
+const rowOf = (uid, prof) => ({did: uid, server: prof.server, id: prof.id, name: prof.name, cls: prof.cls, race: prof.race, cp: prof.cp || 0, gs: prof.il || 0});
+const record = (env, rows) => (rows.length ? sb(env, 'record_members', {m: rows}).catch((e) => putErr(env, 'sb_err', String(e?.message || e).slice(0, 200))) : null);
 // target role set: removes the other roles of the groups we manage, adds the new ones, then the separators of the non-empty groups
 async function syncRoles(env, uid, have, set, reason) {
   const all = await roles(env), id = (n) => all.find((r) => r.name === n)?.id;
@@ -56,6 +68,7 @@ async function applyVerify(env, uid, prof, by) {
   const nick = (await dapi(env, 'PATCH', `/guilds/${GUILD}/members/${uid}`, {nick: nickFor(prof)}, 'Verifica: nome del personaggio')).ok;
   const og = await roleId(env, 'Ospite');            // verified now: the guest role is no longer needed
   if (og && m.roles.includes(og)) await dapi(env, 'DELETE', `/guilds/${GUILD}/members/${uid}/roles/${og}`, undefined, 'Verificato: niente più Ospite');
+  await record(env, [rowOf(uid, prof)]);
   await logTo(env, {color: 0x2ecc71, title: '✅ Verificato', description: `<@${uid}> → **${prof.name}** · ${prof.serverName} · ${prof.race} · ${prof.cls} · GS ${fmt(prof.il)}${by ? `\nda <@${by}>` : ''}`});
   return {ok, nick};
 }
@@ -119,6 +132,7 @@ async function verificaRimuovi(i, env, ctx) {
     const L = JSON.parse(await env.KV.get('vlink:' + target) || 'null');
     if (L) await env.KV.delete(`vchar:${L.server}:${L.id}`);
     await env.KV.delete('vlink:' + target); await env.KV.delete('vreq:' + target);
+    await sb(env, 'forget_member', {did: target}).catch((e) => putErr(env, 'sb_err', String(e?.message || e).slice(0, 200)));
     const m = await member(env, target);
     if (m && !keep) {
       await syncRoles(env, target, new Set(m.roles), {Verificato: [], Fazione: [], Classe: [], 'Gear Score': []}, 'Verifica rimossa');
@@ -145,7 +159,7 @@ async function refresh(env, uid, m) {           // own roles from the official p
   if (m.nick !== want) await dapi(env, 'PATCH', `/guilds/${GUILD}/members/${uid}`, {nick: want}, 'Nick: nome · classe · server');
   if (prof.name !== L.name || (prof.legion || '') !== (L.legion || '')) await env.KV.put('vlink:' + uid, JSON.stringify({...L, name: prof.name, legion: prof.legion || '', t: Date.now()}));
   await syncLegion(env, uid, new Set((await member(env, uid))?.roles || []), prof).catch(() => {});
-  return {prof};
+  return {prof, row: rowOf(uid, {...prof, server: L.server, id: L.id})};
 }
 async function decide(i, env, ctx) {
   const [, what, uid, server, id] = i.data.custom_id.split(':');
@@ -442,10 +456,12 @@ async function setup(env, hourly) {
 async function sweep(env) {                      // 10 verified members per run (96 runs a day): roles from the official profile
   const keys = (await env.KV.list({prefix: 'vlink:'})).keys; if (!keys.length) return;
   const start = (Math.floor(Date.now() / 9e5) * 10) % keys.length;
+  const rows = [];
   for (const k of [...keys, ...keys].slice(start, start + Math.min(10, keys.length))) {
     const uid = k.name.slice(6), m = await member(env, uid);
-    if (m) await refresh(env, uid, m).catch(() => {});
+    if (m) { const r = await refresh(env, uid, m).catch(() => ({})); if (r.row && !rows.some((x) => x.did === r.row.did)) rows.push(r.row); }
   }
+  await record(env, rows);                       // one call per run (subrequest budget)
 }
 async function cleanVerify(env) {                // #✅・verifica: only Alberto's own messages stay
   const ch = await channelId(env, '・verifica'), me = env.DISCORD_APP_ID; if (!ch) return;
@@ -470,10 +486,12 @@ export default {
     if (url.pathname === '/sweep') {           // one-off batches after a migration: /sweep?k=…&from=0&n=5
       if (url.searchParams.get('k') !== await keyOf(env)) return new Response('no', {status: 403});
       const keys = (await env.KV.list({prefix: 'vlink:'})).keys, from = +url.searchParams.get('from') || 0, n = Math.min(6, +url.searchParams.get('n') || 5), out = [];
-      for (const k of keys.slice(from, from + n)) { const uid = k.name.slice(6), m = await member(env, uid); out.push(m ? (await refresh(env, uid, m).catch((e) => ({err: String(e)}))).err || 'ok' : 'gone'); }
+      const rows = [];
+      for (const k of keys.slice(from, from + n)) { const uid = k.name.slice(6), m = await member(env, uid); const r = m ? await refresh(env, uid, m).catch((e) => ({err: String(e)})) : {err: 'gone'}; if (r.row) rows.push(r.row); out.push(r.err || 'ok'); }
+      await record(env, rows);
       return Response.json({total: keys.length, from, out});
     }
-    if (url.pathname === '/status') return Response.json({verify: await env.KV.get('verify_err'), sweep: await env.KV.get('sweep_err')});
+    if (url.pathname === '/status') return Response.json({verify: await env.KV.get('verify_err'), sweep: await env.KV.get('sweep_err'), supabase: await env.KV.get('sb_err')});
     if (req.method !== 'POST') return new Response('Alberto: ok');
     const body = await req.text();
     if (!(await verified(req, body, env))) return new Response('bad signature', {status: 401});
@@ -494,7 +512,7 @@ export default {
         if (n === 'roll') return await rollCmd(i, env, ctx);
         if (n === 'consiglio') return await adviceCmd(i, env, ctx);
         if (n === 'aggiorna') {
-          ctx.waitUntil(refresh(env, uidOf(i)).then((r) => hook(i, env, {content: r.err || `🔄 Ruoli aggiornati: **${r.prof.name}** · ${r.prof.race} · ${r.prof.cls} · GS ${fmt(r.prof.il)} · CP ${fmt(r.prof.cp)}`})));
+          ctx.waitUntil(refresh(env, uidOf(i)).then(async (r) => { if (r.row) await record(env, [r.row]); return r; }).then((r) => hook(i, env, {content: r.err || `🔄 Ruoli aggiornati: **${r.prof.name}** · ${r.prof.race} · ${r.prof.cls} · GS ${fmt(r.prof.il)} · CP ${fmt(r.prof.cp)}`})));
           return defer();
         }
       }
@@ -511,7 +529,7 @@ export default {
           const base = (i.message.content || '').replace(/\n▶️ .*$/s, '');
           return Response.json({type: 7, data: {content: `${base}\n▶️ Dato il ruolo ad altri **${r.done}**.${r.left ? ` Ne restano ${r.left}.` : ' Finito: ce l\'hanno tutti.'}`, allowed_mentions: {parse: []}, components: fillRow(r.left)}});
         }
-        if (c === 'gs:refresh') { ctx.waitUntil(refresh(env, uidOf(i)).then((r) => hook(i, env, {content: r.err || `🔄 Ruoli aggiornati: **${r.prof.name}** · ${r.prof.race} · ${r.prof.cls} · GS ${fmt(r.prof.il)} · CP ${fmt(r.prof.cp)}`}))); return defer(); }
+        if (c === 'gs:refresh') { ctx.waitUntil(refresh(env, uidOf(i)).then(async (r) => { if (r.row) await record(env, [r.row]); return r; }).then((r) => hook(i, env, {content: r.err || `🔄 Ruoli aggiornati: **${r.prof.name}** · ${r.prof.race} · ${r.prof.cls} · GS ${fmt(r.prof.il)} · CP ${fmt(r.prof.cp)}`}))); return defer(); }
       }
       if (i.type === 5 && i.data.custom_id.startsWith('vfm:')) return await rejectModal(i, env, ctx);
       return oops('Comando sconosciuto.');

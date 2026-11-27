@@ -608,3 +608,13 @@ each legion will get its own section later; verification like MarchutanEU; separ
 - The site no longer mentions the Legione: no guild line / 'Entra nel nostro Discord' in market.html's footer, no Legione panel on the home, no roster in Personaggi
   (empty search = a hint; drawRoster/loadLegion are dead code), the Worker's public /legion routes are switched off. Mauro still runs its Legione features
   inside the Legione Discord (gate, /collega, /legione, progressi, traguardi, timers) — the user chose to keep those. Do not add Legione branding back to the site.
+
+## Logged-in extras on aion2italia.com (27 Nov 2026, the user asked; details in the italia-site CLAUDE.md 'Logged-in extras')
+- bot/supabase.sql 27 Nov block, run once by the user in Supabase -> SQL Editor (tested locally on PostgreSQL 16 with a mock auth schema, idempotent):
+  profiles.data jsonb {ls, dm, digest}; tables members (verified character by Discord id) + progress (discord_id, char_id, day, cp, gs), RLS on, no policies;
+  record_members(jsonb) / forget_member(did) / all_alerts2() / digest_users() = service_role only; my_member() / my_progress() = authenticated (own Discord id).
+- Alberto (ita/verifica.js): applyVerify, /aggiorna, 🔄 and the sweep (one call per run) send record_members; /verifica-rimuovi sends forget_member; errors KV sb_err
+  (/status 'supabase'). ita.yml puts SUPABASE_SERVICE_KEY on ita-verifica; SUPABASE_URL is in wrangler-verifica.toml.
+- Mauro (bot/src/index.js): checkAlerts reads all_alerts2 (fallback all_alerts): dm users get the alert by DM (2 calls), channel as fallback; watchDigest is back
+  in the cron for everyone in digest_users (18-22 Rome, index % 16 per 15-min slot, max 8 per run, their own server's prices); errors KV digest_err.
+- Discord setup mode 'classicons' (scripts/class_icons.py): prints the 8 official class icons as base64 (used for the Daevanion page).

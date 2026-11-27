@@ -29,6 +29,7 @@ jobs:
           PUB: ${{ secrets[format('{0}_PUBLIC_KEY', matrix.p)] }}
           TOKEN: ${{ secrets[format('{0}_TOKEN', matrix.p)] }}
           APP_ID: ${{ secrets[format('{0}_APP_ID', matrix.p)] }}
+          SB: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
           report() { tail -n 25 "$1" | sed 's/\x1b\[[0-9;]*m//g' | grep -v '^\s*$' | while IFS= read -r l; do echo "::$2::$l"; done; }
           [ -n "$PUB" ] && [ -n "$TOKEN" ] && [ -n "$APP_ID" ] || { echo "::error::secrets ${{ matrix.p }}_* missing"; exit 1; }
@@ -43,6 +44,8 @@ jobs:
           if ! grep -q 'workers.dev' deploy.txt || grep -q 'ERROR' deploy.txt; then report deploy.txt error; exit 1; fi
           put() { printf '%s' "$2" | npx -y wrangler@4 secret put "$1" -c wrangler-${{ matrix.bot }}.toml > secret.txt 2>&1 || { report secret.txt error; exit 1; }; }
           put DISCORD_PUBLIC_KEY "$PUB"; put DISCORD_TOKEN "$TOKEN"; put DISCORD_APP_ID "$APP_ID"
+          # Alberto writes verified characters + daily CP/GS to Supabase for the site (27 Nov 2026)
+          if [ "${{ matrix.bot }}" = verifica ]; then if [ -n "$SB" ]; then put SUPABASE_SERVICE_KEY "$SB"; else echo "::warning::secret SUPABASE_SERVICE_KEY missing: no characters/progress for the site"; fi; fi
           echo "URL=$(grep -o 'https://[^ ]*workers.dev' deploy.txt | head -1)" >> $GITHUB_ENV
       - name: Commands + endpoint + fixed messages
         env:
