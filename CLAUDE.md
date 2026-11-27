@@ -519,6 +519,13 @@ each legion will get its own section later; verification like MarchutanEU; separ
   * inviti: 1 point per newcomer who names you in /verifica, gets verified and is still there at the end; max 4;
   * votes: only verified members' stars, never your own; 1 vote per fashion theme and 3 per week for screenshots: more stars = the vote is split among them.
   * 2-week season NOT tuned yet: the same rules per week drift to caccia 28%, PvP 29%, colpi 18% (retune when the user picks 2 weeks).
+- VOTING (28 Nov, the user chose): colpi di fortuna = free ⭐ reactions on the forum posts all week, counted by Gettulio on Sunday evening (rules above).
+  Fashion = NO finalists and NO native Discord poll (max 10 answers): at each theme's close Gettulio posts ITS OWN poll with every entry: photos as numbered
+  embeds (10 per message) + string selects (25 options each, 5 per message), one vote per member changeable for 24 h (the next theme already runs), results
+  hidden until the close, verified-only and no self-vote checked AT CLICK TIME (ephemeral refusal); then winner, 4 points, tag 🏆 Vincitore, no-two-in-a-row rule.
+- Gettulio's Message Content intent is ON since 28 Nov (the user asked and gave permission; Discord setup mode 'intent' = scripts/discord/intent.py sets the
+  limited flag 1<<19 with PATCH /applications/@me): it lets Gettulio read the images of the event forum posts. Check right after: 11 of 17 recent messages in
+  #screenshot-e-clip showed their attachments. Use it ONLY for the event posts; mention it in privacy.html when the event code ships.
 - Channels: scripts/discord/ita_events.py, Discord setup mode 'eventi' (created 28 Nov, STAFF ONLY until the launch): category 『🏆 𝐄𝐕𝐄𝐍𝐓𝐈』 after GIOCO/TEAM with
   📣・eventi, 🏆・classifica, 👗・fashion-week + 🍀・colpi-di-fortuna (forums, gallery layout, ⭐ default reaction, tag Vincitore), 🗺️・caccia-al-tesoro, ⚔️・torneo-pvp,
   💬・eventi-chat; 📥・invii-eventi in STAFF. Mode 'eventi-open' = launch (Verificato posts/chats as planned in CHANNELS, Ospite reads): run it ONLY when the user says so.
