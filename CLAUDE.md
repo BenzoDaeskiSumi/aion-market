@@ -18,6 +18,11 @@ Overview for a new model: docs/HANDOFF.md (architecture, how-to, Mauro, rules). 
   GitHub never ran that schedule (18 Nov): sync.yml (hourly, cron-job.org) now starts prezzi.yml on Wednesday from 13:00 Rome if it hasn't run since 12:00 (needs actions: write).
 - Optional 3rd argument = server ids (e.g. `python3 scripts/price_patterns.py out data 12305` = Marchutan only; with 1-2 servers an item needs 3 weeks instead of 8 server-weeks).
 
+## World Market (cross-server, opened in game 25 Nov 2026): NOT in the data yet (checked 27 Nov, the user asked)
+- aion2.exchange's API (openapi 0.1.0, 19 paths) has only per-server markets: every endpoint takes ?server=<id>, /api/servers = 106 servers in 10 region x faction
+  groups, no world/region market, unknown params (market=world, region=EU) are ignored. NCSOFT's web API has no market data. Re-check with Discord setup mode
+  'worldprobe' (scripts/world_probe.py prints the API parameters and server list); the World Market has a 20% tax and 10 listings a day, Membership only.
+
 ## Elyos markets (19 Nov 2026, the user asked)
 - sync.py syncs EU Asmodian AND Elyos servers (46; aion2.exchange has data for both); servers.json rows have 'faction' (Asmodian first), meta.json too; crafts.json only for Asmodian.
 - pages.yml no longer publishes data/s/*/price_log.json (only the data branch, price_patterns, names_fr, backfill read it): the Pages site stays well under 1 GB.
