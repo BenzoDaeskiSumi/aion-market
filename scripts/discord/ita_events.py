@@ -92,4 +92,12 @@ def main():
     print('order:', [c['name'] for c in sorted([c for c in chs if c['type'] == 4], key=lambda c: c['position'])])
 
 
-if __name__ == '__main__': main()
+def audit():       # what the last category moves changed (names and positions only)
+    chs = {c['id']: c['name'] for c in api('GET', f'/guilds/{G}/channels') if c['type'] == 4}
+    for e in (api('GET', f'/guilds/{G}/audit-logs?action_type=11&limit=50') or {}).get('audit_log_entries', []):
+        if e['target_id'] in chs:
+            for ch in e.get('changes', []):
+                if ch['key'] == 'position': print(chs[e['target_id']], ch.get('old_value'), '->', ch.get('new_value'))
+
+
+if __name__ == '__main__': audit() if MODE == 'eventi-audit' else main()
