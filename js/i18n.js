@@ -284,6 +284,7 @@ const EN = {
   "Community e Discord": "Community and Discord",
   "☕ Sostieni il sito su Ko-fi": "☕ Support the site on Ko-fi",
   "Sostieni il sito": "Support the site",
+  "Sostienici": "Support us",
   "Sito in inglese (Marchutan)": "Original tracker (Marchutan only)",
   "Aion 2 Market Italia · i prezzi di ogni server, in italiano": "Aion 2 Market Italia · prices on every server",
   "Quanto costa, sul tuo server e su tutti gli altri": "What it costs, on your server and on all the others",

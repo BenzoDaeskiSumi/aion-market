@@ -139,3 +139,5 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
 ## Ko-fi (27 Nov 2026, the user asked)
 - https://ko-fi.com/benzodaeskisumi: plain link (no Ko-fi widget/script: the site loads no third-party scripts) in tools/footer.html ('☕ Sostieni il sito su Ko-fi',
   every page with the shared footer; mappa.html has none), section 'Sostieni il sito' on community.html (IT/EN), one line in privacy.html (payments stay on Ko-fi).
+- Same day (the user asked: a button next to the server list, in a colour that stands out): header '.kofibtn' before #srvbtn in tools/header.html, coral #c93a37 + white
+  ('☕ Sostienici' / EN 'Support us'; only ☕ under 1180 px). The only header element not in the theme's colours.
