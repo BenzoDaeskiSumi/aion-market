@@ -47,6 +47,11 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   google/fonts (OFL licences next to them). Self-hosted on purpose: visitors never contact Google. Do not add other families.
 - .github/workflows/pages.yml: on push to main; scripts/selfhost.py only moves the supabase-js CDN script into lib/.
 
+## Redesign tried and REVERTED (27 Nov 2026)
+- Two passes ('Abisso': night indigo + Bodoni Moda; 'Abisso corretto': graphite + Instrument Sans only, home split with price ticks) were published for a few
+  minutes and reverted the same day: the user prefers this look ('preferivo prima'). The code is in the branch history (d92ee8f955, f21e71d71a, reverted
+  by the next commit). Don't propose a new overall redesign unless he asks; small fixes inside this design are fine.
+
 ## Design (redesign of 12 Nov 2026, the user said 'scegli tu')
 - Two themes named after the two sides: Asmodae (dark plum, default) and Elysea (light); localStorage 'aion-it-theme',
   <html data-theme="elysea">; a 'themechange' event redraws the chart.
