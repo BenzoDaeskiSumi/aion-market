@@ -34,7 +34,8 @@ R = lambda n: f'<@&{roles[n]}>'
 def replace(suffix, messages, pin_last=False):
     c = ch(suffix)
     for m in api('GET', f"/channels/{c['id']}/messages?limit=50") or []:
-        if m['author']['id'] == me: api('DELETE', f"/channels/{c['id']}/messages/{m['id']}")
+        keep = any(((e.get('footer') or {}).get('text') or '').startswith('Novità del sito') for e in m.get('embeds', []))   # site announcements (site_news.py) stay
+        if m['author']['id'] == me and not keep: api('DELETE', f"/channels/{c['id']}/messages/{m['id']}")
     last = None
     for body in messages:
         last = api('POST', f"/channels/{c['id']}/messages", {'allowed_mentions': {'parse': []}, **body})
