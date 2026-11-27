@@ -43,24 +43,9 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   css/home.css, css/pagine.css (community, privacy, 404), css/guide.css, css/mappa.css.
 - js/base.js first on every page (SRC, BOT, LANG/LOCALE/T, theme, language buttons, settings panel, server picker, SERVERS_READY, countVisit), then js/i18n.js
   on every page. Tracker: base, i18n, core, market, craft, db, ui, alerts, account, url, main (in that order). js/home.js, js/map.js, js/calcolatore.js, js/community.js.
-- fonts/: ONE family, Instrument Sans (wdth 75-100 + wght 400-700 axes) as WOFF, subset to Latin with fonttools from google/fonts (OFL licence next to it).
-  Self-hosted on purpose: visitors never contact Google. Do not add other families (the user disliked the Bodoni titles; Bricolage/Figtree/Bodoni files removed 27 Nov).
+- fonts/: Bricolage Grotesque (wght only, opsz 36 / wdth 100 pinned) and Figtree as WOFF, subset to Latin, made with fonttools from
+  google/fonts (OFL licences next to them). Self-hosted on purpose: visitors never contact Google. Do not add other families.
 - .github/workflows/pages.yml: on push to main; scripts/selfhost.py only moves the supabase-js CDN script into lib/.
-
-## Design rework 'Abisso corretto' (27 Nov 2026; the user asked for a real redesign, then after the first pass: 'non mi piace il carattere dei titoli,
-## la linea nella home non mi piace, anche se l'idea è carina', and chose 'Abisso corretto'; skills unslop + frontend-design)
-- Replaces the 12 Nov look below where they differ. Surfaces = unslop's neutral graphite ramp (dark #141415 / #19191b / #232325, light #fafafa / #fff / #f4f4f5),
-  hairlines = text at 9-10%. Kinah gold --accent is the ONE accent (primary button, selection, your server, sell signals); --up green / --down red only for good/bad;
-  grade colours are the game's. Ko-fi coral and Discord blurple stay (the user's choices), without glows.
-- Type: Instrument Sans only. h1/h2 = weight 600, font-stretch 84% (its width axis), slight negative tracking + word-spacing; big numbers (KPIs, CP, home figures)
-  90%; tables 90%; small h2s (server popup, map boxes, detail panel) back to 100%. Weights 400-600, no 700.
-- Controls are rounded rectangles: --pill (8px) for buttons/inputs/selects, 6px for tags (grades, signals, chips), 5px inside segmented controls; cards 14-16.
-- Home: split first screen. Left: headline, lede, two actions. Right: the panel #probe = item picker, two figures (#bfigs: your server gold, cheapest green,
-  or the dearest when yours is the cheapest) and THE LINE (#bline, drawLine in js/home.js): one thin tick per server on a Kinah scale with round values
-  (3 or 5 steps by panel width), cheapest green, yours gold and taller, close prices thicken into a band instead of stacking; one grow animation, off with
-  reduced motion. Below: 'Tutti i server, dal più economico' (#board, top 10 + yours, 'Mostra tutti'), then the index of sections and the Discord block.
-- Market/Crafting: list and sidebar on the page (sidebar hairline, selected = card surface + gold text + gold inner bar); only the detail is a panel.
-  Calculator, guides, community, map, privacy just take the tokens.
 
 ## Design (redesign of 12 Nov 2026, the user said 'scegli tu')
 - Two themes named after the two sides: Asmodae (dark plum, default) and Elysea (light); localStorage 'aion-it-theme',
