@@ -4,7 +4,7 @@ import {chromium, devices} from 'playwright';
 const B = 'https://aion2italia.com/';
 const pages = [['', '#brows li'], ['market', '#rows tr[data-key]'], ['market?v=craft', '#crows tr'], ['market?v=db', '#drows tr'],
   ['market?v=char', '#chartab'], ['market?s=12311&item=Expert%27s%20Refining%20Stone', '#xserver'], ['mappa', '.leaflet-marker-icon, .leaflet-tile'],
-  ['guide', 'main'], ['guida-spiritmaster', 'main'], ['community', '.bot'], ['privacy', 'main']];
+  ['guide', 'main'], ['guida-spiritmaster', 'main'], ['community', '.bot'], ['privacy', 'main'], ['daevanion', '#classes .card']];
 const b = await chromium.launch();
 for (const mode of ['desktop', 'phone']) {
   const ctx = await b.newContext(mode === 'phone' ? {...devices['Pixel 7']} : {viewport: {width: 1440, height: 900}});
