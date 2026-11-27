@@ -270,7 +270,7 @@ function drawChart() {
   if (!pts.length) return;
   const css = getComputedStyle(document.documentElement), C = (v) => css.getPropertyValue(v).trim();
   const W = Math.max(260, box.clientWidth), H = 200;
-  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('font-family', "Figtree, system-ui, sans-serif");
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('font-family', "Instrument Sans, system-ui, sans-serif");
   const ext = d3.extent(pts, (d) => d.v), pad = (ext[1] - ext[0]) * 0.15 || ext[0] * 0.1;
   const y = d3.scaleLinear([Math.max(0, ext[0] - pad), ext[1] + pad], [H - 26, 10]).nice(), ticks = y.ticks(4);
   const fmtY = (v) => Math.abs(v) >= 1e6 ? NFC.format(v) : fmtK(v);

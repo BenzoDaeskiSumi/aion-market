@@ -24,7 +24,7 @@ aside#panel { border-right: 1px solid var(--line); background: var(--card); over
 .hits small { color: var(--dim); }
 /* panel boxes: upcoming events, progress, highlighted material */
 .box { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-.box h2 { display: inline; margin: 0; font-size: 14px; font-family: var(--display); font-weight: 600; }
+.box h2 { display: inline; margin: 0; font-size: 14px; font-family: var(--font); font-weight: 650; }
 .box summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; margin: -2px 0; padding: 2px 0; }
 .box summary::-webkit-details-marker { display: none; }
 .box summary::after { content: ''; width: 7px; height: 7px; border-right: 1.5px solid var(--dim); border-bottom: 1.5px solid var(--dim); transform: rotate(45deg); margin: -3px 3px 0 0; transition: transform .15s; }

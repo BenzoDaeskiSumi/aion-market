@@ -1,40 +1,43 @@
 /* © 2026 BenzoDaeskiSumi — Aion 2 Market Italia (aion2italia.com). Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. */
 /* Aion 2 Market Italia — design system shared by every page: tokens, type, header, footer, controls.
-   Two themes named after the two sides of Atreia: Asmodae (dark, default) and Elysea (light).
-   Colour roles: --accent (Kinah gold) marks what is selected or interactive; --up / --down are price movements;
-   grade colours (--g-*) are the game's own and are never used for anything else. */
-@font-face { font-family: 'Bricolage Grotesque'; src: url(../fonts/bricolage-grotesque.woff) format('woff'); font-weight: 200 800; font-display: swap; }
-@font-face { font-family: 'Figtree'; src: url(../fonts/figtree.woff) format('woff'); font-weight: 300 900; font-display: swap; }
-@font-face { font-family: 'Figtree'; src: url(../fonts/figtree-italic.woff) format('woff'); font-weight: 300 900; font-style: italic; font-display: swap; }
+   Rework of 27 Nov 2026 (the user asked for a real redesign): 'Abisso'. Atreia's sky split by the Abyss, at night.
+   Two themes named after the two halves of the Tower: Asmodae (night, default) and Elysea (day sky).
+   Colour roles: --accent (Kinah gold) = what is selected, interactive or a price you act on; --up (aether cyan) / --down (ember) are price
+   movements and good/bad; grade colours (--g-*) are the game's own and are never used for anything else.
+   Type: Bodoni Moda (Giambattista Bodoni, Parma: the Italian voice) for titles and the big numbers, Instrument Sans for everything you read
+   or compare (tabular figures; its width axis narrows dense tables). Self-hosted, Latin subset (fonttools from google/fonts, OFL next to them). */
+@font-face { font-family: 'Bodoni Moda'; src: url(../fonts/bodoni-moda.woff) format('woff'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'Instrument Sans'; src: url(../fonts/instrument-sans.woff) format('woff'); font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; }
 
 :root {
-  --bg: #15111c; --panel: #1d1727; --card: #251d32; --field: #120e18; --line: #352b48; --faint: rgba(233, 220, 255, .055);
-  --text: #f2edf8; --dim: #ab9fbe; --accent: #ecbd4f; --accent-fill: #e6b23c; --on-accent: #1d1503;
-  --up: #5fd6a0; --down: #ff8a80; --kinah: #ecbd4f; --discord: #5865f2;
-  --g-white: #dcd6e6; --g-green: #5fd88a; --g-blue: #6aaeff; --g-gold: #f5c84c; --g-orange: #ff9750; --g-teal: #45dcc8;
-  --shadow: 0 16px 40px rgba(5, 2, 10, .55);
-  --r: 14px; --r-sm: 9px;
-  --display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
-  --font: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bg: #0c1022; --panel: #131934; --card: #1a2142; --field: #090d1c; --line: #252e55; --faint: rgba(176, 196, 255, .055);
+  --text: #eceef8; --dim: #9ba4c6; --accent: #e6ba5a; --accent-fill: #e2b04a; --on-accent: #1a1203;
+  --up: #5fd3e6; --down: #ff7f73; --kinah: #e6ba5a; --discord: #5865f2; --aether: #5fd3e6;
+  --g-white: #dcdbe8; --g-green: #5fd88a; --g-blue: #6aaeff; --g-gold: #f5c84c; --g-orange: #ff9750; --g-teal: #45dcc8;
+  --shadow: 0 18px 44px rgba(2, 4, 14, .55);
+  --r: 12px; --r-sm: 8px;
+  --display: 'Bodoni Moda', Didot, 'Times New Roman', serif;
+  --font: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   /* aliases used by the tracker scripts and the map */
   --bg2: var(--bg); --panel-solid: var(--panel);
   color-scheme: dark;
 }
 :root[data-theme="elysea"] {
-  --bg: #eceef4; --panel: #ffffff; --card: #f4f5fa; --field: #f7f8fc; --line: #d3d7e3; --faint: rgba(30, 40, 80, .05);
-  --text: #1b1f2e; --dim: #596074; --accent: #8a5a00; --accent-fill: #f0bb3d; --on-accent: #221802;
-  --up: #0f6e46; --down: #b3301e; --kinah: #8a5a00;
+  --bg: #edf1f8; --panel: #ffffff; --card: #f4f7fc; --field: #f8fafd; --line: #d3dbea; --faint: rgba(20, 40, 90, .05);
+  --text: #111a33; --dim: #4c5876; --accent: #8a5d06; --accent-fill: #e8b547; --on-accent: #1f1602;
+  --up: #0b6f82; --down: #b23a2e; --kinah: #8a5d06; --aether: #0b6f82;
   --g-white: #4b5162; --g-green: #1c7a3e; --g-blue: #1d56b4; --g-gold: #8a5b06; --g-orange: #ad4708; --g-teal: #0b6f64;
-  --shadow: 0 14px 34px rgba(40, 50, 90, .16);
+  --shadow: 0 14px 34px rgba(30, 50, 100, .14);
   color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--bg); -webkit-text-size-adjust: 100%; scroll-padding-top: 76px; }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); font-variant-numeric: tabular-nums; }
 button, input, select { font: inherit; color: inherit; }
 a { color: var(--accent); text-underline-offset: 3px; }
-h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.01em; line-height: 1.15; margin: 0; text-wrap: balance; }
+h1, h2 { font-family: var(--display); font-weight: 600; letter-spacing: -.005em; line-height: 1.08; margin: 0; text-wrap: balance; }
+h3 { font-family: var(--font); font-weight: 650; letter-spacing: -.005em; line-height: 1.25; margin: 0; text-wrap: balance; }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
@@ -46,7 +49,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.01
 /* ---------- header: brand, sections, server, settings ---------- */
 .bar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 22px; padding: 0 max(20px, calc((100% - 1760px) / 2)); min-height: 60px;
   background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
-.brand { display: flex; align-items: center; gap: 10px; flex: none; color: var(--text); text-decoration: none; font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: -.015em; white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: 10px; flex: none; color: var(--text); text-decoration: none; font-family: var(--display); font-weight: 600; font-size: 21px; letter-spacing: 0; white-space: nowrap; }
 .brand img { width: 32px; height: 32px; border-radius: 9px; }
 /* the tricolour: the only place the flag appears, a three-stripe tag after the name */
 .brand .flag { display: inline-flex; width: 18px; height: 12px; border-radius: 3px; overflow: hidden; margin-left: 2px; box-shadow: 0 0 0 1px var(--line); }

@@ -47,6 +47,19 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   google/fonts (OFL licences next to them). Self-hosted on purpose: visitors never contact Google. Do not add other families.
 - .github/workflows/pages.yml: on push to main; scripts/selfhost.py only moves the supabase-js CDN script into lib/.
 
+## Design rework 'Abisso' (27 Nov 2026, the user asked for a real redesign; frontend-design skill)
+- Replaces the 12 Nov look below where they differ. Atreia's sky at night: Asmodae = deep night indigo (#0c1022), Elysea = day sky (#edf1f8).
+  Roles: Kinah gold --accent = selected/interactive/the price you act on; aether cyan --up/--aether = cheaper/positive; ember --down = dearer/negative.
+- Type: Bodoni Moda (Giambattista Bodoni, Parma: the Italian voice) for h1/h2, the brand, big numbers (KPIs, CP, item names >= 20 px); Instrument Sans for
+  everything read or compared (tabular figures by default on body; dense tables use font-stretch 90% via its width axis). fonts/bodoni-moda.woff +
+  instrument-sans.woff (fonttools subset of google/fonts, Latin, OFL files next to them); Bricolage/Figtree files are no longer used. Small labels never in Bodoni.
+- Home: big Bodoni headline left-aligned, then the board as a band across the page: 'Lo stesso oggetto su ogni server' + item picker, THE LINE (#bline,
+  drawLine in js/home.js: every server a point on one Kinah scale, cheapest aether, yours a gold ring with its price above, min/max labelled; close points
+  stack on levels ~12 px apart measured on #board's width; one rise animation, off with reduced motion) and the ranked list in two columns (top 10 + yours,
+  'Mostra tutti'). 'Cosa c'è nel sito' = an index (Bodoni names + description rows). Discord block keeps the blurple button (the user's choice).
+- Market/Crafting: the list and its sidebar sit on the page (no panel boxes, sidebar = hairline on the right, selected = gold text + gold inner bar);
+  only the detail panel stays a panel. Calculator, guides, community, map, privacy take the new tokens unchanged.
+
 ## Design (redesign of 12 Nov 2026, the user said 'scegli tu')
 - Two themes named after the two sides: Asmodae (dark plum, default) and Elysea (light); localStorage 'aion-it-theme',
   <html data-theme="elysea">; a 'themechange' event redraws the chart.

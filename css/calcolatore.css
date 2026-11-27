@@ -44,7 +44,7 @@
 .who .sub { margin: 4px 0 0; color: var(--dim); }
 .cp { display: grid; justify-items: end; gap: 2px; text-align: right; }
 .cplbl { color: var(--dim); font-size: 13.5px; font-weight: 600; }
-.cpnum { font-family: var(--display); font-weight: 700; font-size: clamp(44px, 6.4vw, 76px); line-height: .95; letter-spacing: -.035em; font-variant-numeric: tabular-nums;
+.cpnum { font-family: var(--display); font-weight: 600; font-size: clamp(44px, 6.4vw, 76px); line-height: .95; letter-spacing: -.01em; font-variant-numeric: tabular-nums;
   transition: color .3s; }
 .cp.sim .cpnum { color: var(--accent); }
 .cpdelta { font-family: var(--display); font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
@@ -95,7 +95,7 @@
 .skslot { width: 100%; }
 .sklv { flex: none; width: 44px; height: 44px; border-radius: 9px; display: grid; place-content: center; text-align: center; background: var(--card);
   box-shadow: inset 0 0 0 1.5px var(--line); line-height: 1.05; }
-.sklv b { font-family: var(--display); font-size: 15px; font-variant-numeric: tabular-nums; }
+.sklv b { font-family: var(--font); font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
 .sklv small { font-size: 10px; color: var(--dim); }
 .skslot .tx .nm { color: var(--text); font-weight: 500; }
 .sktots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px 0 4px; }
@@ -280,7 +280,7 @@ select:disabled { opacity: .5; }
 /* ---------- grades and reroll advice (js/meta.js, 25 Nov 2026) ----------
    Grade tags: gold fill for S+ and BiS (the accent marks what matters), quieter below. Game grade colours stay for item grades only. */
 .gtag { flex: none; margin-left: auto; display: inline-grid; place-content: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 7px;
-  font-family: var(--display); font-weight: 700; font-size: 12.5px; line-height: 1; border: 1px solid var(--line); color: var(--dim); background: var(--card);
+  font-family: var(--font); font-weight: 700; font-size: 12.5px; line-height: 1; border: 1px solid var(--line); color: var(--dim); background: var(--card);
   font-variant-numeric: tabular-nums; }
 .gtag.gt-bis, .gtag.gt-sp { background: var(--accent-fill); color: var(--on-accent); border-color: transparent; }
 .gtag.gt-s { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
