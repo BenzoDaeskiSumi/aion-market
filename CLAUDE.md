@@ -148,3 +148,5 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
 - B: home board shows the 10 cheapest servers + yours (rank from data-r, dashed line above it when it is further down) and a 'Mostra tutti i N server' button
   (#ball, toggles .board.all); hero text vertically centred against the board.
 - D: calculator 'Quanto vale ogni statistica': stats worth ~0 CP (Perfect Chance, regen, PvP…) moved under 'Non contano nel Combat Power' with 'non conta nel CP'.
+- Character search (27 Nov 2026, the user asked: 'show the list in all that empty space, like kisk'): #cres is no longer a dropdown but a grid of cards under the search
+  (.cgrid/.ccard: avatar, name, class from /char/meta pcId, level, server, faction; '<n> personaggi trovati'; 'Mostra altri' loads the next page of 20). Arrows move between cards.

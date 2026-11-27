@@ -483,6 +483,7 @@ const EN = {
 const RLABEL = {'nelle ultime 24 ore': 'in the last 24 hours', 'negli ultimi 7 giorni': 'in the last 7 days', 'negli ultimi 30 giorni': 'in the last 30 days', 'negli ultimi 90 giorni': 'in the last 90 days'};
 const rl = (x) => RLABEL[x] || x;
 const EN_RE = [
+  [/^([\d.]+) personaggi trovati$/, '$1 characters found'],
   [/^Mostra tutti i (\d+) server$/, 'Show all $1 servers'],
 // market and item details
   [/^Rispetto alla media della settimana, sulle ultime (\d+) settimane di tutti i server asmodiani EU\. Si aggiorna ogni mercoledì\.$/, "Compared with each week's average, over the last $1 weeks of every EU Asmodian server. Updated every Wednesday."],

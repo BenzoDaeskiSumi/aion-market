@@ -14,11 +14,19 @@
 .find { position: relative; max-width: 560px; }
 .find input { width: 100%; min-height: 50px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--field); font-size: 16px; }
 .find input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
-.cres { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 8px); padding: 6px; background: var(--panel); border: 1px solid var(--line);
-  border-radius: var(--r); box-shadow: var(--shadow); max-height: 420px; overflow: auto; }
-.cres p { margin: 10px 12px; }
-.cres button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: var(--r-sm); }
-.cres button:hover, .cres button:focus-visible { background: var(--faint); outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.cres { margin-top: 28px; }
+.cres > p { margin: 0 0 12px; }
+.ccount { color: var(--dim); font-size: 14px; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.ccard { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--r);
+  background: var(--panel); border: 1px solid var(--line); transition: border-color .15s, background .15s; }
+.ccard:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: var(--faint); }
+.ccard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ccard .mini { width: 52px; height: 52px; }
+.ccard .mt b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmore { display: block; margin: 14px auto 0; padding: 10px 22px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--text); font: inherit; cursor: pointer; }
+.cmore:hover { border-color: var(--accent); }
+.intro.compact .cres { margin-top: 16px; }
 .mini { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; background: var(--card); flex: none; }
 .mini img { width: 100%; height: 100%; object-fit: cover; }
 .mt { display: flex; flex-direction: column; min-width: 0; }

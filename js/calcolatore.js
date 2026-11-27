@@ -200,35 +200,50 @@ cq.addEventListener('input', () => {
   ST = setTimeout(() => search(q), 280);
 });
 cq.addEventListener('keydown', (e) => {
-  const opts = [...cres.querySelectorAll('button')];
+  const opts = [...cres.querySelectorAll('.ccard')];
   if (!opts.length) return;
   if (e.key === 'ArrowDown') { e.preventDefault(); opts[0].focus(); }
   if (e.key === 'Escape') { cres.hidden = true; cq.setAttribute('aria-expanded', 'false'); }
 });
 cres.addEventListener('keydown', (e) => {
-  const opts = [...cres.querySelectorAll('button')], i = opts.indexOf(document.activeElement);
-  if (e.key === 'ArrowDown') { e.preventDefault(); opts[Math.min(opts.length - 1, i + 1)]?.focus(); }
-  if (e.key === 'ArrowUp') { e.preventDefault(); (i <= 0 ? cq : opts[i - 1]).focus(); }
+  const opts = [...cres.querySelectorAll('.ccard')], i = opts.indexOf(document.activeElement);
+  if (i < 0) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); opts[Math.min(opts.length - 1, i + 1)]?.focus(); }
+  if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); (i <= 0 ? cq : opts[i - 1]).focus(); }
   if (e.key === 'Escape') { cres.hidden = true; cq.focus(); }
 });
-document.addEventListener('click', (e) => { if (!e.target.closest('.find')) { cres.hidden = true; cq.setAttribute('aria-expanded', 'false'); } });
-function search(q) {
+// results as a grid of cards under the search, in the page (27 Nov 2026, the user: 'show the list in all that empty space, like kisk'): class from /char/meta,
+// 20 per page from the official search, 'Mostra altri' for the next page
+const CMETA = getJson(`${CAPI}/meta`).catch(() => ({classes: {}}));
+function search(q, page = 1) {
   SKEY = q + '|' + csrv.value; const key = SKEY;
-  cres.replaceChildren(el('p', 'muted', 'Cerco…')); cres.hidden = false; cq.setAttribute('aria-expanded', 'true');
-  getJson(`${CAPI}/search?q=${encodeURIComponent(q)}&p=1${csrv.value ? '&s=' + csrv.value : ''}`).then((d) => {
+  if (page === 1) { cres.replaceChildren(el('p', 'muted', 'Cerco…')); cres.hidden = false; cq.setAttribute('aria-expanded', 'true'); }
+  Promise.all([getJson(`${CAPI}/search?q=${encodeURIComponent(q)}&p=${page}${csrv.value ? '&s=' + csrv.value : ''}`), CMETA]).then(([d, meta]) => {
     if (SKEY !== key) return;
-    const list = (d.list || []).filter((c) => c.level >= 1).slice(0, 12);
-    if (!list.length) { cres.replaceChildren(el('p', 'muted', csrv.value ? 'Nessun personaggio con questo nome su questo server.' : 'Nessun personaggio con questo nome: prova a scegliere il server.')); return; }
-    cres.replaceChildren(...list.map((c) => {
-      const b = el('button'); b.type = 'button'; b.setAttribute('role', 'option');
+    const list = (d.list || []).filter((c) => c.level >= 1);
+    if (page === 1 && !list.length) { cres.replaceChildren(el('p', 'muted', csrv.value ? 'Nessun personaggio con questo nome su questo server.' : 'Nessun personaggio con questo nome: prova a scegliere il server.')); return; }
+    let grid = cres.querySelector('.cgrid');
+    if (page === 1) {
+      grid = el('div', 'cgrid');
+      cres.replaceChildren(el('p', 'ccount', T(`${nf(d.total || list.length)} personaggi trovati`, `${nf(d.total || list.length)} characters found`)), grid);
+    }
+    cres.querySelector('.cmore')?.remove();
+    grid.append(...list.map((c) => {
+      const b = el('button', 'ccard'); b.type = 'button';
       const f = el('span', 'mini');
       if (c.img) { const i = el('img'); i.src = c.img; i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; f.append(i); }
-      const t = el('span', 'mt'); t.append(el('b', null, c.name), el('small', null, `Lv ${c.level} · ${c.serverName} · ${c.race === 1 ? 'Elyos' : 'Asmodian'}`));
+      const cls = meta.classes?.[c.pcId] || '', t = el('span', 'mt');
+      t.append(el('b', null, c.name), el('small', null, [cls, `Lv ${c.level}`].filter(Boolean).join(' · ')), el('small', null, `${c.serverName} · ${c.race === 1 ? 'Elyos' : 'Asmodian'}`));
       b.append(f, t);
       b.addEventListener('click', () => { cres.hidden = true; cq.setAttribute('aria-expanded', 'false'); cq.value = c.name; open(c.server, c.id, true); });
       return b;
     }));
-  }).catch(() => { if (SKEY === key) cres.replaceChildren(el('p', 'err', 'Il sito ufficiale non risponde. Riprova tra poco.')); });
+    if (page < (d.pages || 1)) {
+      const m = el('button', 'cmore', T('Mostra altri', 'Show more')); m.type = 'button';
+      m.addEventListener('click', () => { m.disabled = true; m.textContent = T('Carico…', 'Loading…'); search(q, page + 1); });
+      cres.append(m);
+    }
+  }).catch(() => { if (SKEY === key && page === 1) cres.replaceChildren(el('p', 'err', 'Il sito ufficiale non risponde. Riprova tra poco.')); });
 }
 
 // ---------- load a character ----------
