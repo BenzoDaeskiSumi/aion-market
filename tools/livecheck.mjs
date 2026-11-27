@@ -25,4 +25,18 @@ for (const mode of ['desktop', 'phone']) {
   }
   await ctx.close();
 }
+// login from a page without supabase-js preloaded (js/auth.js loads it on click): where does the button take you? (host + redirect page only)
+{
+  const p = await b.newPage({viewport: {width: 1440, height: 900}}), errs = [];
+  p.on('pageerror', (e) => errs.push('JS ' + e.message.slice(0, 140)));
+  await p.goto(B + 'calcolatore.html', {waitUntil: 'load'}); await p.waitForTimeout(1500);
+  await p.click('#menubtn'); await p.waitForTimeout(300);
+  const nav = p.waitForURL((u) => !String(u).startsWith(B), {timeout: 15000}).catch(() => null);
+  await p.click('#acct .dcbtn').catch((e) => errs.push('click ' + e.message.slice(0, 80)));
+  await nav;
+  const u = new URL(p.url()), back = u.searchParams.get('redirect_to') || u.searchParams.get('redirect_uri') || '';
+  console.log(`login   calcolatore -> ${u.host}${u.pathname.slice(0, 40)}  redirect=${back.replace(/^https?:\/\//, '').slice(0, 60)}`);
+  for (const e of errs) console.log('          ! ' + e);
+  await p.close();
+}
 await b.close();
