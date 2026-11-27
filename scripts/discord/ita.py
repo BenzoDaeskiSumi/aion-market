@@ -49,7 +49,7 @@ FORCE = ['Corridors', 'Abyss Bosses', 'Duty', 'Spacetime Rift', 'Battlefield']  
 # top -> bottom (bots' own roles are moved right under Helper by the script)
 ROLES = [
     ('Admin', 0xE74C3C, True, 'admin'), ('Moderatore', 0xE67E22, True, 'mod'), ('Helper', 0x2ECC71, True, 'helper'),
-    ('Shotcaller', 0xF1C40F, True, None), ('Legion Leader', 0xC9A227, True, None),
+    ('Shotcaller', 0xF1C40F, True, None), ('Callshotter', 0xF1C40F, True, None), ('Legion Leader', 0xC9A227, True, None),   # 27 Nov: two identical honorary titles, given by the staff
     (sep('Fazione'), 0, False, None), ('Elyos', 0x7FC8F8, True, None), ('Asmodiani', 0xB565D8, True, None),
     (sep('Classe'), 0, False, None), *[(c, 0, False, None) for c in ('Gladiator', 'Templar', 'Assassin', 'Ranger', 'Sorcerer', 'Spiritmaster', 'Cleric', 'Chanter')],
     (sep('Gear Score'), 0, False, None), *[(f'GS {n}+', 0, False, None) for n in (3000, 2800, 2500, 2100, 1400, 700)],
