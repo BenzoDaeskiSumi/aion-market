@@ -523,6 +523,12 @@ each legion will get its own section later; verification like MarchutanEU; separ
   Fashion = NO finalists and NO native Discord poll (max 10 answers): at each theme's close Gettulio posts ITS OWN poll with every entry: photos as numbered
   embeds (10 per message) + string selects (25 options each, 5 per message), one vote per member changeable for 24 h (the next theme already runs), results
   hidden until the close, verified-only and no self-vote checked AT CLICK TIME (ephemeral refusal); then winner, 4 points, tag 🏆 Vincitore, no-two-in-a-row rule.
+- POLL CODE (28 Nov night): ita/sondaggi.js (imported by eventi.js): createPoll / pollPress (custom_id fv:<id>:s<k> select, fv:<id>:close staff button) / closePoll /
+  pollsTick (in the */15 cron, closes one expired poll per run) / testPoll. Votes = KV keys fvv:<id>:<uid> with metadata {n} (no race), fv:<id>, fv:open; ties share
+  the place and all win; P.skip = last theme's winners (no two in a row); /status shows poll + polls_open. Tested locally against a fake Discord (/tmp/fvt/run.mjs):
+  vote, same vote, change, self-vote refusal, unverified refusal, staff votes, non-staff close refused, results, menus removed. Live TEST poll (mode 'fvtest',
+  check with 'fvcheck'): post '🗳️ Votazione · Prova del sondaggio' pinned in 👗・fashion-week (staff-only), 12 images all loaded by Discord, entry #1 belongs to
+  the server owner (self-vote demo), no points, closes by itself after 24 h. Not done yet: themes (staff command + auto start every 2 days), points ledger, classifica.
 - Gettulio's Message Content intent is ON since 28 Nov (the user asked and gave permission; Discord setup mode 'intent' = scripts/discord/intent.py sets the
   limited flag 1<<19 with PATCH /applications/@me): it lets Gettulio read the images of the event forum posts. Check right after: 11 of 17 recent messages in
   #screenshot-e-clip showed their attachments. Use it ONLY for the event posts; mention it in privacy.html when the event code ships.
