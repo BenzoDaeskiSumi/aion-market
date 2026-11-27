@@ -516,6 +516,7 @@ each legion will get its own section later; verification like MarchutanEU; separ
   * fashion week: theme every 2 days (3 a week), 4 points to the most-starred post; the winner of a theme cannot win the next one (runner-up gets it); ties = both;
   * colpi di fortuna: weekly ranking by stars, 1st 5, 2nd 4, 3rd 4, 4th 3, 5th 2, 6th-10th 1; only each member's best post of the week counts;
   * PvP: 0.5 points per win over 12 Arena matches per team (max 6; with 10 matches PvP weighed ~21%), every result sent (losses too);
+    28 Nov: the user says the 5v5 Arena can be done (cross-server OK); he will first ask how many want to play, then choose teams of 3 or 5;
   * inviti: 1 point per newcomer who names you in /verifica, gets verified and is still there at the end; max 4;
   * votes: only verified members' stars, never your own; 1 vote per fashion theme and 3 per week for screenshots: more stars = the vote is split among them.
   * 2-week season NOT tuned yet: the same rules per week drift to caccia 28%, PvP 29%, colpi 18% (retune when the user picks 2 weeks).
