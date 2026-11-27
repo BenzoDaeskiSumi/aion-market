@@ -10,6 +10,10 @@ import {COPY, GUILD, verified, dapi, djson, postFile, reply, oops, defer, hook, 
   charChoices, charProfile, CLASSES, GS_TIERS, gsTier, fmt, nickFor, TAIL_RE} from './lib.js';
 import {gearCmd, gearPiece, rollAuto, rollCmd, adviceCmd} from './gear.js';
 
+// Subrequest budget (27 Nov 2026): a Worker run may make 50 calls; the sweep of 10 members used to pass it ('Too many subrequests', the whole sweep lost,
+// nothing recorded). Every fetch of this isolate is counted (SUBREQ, reset at each cron run) and the sweep stops in time to keep a call for Supabase.
+let SUBREQ = 0;
+{ const f = globalThis.fetch; globalThis.fetch = (...a) => { SUBREQ++; return f(...a); }; }
 const FACTIONS = ['Elyos', 'Asmodiani'];
 const PICK = {Interessi: [['PvE', '🐉', 'dungeon, boss, raid'], ['PvP', '⚔️', 'Abisso, assedi, arene'], ['Market e Crafting', '💰', 'prezzi, craft, affari']],
   Ping: [['Ping Ludra', '🔥', 'ti taggo quando si cerca gente per il Ludra'], ['Ping Assedi', '🏯', 'chiamate per gli assedi'], ['Ping Dungeon', '🏰', 'chi cerca gruppo per i dungeon']],
@@ -453,11 +457,12 @@ async function setup(env, hourly) {
 }
 
 // ---------- cron ----------
-async function sweep(env) {                      // 10 verified members per run (96 runs a day): roles from the official profile
+async function sweep(env, budget = 40) {         // up to 6 verified members per run (96 runs a day): roles from the official profile, within the subrequest budget
   const keys = (await env.KV.list({prefix: 'vlink:'})).keys; if (!keys.length) return;
-  const start = (Math.floor(Date.now() / 9e5) * 10) % keys.length;
+  const start = (Math.floor(Date.now() / 9e5) * 6) % keys.length;     // windows of 6 rotating with the clock (was 10: too many calls for one run)
   const rows = [];
-  for (const k of [...keys, ...keys].slice(start, start + Math.min(10, keys.length))) {
+  for (const k of [...keys, ...keys].slice(start, start + Math.min(6, keys.length))) {
+    if (SUBREQ > budget) break;                  // ~6 calls a member: stop before the limit, the next run goes on from the clock
     const uid = k.name.slice(6), m = await member(env, uid);
     if (m) { const r = await refresh(env, uid, m).catch(() => ({})); if (r.row && !rows.some((x) => x.did === r.row.did)) rows.push(r.row); }
   }
@@ -473,7 +478,8 @@ const keyOf = async (env) => [...new Uint8Array(await crypto.subtle.digest('SHA-
 export default {
   async scheduled(event, env, ctx) {
     const min = +new Date().toLocaleString('en-GB', {timeZone: 'Europe/Rome', minute: '2-digit'});
-    const work = env.KV.get('legfill').then((q) => q && q !== '{}' ? legFill(env, 30) : sweep(env));   // queued legion roles first, the profile sweep next run
+    SUBREQ = 0;
+    const work = env.KV.get('legfill').then((q) => q && q !== '{}' ? legFill(env, 30) : sweep(env, min < 15 ? 22 : 38));   // queued legion roles first, the profile sweep next run (smaller in the hourly setup run)
     ctx.waitUntil(Promise.allSettled([
       ...(min < 15 ? [setup(env, true).catch((e) => putErr(env, 'setup_err', String(e?.message || e).slice(0, 200)))] : []),
       work.catch((e) => putErr(env, 'sweep_err', String(e?.stack || e).slice(0, 300))),

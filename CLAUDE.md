@@ -614,7 +614,9 @@ each legion will get its own section later; verification like MarchutanEU; separ
   profiles.data jsonb {ls, dm, digest}; tables members (verified character by Discord id) + progress (discord_id, char_id, day, cp, gs), RLS on, no policies;
   record_members(jsonb) / forget_member(did) / all_alerts2() / digest_users() = service_role only; my_member() / my_progress() = authenticated (own Discord id).
 - Alberto (ita/verifica.js): applyVerify, /aggiorna, 🔄 and the sweep (one call per run) send record_members; /verifica-rimuovi sends forget_member; errors KV sb_err
-  (/status 'supabase'). ita.yml puts SUPABASE_SERVICE_KEY on ita-verifica; SUPABASE_URL is in wrangler-verifica.toml.
+  (/status 'supabase'). Same day the check (Discord setup mode 'sbcheck', scripts/sb_check.py: counts only) found the sweep dying on 'Too many subrequests' (10 members
+  per run > 50 calls): now windows of 6 rotating with the clock, every fetch counted (SUBREQ), the sweep stops at 38 calls (22 in the hourly setup run).
+  Mauro clears alert_err after a good run. ita.yml puts SUPABASE_SERVICE_KEY on ita-verifica; SUPABASE_URL is in wrangler-verifica.toml.
 - Mauro (bot/src/index.js): checkAlerts reads all_alerts2 (fallback all_alerts): dm users get the alert by DM (2 calls), channel as fallback; watchDigest is back
   in the cron for everyone in digest_users (18-22 Rome, index % 16 per 15-min slot, max 8 per run, their own server's prices); errors KV digest_err.
 - Discord setup mode 'classicons' (scripts/class_icons.py): prints the 8 official class icons as base64 (used for the Daevanion page).
