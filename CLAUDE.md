@@ -29,7 +29,7 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
 - Cross-server price comparison: one request per server to h/<slug>.json (last row = current price).
   Home board (js/home.js) and 'Sugli altri server' in the item details (drawCompare in js/main.js).
 - Sections: Market, Crafting, Database (views of market.html, ?v=craft|db), Calcolatore (calcolatore.html), Mappa (mappa.html), Guide
-  (guide.html + guida-<classe>.html), Community (community.html: Discord join through Mauro's /join, verification steps, the four bots).
+  (guide.html + guida-<classe>.html), Board Daevanion (daevanion.html), Community (community.html: Discord join through Mauro's /join, verification steps, the four bots).
   No Deals tab, no overlay, no service worker (only manifest.webmanifest). No Legione branding.
 - Personaggi view REMOVED (25 Nov 2026, the user: 'ormai inutile'): js/chars.js deleted, no nav link; old links market.html?v=char[&ch=S:ID] are redirected
   by the first lines of js/url.js to calcolatore.html[?ch=S:ID] (the calculator looks characters up too). Mauro's /character links there as well.
@@ -42,7 +42,8 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
 - css/base.css = design system (tokens, fonts, header, server picker, buttons, footer). css/market.css = tracker.
   css/home.css, css/pagine.css (community, privacy, 404), css/guide.css, css/mappa.css.
 - js/base.js first on every page (SRC, BOT, LANG/LOCALE/T, theme, language buttons, settings panel, server picker, SERVERS_READY, countVisit), then js/i18n.js
-  on every page. Tracker: base, i18n, core, market, craft, db, ui, alerts, account, url, main (in that order). js/home.js, js/map.js, js/calcolatore.js, js/community.js.
+  on every page. Tracker: base, i18n, core, market, craft, db, ui, alerts, account, url, main (in that order). js/home.js, js/map.js, js/calcolatore.js, js/community.js,
+  js/fyd-data.js + js/fyd-core.js + js/daevanion.js (Board Daevanion; js/fyd-worker.js runs the engine).
 - fonts/: Bricolage Grotesque (wght only, opsz 36 / wdth 100 pinned) and Figtree as WOFF, subset to Latin, made with fonttools from
   google/fonts (OFL licences next to them). Self-hosted on purpose: visitors never contact Google. Do not add other families.
 - .github/workflows/pages.yml: on push to main; scripts/selfhost.py only moves the supabase-js CDN script into lib/.
@@ -145,7 +146,7 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
 - https://ko-fi.com/benzodaeskisumi: plain link (no Ko-fi widget/script: the site loads no third-party scripts) in tools/footer.html ('☕ Sostieni il sito su Ko-fi',
   every page with the shared footer; mappa.html has none), section 'Sostieni il sito' on community.html (IT/EN), one line in privacy.html (payments stay on Ko-fi).
 - Same day (the user asked: a button next to the server list, in a colour that stands out): header '.kofibtn' before #srvbtn in tools/header.html, coral #c93a37 + white
-  ('☕ Sostienici' / EN 'Support us'; only ☕ under 1180 px). The only header element not in the theme's colours.
+  ('☕ Sostienici' / EN 'Support us'; only ☕ under 1400 px since the Daevanion nav item, 27 Nov). The only header element not in the theme's colours.
 
 ## Unslop pass (27 Nov 2026, the user approved A, B, D of the audit; C = Discord button colour left as it is)
 - A: numbers in the page language everywhere: js/core.js fmtK/fmtC/fmtP/fmtPct/fmtSales/fmtNum1 use Intl with LOCALE (it-IT 1.750.000, 1,77 Mln, −5,7%;
@@ -155,3 +156,21 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
 - D: calculator 'Quanto vale ogni statistica': stats worth ~0 CP (Perfect Chance, regen, PvP…) moved under 'Non contano nel Combat Power' with 'non conta nel CP'.
 - Character search (27 Nov 2026, the user asked: 'show the list in all that empty space, like kisk'): #cres is no longer a dropdown but a grid of cards under the search
   (.cgrid/.ccard: avatar, name, class from /char/meta pcId, level, server, faction; '<n> personaggi trovati'; 'Mostra altri' loads the next page of 20). Arrows move between cards.
+
+## Board Daevanion (daevanion.html, 27 Nov 2026, the user asked: 'integra questo programmino', FYD by a guild mate; permission given, the author wants NO credit)
+- FYD = 'Forge your Daevanions', a desktop app (Tauri) + web page that plans the six Daevanion boards. Source the user sent: FYD.rar (index.html, a Cloudflare Worker
+  that only served that page, the Windows installer, FYD-Guida.pdf). Not in the repo; the installer is not hosted.
+- How it works: per class, boards Nezekan/Zikel/Vaizel/Triniel (one 'main' pool, max 570 points; 416 default = level 45 + shops), Ariel (PvE, own pool, max 232,
+  default 120) and Azphel (PvP, own pool, 232). Node types: start (star), stat (circle; cost 4 = diamond), skill level (hexagon; cost >= 3 = active skill, 2 = passive).
+  The visitor sets stat importance 0-5/★ (★ = weight 12) per point (weights scaled by the cheapest cost of one unit of that stat), skill importance (★ = core,
+  maxed first; active x3, passive x2), optional node caps per stat, points per pool. js/fyd-core.js optimize(): per pool, greedy growth along the cheapest path to the node
+  with the best value per point + local search (drop a weak branch, regrow) + 120 random restarts, always connected to the start; fillLeftover() spends points worth 0
+  on the cheapest reachable nodes; takeOrder() = order to take them (blue numbers). 'Confronta con la mia' = mark your in-game nodes (tap or drag), Δ table and score
+  vs the generated build, unconnected nodes and overspent pools flagged. Saved builds in localStorage 'dvf3.saves'; codes 'FYD1z.' + base64url(deflate-raw(json))
+  = the app's format (builds move between the app and the site); .json files; PNG/JPG poster of the six boards (canvas, current theme).
+- Files: js/fyd-core.js = FYD's engine UNCHANGED inside 'const FYDCore = (() => {...})()' (checked: identical results to the original on the same input);
+  js/fyd-worker.js imports it with the page's ?v= query; js/fyd-data.js = FYD_DATA, the boards from MetaBot.GG's Daevanion Planner (global client), same data as the app;
+  img/fyd/<class>.webp = the app's class emblems; js/daevanion.js = the app's UI ported: T() for every text (IT/EN), colours read from the theme tokens (node colours by
+  cost = --g-white/blue/gold/orange, path/order numbers = --fyd-path), site fonts, plain downloads (the app's 'FYD folder' in Documenti and its Tauri/claude bridges dropped),
+  events only on #fyd. css/daevanion.css (everything under .fyd; the board tabs are .btabs because .tabs is the site header). Nav item 'Daevanion' after Calcolatore,
+  home card, privacy (browser-only storage). Credit: MetaBot.GG link under the board (data source); no FYD author credit (his wish).

@@ -32,9 +32,10 @@ main { padding-bottom: 72px; }
 
 .sections { margin-top: clamp(64px, 9vw, 112px); }
 .sections h2, .ondiscord h2 { font-size: clamp(26px, 3vw, 36px); letter-spacing: -.025em; }
-.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 26px; border-top: 1px solid var(--line); }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 26px; border-top: 1px solid var(--line); }   /* 4 x 2 since the 8th section (27 Nov) */
 .sec { display: block; padding: 24px 28px 26px 0; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; }
-.sec:not(:nth-child(3n+1)) { padding-left: 28px; border-left: 1px solid var(--line); }
+.sec:not(:nth-child(4n+1)) { padding-left: 24px; border-left: 1px solid var(--line); }
+.sec { padding-right: 24px; }
 .sec h3 { font-size: 21px; display: inline; background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat; transition: background-size .2s; padding-bottom: 2px; }
 .sec:hover h3, .sec:focus-visible h3 { background-size: 100% 2px; }
 .sec p { margin: 10px 0 0; color: var(--dim); line-height: 1.55; }
@@ -47,9 +48,11 @@ main { padding-bottom: 72px; }
 .cmds dt { font-weight: 700; color: var(--accent); }
 .cmds dd { margin: 0; color: var(--dim); }
 
+@media (max-width: 1100px) {
+  .grid { grid-template-columns: 1fr 1fr; } .sec:not(:nth-child(4n+1)) { padding-left: 0; border-left: 0; } .sec:nth-child(even) { padding-left: 24px; border-left: 1px solid var(--line); }
+}
 @media (max-width: 980px) {
   .hero { grid-template-columns: 1fr; gap: 32px; } .pitch { position: static; }
-  .grid { grid-template-columns: 1fr 1fr; } .sec:not(:nth-child(3n+1)) { padding-left: 0; border-left: 0; } .sec:nth-child(even) { padding-left: 24px; border-left: 1px solid var(--line); }
   .ondiscord { grid-template-columns: 1fr; gap: 24px; }
 }
 @media (max-width: 620px) {

@@ -1,0 +1,183 @@
+<!doctype html>
+<!-- © 2026 BenzoDaeskiSumi — Aion 2 Market Italia (aion2italia.com). Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. -->
+<html lang="it">
+<head>
+<!--head-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#15111c">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Aion 2 Market Italia">
+<meta property="og:locale" content="it_IT">
+<meta property="og:image" content="https://aion2italia.com/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="apple-touch-icon" href="img/favicon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/figtree.woff" as="font" type="font/woff" crossorigin>
+<script>(function (d) { try { var q = new URLSearchParams(location.search).get('lang'), l = q === 'it' || q === 'en' ? q : localStorage.getItem('aion-it-lang');
+  if (q === 'it' || q === 'en') localStorage.setItem('aion-it-lang', q);
+  if (l === 'en') { d.lang = 'en'; d.classList.add('tr'); setTimeout(function () { d.classList.remove('tr'); }, 1500); }
+  if (localStorage.getItem('aion-it-theme') === 'elysea') d.dataset.theme = 'elysea'; } catch (e) {} })(document.documentElement);</script>
+<link rel="stylesheet" href="css/base.css">
+<!--/head-->
+<title>Board Daevanion: i nodi migliori per la tua classe · Aion 2 Market Italia</title>
+<meta name="description" content="Scegli classe, ruolo e skill: trova quali nodi prendere sulle board Daevanion di Aion 2, da Nezekan ad Azphel, e in che ordine, con i punti che hai. Confronta con la tua build.">
+<link rel="stylesheet" href="css/daevanion.css">
+</head>
+<body data-page="daevanion">
+<!--header-->
+<header class="bar">
+  <a class="brand" href="./"><img src="img/favicon-256.png" alt="" width="32" height="32"><span class="bt">Aion 2 Market Italia</span><span class="flag" role="img" aria-label="Italia"><i></i><i></i><i></i></span></a>
+  <nav class="tabs" aria-label="Sezioni">
+    <a href="market.html" data-view="market">Market</a>
+    <a href="market.html?v=craft" data-view="craft">Crafting <span id="tab-craft"></span></a>
+    <a href="market.html?v=db" data-view="db">Database <span id="tab-db"></span></a>
+    <a href="calcolatore.html" data-page="calcolatore">Calcolatore</a>
+    <a href="daevanion.html" data-page="daevanion" aria-current="page">Daevanion</a>
+    <span class="gap" aria-hidden="true"></span>
+    <a href="mappa.html" data-page="mappa">Mappa</a>
+    <a href="guide.html" data-page="guide">Guide</a>
+    <a href="community.html" data-page="community">Community</a>
+  </nav>
+  <div class="barend">
+    <a class="kofibtn" href="https://ko-fi.com/benzodaeskisumi" target="_blank" rel="noopener" title="Sostieni il sito su Ko-fi" aria-label="Sostieni il sito su Ko-fi"><span aria-hidden="true">☕</span><b>Sostienici</b></a>
+    <button class="srvbtn" id="srvbtn" type="button" aria-expanded="false" aria-controls="srvpop" title="Cambia server"><small>Server</small><b>Marchutan</b></button>
+    <select id="server" aria-label="Server" hidden><option value="12305">Marchutan</option></select>
+    <button class="langbtn" id="langbtn" type="button" data-lang="en" lang="en" aria-label="Switch to English" title="English">EN</button>
+    <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="barright" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <div class="pop srvpop" id="srvpop" role="dialog" aria-label="Scegli il server" hidden>
+      <h2>Scegli il server</h2>
+      <p><span class="srvn">23</span> server europei, Asmodiani ed Elyos, con i prezzi aggiornati ogni ora.</p>
+      <input type="search" placeholder="Cerca un server…" aria-label="Cerca un server" autocomplete="off">
+      <div class="srvlist"></div>
+    </div>
+    <div class="pop right" id="barright" role="dialog" aria-label="Impostazioni">
+      <div class="setrow"><span class="setlbl">Lingua</span><div class="themes langs" role="group" aria-label="Lingua">
+        <button type="button" data-lang="it" lang="it">Italiano</button>
+        <button type="button" data-lang="en" lang="en">English</button>
+      </div></div>
+      <div class="setrow"><span class="setlbl">Tema</span><div class="themes" role="group" aria-label="Tema">
+        <button type="button" data-theme="asmodae"><i style="background:#2a2038"></i>Asmodae</button>
+        <button type="button" data-theme="elysea"><i style="background:#f4f5fa"></i>Elysea</button>
+      </div></div>
+      
+    </div>
+  </div>
+</header>
+<!--/header-->
+<main class="fyd" id="fyd">
+  <section class="fyd-intro">
+    <h1>Board Daevanion</h1>
+    <p class="lede" data-l="it">Scegli classe, ruolo e le skill che usi di più: il calcolatore trova quali nodi prendere su tutte e sei le board, da Nezekan ad Azphel, e in che ordine, con i punti che hai. Poi, se vuoi, lo confronti con la tua build.</p>
+    <p class="lede" data-l="en">Pick your class, role and the skills you use most: the planner finds which nodes to take on all six boards, from Nezekan to Azphel, and in what order, with the points you have. Then, if you like, compare it with your own build.</p>
+    <details class="howto" data-l="it"><summary>Come funziona</summary><ul>
+      <li><b>Forme.</b> La stella è la partenza, sempre presa. Il cerchio è una statistica, l'esagono un livello di skill, il rombo un nodo raro da 4 punti. Il colore dice quanti punti costa: grigio 1, blu 2, oro 3, arancio 4.</li>
+      <li><b>Pieno vuol dire da prendere.</b> Il numero azzurro è l'ordine in cui prenderlo in gioco: segui 1, 2, 3… e il percorso resta sempre collegato, anche se finisci i punti prima. Tocca un nodo per vedere cosa dà.</li>
+      <li><b>Confronta con la mia.</b> Accendi i nodi che hai in gioco (tieni premuto e trascina per farne tanti di fila, oppure parti dalla generata): vedi cosa cambia, skill per skill e statistica per statistica.</li>
+      <li><b>Salva e condividi.</b> «Salva build» la tiene in questo browser; «Copia codice» dà un testo FYD1… da incollare su Discord, che i compagni importano qui o nell'app FYD. «Esporta immagine» crea un'immagine con tutte e sei le board.</li>
+      <li><b>Abbreviazioni.</b> ATK attacco, CRIT critico, DEF difesa, R.CRT resistenza al critico, VEL velocità, CDR riduzione dei cooldown, DMG aumento del danno, TOL tolleranza; E. sta per PvE, P. per PvP, B. per boss.</li>
+      <li>Gira tutto nel tuo browser: niente account e niente server. Non legge il tuo personaggio: la tua build la segni a mano.</li>
+    </ul></details>
+    <details class="howto" data-l="en"><summary>How it works</summary><ul>
+      <li><b>Shapes.</b> The star is the start, always taken. A circle is a stat, a hexagon a skill level, a diamond a rare 4-point node. The colour is the cost: grey 1, blue 2, gold 3, orange 4.</li>
+      <li><b>Filled means take it.</b> The blue number is the order to take it in game: follow 1, 2, 3… and the path always stays connected, even if you run out of points earlier. Tap a node to see what it gives.</li>
+      <li><b>Compare with mine.</b> Switch on the nodes you have in game (press and drag to do many in a row, or start from the generated build): you see what changes, skill by skill and stat by stat.</li>
+      <li><b>Save and share.</b> "Save build" keeps it in this browser; "Copy code" gives an FYD1… text to paste on Discord, which your mates import here or in the FYD app. "Export image" makes one picture with all six boards.</li>
+      <li><b>Abbreviations.</b> ATK attack, CRIT critical, DEF defense, R.CRT critical resist, SPD combat speed, CDR cooldown reduction, DMG damage boost, TOL tolerance; E. stands for PvE, P. for PvP, B. for boss.</li>
+      <li>Everything runs in your browser: no account, no server. It doesn't read your character: you mark your build by hand.</li>
+    </ul></details>
+  </section>
+  <div class="fyd-grid">
+    <div class="steps" id="steps">
+      <section class="step" data-step="1">
+        <button class="head" type="button" aria-expanded="false"><span class="badge"><span>1</span></span><span><span class="title">Classe</span><span class="sum" id="sum1"></span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="body">
+          <div class="classes" id="classes"></div>
+          <button class="btn sm next" type="button" data-goto="2">Avanti</button>
+        </div>
+      </section>
+      <section class="step" data-step="2">
+        <button class="head" type="button" aria-expanded="false"><span class="badge"><span>2</span></span><span><span class="title">Ruolo</span><span class="sum" id="sum2"></span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="body">
+          <div class="roles" id="roles"></div>
+          <div class="row"><span class="label">Contenuto</span><div class="seg" id="focus" role="group" aria-label="Contenuto"></div></div>
+          <p class="small muted" data-l="it">Il ruolo imposta le statistiche del passo 3, che puoi poi ritoccare.</p>
+          <p class="small muted" data-l="en">The role sets the stats of step 3; you can fine-tune them afterwards.</p>
+          <button class="btn sm next" type="button" data-goto="3">Avanti</button>
+        </div>
+      </section>
+      <section class="step" data-step="3">
+        <button class="head" type="button" aria-expanded="false"><span class="badge"><span>3</span></span><span><span class="title">Statistiche</span><span class="sum" id="sum3"></span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="body">
+          <div class="presets" id="presets"></div>
+          <p class="small muted" data-l="it">Quanto conta ogni statistica per punto speso: 0 la ignora, 5 è la massima, <b class="gold">★</b> viene prima di tutto. «Limite nodi» è facoltativo: un tetto ai nodi di quella statistica, per esempio se hai già il cap con l'equipaggiamento (vuoto = nessun limite).</p>
+          <p class="small muted" data-l="en">How much each stat matters per point spent: 0 ignores it, 5 is the most, <b class="gold">★</b> comes before everything. "Node limit" is optional: a cap on the nodes of that stat, for example if your gear already reaches the cap (empty = no limit).</p>
+          <div id="statList"></div>
+          <button class="btn sm next" type="button" data-goto="4">Avanti</button>
+        </div>
+      </section>
+      <section class="step" data-step="4">
+        <button class="head" type="button" aria-expanded="false"><span class="badge"><span>4</span></span><span><span class="title">Skill core</span><span class="sum" id="sum4"></span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="body">
+          <p class="small muted" data-l="it">Le skill con <b class="gold">★</b> vengono portate al massimo per prime: bastano le 3-5 del tuo combo principale. Le altre seguono la loro importanza.</p>
+          <p class="small muted" data-l="en">Skills with <b class="gold">★</b> are maxed first: the 3-5 of your main combo are enough. The others follow their importance.</p>
+          <div id="skillList"></div>
+          <button class="btn sm next" type="button" data-goto="5">Avanti</button>
+        </div>
+      </section>
+      <section class="step" data-step="5">
+        <button class="head" type="button" aria-expanded="false"><span class="badge"><span>5</span></span><span><span class="title">Punti e generazione</span><span class="sum" id="sum5"></span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="body">
+          <p class="small muted" data-l="it">Scrivi i punti Daevanion che hai in gioco per ogni gruppo di board. Ariel parte da 120 (oggi con i dungeon Hard non si arriva alla board intera, che vale 232) e Azphel da 232, che si può completare tutta: se ne hai meno, scrivi i tuoi punti e rigenera. Se un gruppo è a 0, quelle board non vengono generate.</p>
+          <p class="small muted" data-l="en">Enter the Daevanion points you have in game for each group of boards. Ariel starts at 120 (today the Hard dungeons don't get you the whole board, worth 232) and Azphel at 232, which can be completed: if you have fewer, enter your points and generate again. A group at 0 is not generated.</p>
+          <div class="budgets" id="budgets"></div>
+          <div class="row run"><span id="busy" class="busy" hidden>Calcolo in corso…</span><button id="runBtn" class="btn primary" type="button">Genera tutte le board</button></div>
+          <div id="summary" class="stats"></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="viewer" aria-label="Board Daevanion">
+      <div class="modebar">
+        <div class="seg" role="group" aria-label="Vista"><button type="button" id="viewPlan">Build generata</button><button type="button" id="viewMine">Confronta con la mia</button></div>
+        <div class="zoom"><span class="label">Zoom</span><button class="btn sm" type="button" id="zoomOut" aria-label="Riduci">−</button><button class="btn sm" type="button" id="zoomIn" aria-label="Ingrandisci">+</button></div>
+      </div>
+      <div class="vaultbar">
+        <div class="row"><button class="btn sm primary" type="button" id="saveBtn">Salva build</button><button class="btn sm" type="button" id="libBtn" aria-expanded="false" aria-controls="lib">Le mie build (0)</button></div>
+        <div class="row"><span class="label">Esporta immagine</span><button class="btn sm" type="button" id="expPng">PNG</button><button class="btn sm" type="button" id="expJpg">JPG</button></div>
+        <span id="vaultMsg" class="vmsg" role="status" aria-live="polite"></span>
+      </div>
+      <div class="lib" id="lib" hidden></div>
+      <div class="btabs" role="tablist" aria-label="Board" id="btabs"></div>
+      <div class="boardwrap" id="boardwrap"></div>
+      <div class="legend" id="legend"></div>
+      <div class="nodeinfo" id="nodeInfo"></div>
+      <div class="pane" id="pane"></div>
+      <p class="small muted" id="source"></p>
+    </section>
+  </div>
+</main>
+<!--footer-->
+<footer class="foot">
+  <div>
+    <p>Prezzi aggiornati ogni ora dai dati pubblici di <a href="https://aion2.exchange/" target="_blank" rel="noopener">aion2.exchange</a>. Ricette, mappa e nomi: <a href="https://metabot.gg/en/aion-2" target="_blank" rel="noopener">MetaBot.GG</a>, usati con il loro permesso. Database oggetti e personaggi: dati ufficiali NCSOFT.</p>
+    <p>Sito della community italiana di Aion 2, fatto da giocatori. Non affiliato a NCSOFT.</p>
+    <p>© 2026 BenzoDaeskiSumi. Tutti i diritti riservati: codice, grafica, testi e bot (Mauro, Alberto, Gettulio, Ciro) non si possono copiare o riusare senza permesso.</p>
+  </div>
+  <nav aria-label="Altre pagine">
+    <a href="community.html">Community e Discord</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="https://ko-fi.com/benzodaeskisumi" target="_blank" rel="noopener">☕ Sostieni il sito su Ko-fi</a>
+  </nav>
+</footer>
+<!--/footer-->
+<script src="js/base.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/fyd-data.js"></script>
+<script src="js/fyd-core.js"></script>
+<script src="js/daevanion.js"></script>
+<script>countVisit();</script>
+</body>
+</html>
