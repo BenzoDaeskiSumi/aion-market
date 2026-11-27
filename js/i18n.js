@@ -295,6 +295,8 @@ const EN = {
   "Entra nella community": "Join the community",
   "Confronta un oggetto su tutti i server": "Compare an item across every server",
   "Lo stesso oggetto su ogni server": "The same item on every server",
+  "Tutti i server, dal più economico": "Every server, cheapest first",
+  "Nome di un oggetto": "Item name",
   "Scrivi il nome di un oggetto…": "Type an item name…",
   "Carico i prezzi…": "Loading prices…",
   "Cosa c'è nel sito": "What's on the site",

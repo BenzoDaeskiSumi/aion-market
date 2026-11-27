@@ -49,7 +49,7 @@ jobs:
       - name: Check the live site
         run: |
           sleep 30
-          for u in https://aion2italia.com/ https://www.aion2italia.com/market.html https://aion2italia.com/market.html https://aion2italia.com/mappa.html https://aion2italia.com/community.html https://aion2italia.com/guide.html https://aion2italia.com/privacy.html https://aion2italia.com/css/base.css https://aion2italia.com/fonts/figtree.woff https://aion2italia.com/nonesiste; do
+          for u in https://aion2italia.com/ https://www.aion2italia.com/market.html https://aion2italia.com/market.html https://aion2italia.com/mappa.html https://aion2italia.com/community.html https://aion2italia.com/guide.html https://aion2italia.com/privacy.html https://aion2italia.com/css/base.css https://aion2italia.com/fonts/instrument-sans.woff https://aion2italia.com/nonesiste; do
             printf '%-48s ' "$u"; curl -sL -o /tmp/b -w '%{http_code} %{redirect_url} %{size_download}B ssl=%{ssl_verify_result}\n' "$u" || echo "curl failed"
           done
           echo "== title"; curl -s https://aion2italia.com/ | grep -o '<title>[^<]*' | head -1
