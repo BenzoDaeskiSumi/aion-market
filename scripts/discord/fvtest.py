@@ -5,5 +5,19 @@ import hashlib, os, urllib.request
 URL = 'https://ita-eventi.aion2-market.workers.dev'
 k = hashlib.sha256(os.environ['EVENTS_TOKEN'].encode()).hexdigest()[:16]
 get = lambda p: urllib.request.urlopen(urllib.request.Request(URL + p, headers={'User-Agent': 'aion-market setup'}), timeout=60).read().decode()[:600]
-print('test poll:', get(f'/fvtest?k={k}'))
-print('status:', get('/status'))
+if os.environ.get('MODE') == 'fvtest':
+    print('test poll:', get(f'/fvtest?k={k}'))
+    print('status:', get('/status'))
+
+
+# mode 'fvcheck': read back the test poll post (Gettulio's own messages): did Discord load every image? are the menus there?
+if os.environ.get('MODE') == 'fvcheck':
+    import json
+    T = os.environ['EVENTS_TOKEN']
+    api = lambda p: json.loads(urllib.request.urlopen(urllib.request.Request('https://discord.com/api/v10' + p, headers={'Authorization': f'Bot {T}', 'User-Agent': 'DiscordBot (x, 1)'}), timeout=30).read())
+    th = [t for t in api('/guilds/1553398446524731435/threads/active')['threads'] if t['name'].startswith('🗳️ Votazione')]
+    for t in th:
+        msgs = api(f"/channels/{t['id']}/messages?limit=20")
+        imgs = [e for m in msgs for e in m.get('embeds', []) if e.get('image')]
+        print(t['name'], '| pinned:', bool(t.get('flags', 0) & 2), '| messages:', len(msgs), '| images:', len(imgs), '| loaded by Discord:', sum(1 for e in imgs if e['image'].get('width')),
+              '| menus:', sum(len(r['components']) for m in msgs for r in m.get('components', [])))
