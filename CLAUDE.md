@@ -502,6 +502,16 @@ each legion will get its own section later; verification like MarchutanEU; separ
 - Mauro: no guild commands there any more (register.mjs puts [] for that guild); its global commands (/item, /character, /verify…) still show (12 Nov: Mauro answers every /verify* there with 'use Alberto's /verifica'); hide /verify* in the server's
   Integrations settings if confusing.
 
+## Community events (28 Nov 2026, the user asked; Italian community)
+- Plan: a points season with several challenges at once; the top scorer wins a 10 euro voucher (Discord Nitro / Amazon / Steam), sent by the staff (the bot never
+  handles codes). Challenges: fashion week (a theme every 2-3 days, vote), lucky screenshot of the week (vote), treasure hunt (staff posts a map spot, members send
+  their own screenshot from the same spot privately), 5v5 PvP (teams play 10 Arena matches, points per win; cross-server grouping still to test), invites (points per
+  newcomer who gets verified, capped). Merit only: no draws, no purchase/donation/boost needed (DPR 430/2001 excludes prizes for personal merit).
+- Channels: scripts/discord/ita_events.py, Discord setup mode 'eventi' (created 28 Nov, STAFF ONLY until the launch): category 『🏆 𝐄𝐕𝐄𝐍𝐓𝐈』 after GIOCO/TEAM with
+  📣・eventi, 🏆・classifica, 👗・fashion-week + 🍀・colpi-di-fortuna (forums, gallery layout, ⭐ default reaction, tag Vincitore), 🗺️・caccia-al-tesoro, ⚔️・torneo-pvp,
+  💬・eventi-chat; 📥・invii-eventi in STAFF. Mode 'eventi-open' = launch (Verificato posts/chats as planned in CHANNELS, Ospite reads): run it ONLY when the user says so.
+  Mode 'eventi-audit' prints category position changes from the audit log (Discord logs none for bulk moves).
+
 ## Concept-art friends' server (not Aion; the user's academy friends, guild 1565296605257670727, Mauro is admin there)
 - scripts/discord/art.py (Discord setup mode art-plan / art-apply): never deletes; renames Discord's defaults, creates INFO (benvenuto/regole/annunci read-only),
   STUDIO (wip, forum aiuto with tags — the user dislikes the word 'critica': use 'aiuto', lavori-finiti, sfida-settimanale, studi), RISORSE, CHIACCHIERE, VOCALI; specialty roles via the picker rp:spec (generic rolePick).
