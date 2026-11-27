@@ -507,16 +507,18 @@ each legion will get its own section later; verification like MarchutanEU; separ
   handles codes). Challenges: fashion week (a theme every 2-3 days, vote), lucky screenshot of the week (vote), treasure hunt (staff posts a map spot, members send
   their own screenshot from the same spot privately), 5v5 PvP (teams play 10 Arena matches, points per win; cross-server grouping still to test), invites (points per
   newcomer who gets verified, capped). Merit only: no draws, no purchase/donation/boost needed (DPR 430/2001 excludes prizes for personal merit).
-- POINTS (28 Nov, the user set the direction: treasure hunt worth least, fashion a bit more since one winner, PvP 0.5 per win so low-CP players are not
-  crushed, screenshots ranked by likes instead of one winner; seasons of 1-2 weeks). Checked with Monte Carlo seasons (30 players, /tmp/season2.py in that session):
-  the winner makes ~5.5 points in 1 week, ~9.5 in 2; every challenge is 14-27% of it and a season is won by one challenge alone only 3-9% of the time.
-  With 4-week numbers (fashion 3, 10 PvP matches, 10 invites) a 1-week season was decided by fashion (41%) or PvP (33%), and 10 invites alone beat the winner.
-  * caccia al tesoro: 1 point to everyone who finds the spot; the staff posts 2 clues a week;
-  * fashion week: theme every 2-3 days, 2 points to the most-starred post; the winner of a theme cannot win the next one (it goes to the runner-up); ties = both;
-  * colpi di fortuna: weekly ranking by stars, 1st 3, 2nd-3rd 2, 4th-10th 1; only each member's best post of the week counts;
-  * PvP: 0.5 points per win, 5 Arena matches per week per team (10 in a 2-week season), every result sent (losses too);
-  * inviti: 1 point per newcomer who names you in /verifica, gets verified and is still there at the end; max 2 per week of season;
+- POINTS (28 Nov night, after several rounds with the user). His rules: treasure hunt DAILY and worth least per find (1), fashion theme EVERY 2 DAYS with one winner,
+  lucky screenshot over the WHOLE WEEK ranked by stars (not one winner), PvP 0.5 per win (low-CP players not crushed), invites capped; seasons of 1-2 weeks;
+  then: 'in a 1-week season all challenges must weigh the same, invites ~6%'. Tuned by grid search on Monte Carlo seasons (30 players; /tmp/opt1w.py in that session;
+  weight = share of the season winner's points). 1-week result: fashion 23%, colpi 23%, caccia 24-25%, PvP 25%, inviti 5%; winner ~11 points; won by one challenge
+  alone 7% of the time. Without the hunt cap the daily hunt alone was 34-42%; invites at 1.5 points jumped to 9%, so 1 point (≈5%, closest to the 6% asked).
+  * caccia al tesoro: one clue a day, 1 point to everyone who finds the spot, max 4 points a week;
+  * fashion week: theme every 2 days (3 a week), 4 points to the most-starred post; the winner of a theme cannot win the next one (runner-up gets it); ties = both;
+  * colpi di fortuna: weekly ranking by stars, 1st 5, 2nd 4, 3rd 4, 4th 3, 5th 2, 6th-10th 1; only each member's best post of the week counts;
+  * PvP: 0.5 points per win over 12 Arena matches per team (max 6; with 10 matches PvP weighed ~21%), every result sent (losses too);
+  * inviti: 1 point per newcomer who names you in /verifica, gets verified and is still there at the end; max 4;
   * votes: only verified members' stars, never your own; 1 vote per fashion theme and 3 per week for screenshots: more stars = the vote is split among them.
+  * 2-week season NOT tuned yet: the same rules per week drift to caccia 28%, PvP 29%, colpi 18% (retune when the user picks 2 weeks).
 - Channels: scripts/discord/ita_events.py, Discord setup mode 'eventi' (created 28 Nov, STAFF ONLY until the launch): category 『🏆 𝐄𝐕𝐄𝐍𝐓𝐈』 after GIOCO/TEAM with
   📣・eventi, 🏆・classifica, 👗・fashion-week + 🍀・colpi-di-fortuna (forums, gallery layout, ⭐ default reaction, tag Vincitore), 🗺️・caccia-al-tesoro, ⚔️・torneo-pvp,
   💬・eventi-chat; 📥・invii-eventi in STAFF. Mode 'eventi-open' = launch (Verificato posts/chats as planned in CHANNELS, Ospite reads): run it ONLY when the user says so.
