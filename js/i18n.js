@@ -300,6 +300,7 @@ const EN = {
   "Altre pagine": "Other pages",
   "Community e Discord": "Community and Discord",
   "☕ Sostieni il sito su Ko-fi": "☕ Support the site on Ko-fi",
+  "Sostieni il sito su Ko-fi": "Support the site on Ko-fi",
   "Sostieni il sito": "Support the site",
   "Sostienici": "Support us",
   "Mostra solo i primi 10": "Show only the top 10",
@@ -497,7 +498,18 @@ const EN = {
   "Stigmi": "Stigmas",
   "Rotazione e macro": "Rotation and macros",
   "Sezioni della guida": "Guide sections",
-  "Guide alle classi di Aion 2 Global, riscritte per essere chiare e facili da leggere: skill, stigmi, rotazione, statistiche ed equipaggiamento.": "Aion 2 Global class guides, rewritten to be clear and easy to read: skills, stigmas, rotation, stats and gear."
+  "Guide alle classi di Aion 2 Global, riscritte per essere chiare e facili da leggere: skill, stigmi, rotazione, statistiche ed equipaggiamento.": "Aion 2 Global class guides, rewritten to be clear and easy to read: skills, stigmas, rotation, stats and gear.",
+  // page descriptions and link-preview texts (meta tags, translated for ?lang=en; 27 Nov 2026 SEO pass)
+  "Il Market di Aion 2 per la community italiana: i prezzi di ogni server europeo aggiornati ogni ora, crafting, database, calcolatore, board Daevanion e mappa.": "The Aion 2 Market for the Italian community: prices on every EU server updated hourly, crafting, database, gear calculator, Daevanion boards and map.",
+  "I prezzi del Market di Aion 2 su ogni server europeo, aggiornati ogni ora: storico, quando conviene comprare, costi di crafting e database degli oggetti.": "Aion 2 Market prices on every EU server, updated every hour: price history, when to buy, crafting costs and the item database.",
+  "Il tuo equipaggiamento di Aion 2 pezzo per pezzo: voto di ogni pezzo, reroll consigliati e quanto Combat Power vale ogni statistica. Simula un roll.": "Your Aion 2 gear piece by piece: a grade for every piece, the best rerolls and how much Combat Power each stat is worth. Simulate a roll.",
+  "Il Discord della community italiana di Aion 2: Elyos e Asmodiani insieme, verifica del personaggio, stanze per i raid e i prezzi del Market con Mauro.": "The Discord of the Italian Aion 2 community: Elyos and Asmodians together, character verification, raid rooms and Market prices with Mauro.",
+  "Scegli classe, ruolo e skill: scopri quali nodi prendere sulle board Daevanion di Aion 2, e in che ordine, con i punti che hai. Confronta con la tua build.": "Pick class, role and skills: find which nodes to take on the Aion 2 Daevanion boards, and in what order, with the points you have. Compare with your build.",
+  "I prezzi di ogni server europeo aggiornati ogni ora, crafting, database, calcolatore, board Daevanion, mappa e guide. In italiano.": "Prices on every EU server updated hourly, crafting, database, gear calculator, Daevanion boards, map and guides. In Italian and English.",
+  "Storico dei prezzi, quando conviene comprare, costi di crafting e database degli oggetti per tutti i server europei.": "Price history, when to buy, crafting costs and the item database for every EU server.",
+  "Guida allo Spiritmaster di Aion 2 Global (Stagione 1): skill, stigmi, rotazione, macro, mana, statistiche ed equipaggiamento.": "Guide to the Aion 2 Global Spiritmaster (Season 1): skills, stigmas, rotation, macros, mana, stats and gear.",
+  "Prezzi del Market per ogni server europeo": "Market prices for every EU server",
+  "Aion 2 Market Italia: i prezzi di ogni server, aggiornati ogni ora": "Aion 2 Market Italia: prices on every server, updated every hour"
 };
 const RLABEL = {'nelle ultime 24 ore': 'in the last 24 hours', 'negli ultimi 7 giorni': 'in the last 7 days', 'negli ultimi 30 giorni': 'in the last 30 days', 'negli ultimi 90 giorni': 'in the last 90 days'};
 const rl = (x) => RLABEL[x] || x;
@@ -616,6 +628,8 @@ const I18N_MISS = new Set();      // Italian-looking text with no translation (c
   }
   const title = () => { const t = tr(document.title); if (t !== document.title) document.title = t; };
   translateTree(document.body); title(); shown();
+  // page description and link-preview texts, for what search engines read on ?lang=en
+  document.querySelectorAll('meta[name="description"], meta[property="og:title"], meta[property="og:description"]').forEach((m) => { const t = tr(m.content); if (t !== m.content) m.content = t; });
   new MutationObserver((recs) => {
     for (const r of recs) {
       if (r.type === 'characterData') translateTree(r.target);

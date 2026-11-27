@@ -193,3 +193,13 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   digest_users) — the USER runs it once in Supabase -> SQL Editor; until then the site works as before (AUTH.data null = no sync/flags, member undefined).
   Alberto writes members/progress (one record_members call per cron run); Mauro DMs alerts (all_alerts2.dm) and the 18-22 evening digest (digest_users).
   Supabase -> Authentication -> URL configuration -> Redirect URLs should include https://aion2italia.com/** (login from any page).
+
+## Search engines (27 Nov 2026, the user asked after adding the seo-audit skill)
+- robots.txt (allow all + sitemap). sitemap.xml is NOT in git: tools/sitemap.py writes it in the deploy workflow (every *.html except 404/noindex, plus
+  market?v=craft and ?v=db, each in Italian and ?lang=en, with hreflang it/en/x-default alternates; addresses without .html, as Cloudflare Pages serves them).
+- Canonical link: written by the head script (tools/head.html), never in the raw HTML (the same file serves Italian and English): https://aion2italia.com + path
+  without .html (index -> /) + only v=craft|db (Market), m (map region) and lang=en. Same rules as sitemap.py: keep them in step.
+- tools/chrome.py adds per page: og:url, og:title/og:description from <title>/description when the page has none of its own, JSON-LD (home WebSite + Organization,
+  other pages BreadcrumbList, guides also Article with git dates and isBasedOn the original guide). 404.html is noindex.
+- js/i18n.js translates the meta description and og:title/og:description on English pages: every page description needs an EN entry.
+- Descriptions <= 160 characters, written for people. The deploy log prints robots.txt, the sitemap count and the status of /market.html vs /market.

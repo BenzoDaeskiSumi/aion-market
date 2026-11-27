@@ -9,6 +9,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Aion 2 Market Italia">
 <meta property="og:locale" content="it_IT">
+<meta property="og:locale:alternate" content="en_GB">
 <meta property="og:image" content="https://aion2italia.com/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -19,11 +20,21 @@
 <script>(function (d) { try { var q = new URLSearchParams(location.search).get('lang'), l = q === 'it' || q === 'en' ? q : localStorage.getItem('aion-it-lang');
   if (q === 'it' || q === 'en') localStorage.setItem('aion-it-lang', q);
   if (l === 'en') { d.lang = 'en'; d.classList.add('tr'); setTimeout(function () { d.classList.remove('tr'); }, 1500); }
-  if (localStorage.getItem('aion-it-theme') === 'elysea') d.dataset.theme = 'elysea'; } catch (e) {} })(document.documentElement);</script>
+  if (localStorage.getItem('aion-it-theme') === 'elysea') d.dataset.theme = 'elysea'; } catch (e) {}
+  /* canonical address for search engines: no .html, no personal or view-state parameters; Market views, map regions and ?lang=en are pages of their own (same list as tools/sitemap.py) */
+  try { var p = location.pathname.replace(/\.html$/, '').replace(/\/index$/, '/'), s = new URLSearchParams(location.search), k = new URLSearchParams();
+    if (p === '/market' && /^(craft|db)$/.test(s.get('v') || '')) k.set('v', s.get('v'));
+    if (p === '/mappa' && /^[\w-]{1,60}$/.test(s.get('m') || '')) k.set('m', s.get('m'));
+    if (s.get('lang') === 'en') k.set('lang', 'en');
+    var c = document.createElement('link'); c.rel = 'canonical'; c.href = 'https://aion2italia.com' + p + (k.toString() ? '?' + k : ''); document.head.appendChild(c); } catch (e) {} })(document.documentElement);</script>
 <link rel="stylesheet" href="css/base.css">
+<meta property="og:url" content="https://aion2italia.com/calcolatore">
+<meta property="og:title" content="Calcolatore equipaggiamento e Combat Power · Aion 2 Market Italia">
+<meta property="og:description" content="Il tuo equipaggiamento di Aion 2 pezzo per pezzo: voto di ogni pezzo, reroll consigliati e quanto Combat Power vale ogni statistica. Simula un roll.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://aion2italia.com/"},{"@type":"ListItem","position":2,"name":"Calcolatore","item":"https://aion2italia.com/calcolatore"}]}</script>
 <!--/head-->
 <title>Calcolatore equipaggiamento e Combat Power · Aion 2 Market Italia</title>
-<meta name="description" content="Il tuo equipaggiamento di Aion 2 pezzo per pezzo, con sotto-statistiche e pietre, e quanto Combat Power ti dà ogni statistica: simula un roll e vedi il CP cambiare.">
+<meta name="description" content="Il tuo equipaggiamento di Aion 2 pezzo per pezzo: voto di ogni pezzo, reroll consigliati e quanto Combat Power vale ogni statistica. Simula un roll.">
 <link rel="stylesheet" href="css/calcolatore.css">
 </head>
 <body data-page="calcolatore">

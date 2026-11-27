@@ -19,6 +19,7 @@ jobs:
       - name: Assemble
         run: |
           python3 scripts/selfhost.py market.html
+          python3 tools/sitemap.py > sitemap.xml   # every public page in Italian and English with hreflang alternates (robots.txt points here)
           # cache bust: every deploy gives local css/js a new ?v=, so browsers never keep an old copy (aion2italia.com sends max-age 4 h)
           for f in $(ls *.html); do sed -i -E "s#((src|href)=\"(\\./)?(js|css|lib|fonts)/[^\"?]+\\.(js|css))\"#\\1?v=${GITHUB_SHA::7}\"#g" "$f"; done
           grep -ho "craft.js?v=[a-z0-9]*" market.html || true
@@ -53,6 +54,10 @@ jobs:
             printf '%-48s ' "$u"; curl -sL -o /tmp/b -w '%{http_code} %{redirect_url} %{size_download}B ssl=%{ssl_verify_result}\n' "$u" || echo "curl failed"
           done
           echo "== title"; curl -s https://aion2italia.com/ | grep -o '<title>[^<]*' | head -1
+          echo "== search engines: robots, sitemap, addresses without .html"
+          curl -s https://aion2italia.com/robots.txt | head -5
+          curl -s https://aion2italia.com/sitemap.xml | grep -c '<loc>' | sed 's/^/sitemap urls: /'
+          for u in /market.html /market /market?v=craft '/calcolatore?lang=en' /index.html; do printf '%-26s ' "$u"; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "https://aion2italia.com$u"; done
           echo "== supabase script in market.html"; src=$(curl -sL https://aion2italia.com/market.html | grep -o 'src="[^"]*supabase[^"]*"' | cut -d'"' -f2); echo "src=$src"
           printf 'script: '; curl -s -o /dev/null -w '%{http_code} %{size_download}B\n' "https://aion2italia.com/$src" || true
           echo "== data from the original site, as the browser asks for it (Origin header)"
