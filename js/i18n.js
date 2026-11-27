@@ -282,6 +282,8 @@ const EN = {
   "© 2026 BenzoDaeskiSumi. Tutti i diritti riservati: codice, grafica, testi e bot (Mauro, Alberto, Gettulio, Ciro) non si possono copiare o riusare senza permesso.": "© 2026 BenzoDaeskiSumi. All rights reserved: code, graphics, texts and bots (Mauro, Alberto, Gettulio, Ciro) may not be copied or reused without permission.",
   "Altre pagine": "Other pages",
   "Community e Discord": "Community and Discord",
+  "☕ Sostieni il sito su Ko-fi": "☕ Support the site on Ko-fi",
+  "Sostieni il sito": "Support the site",
   "Sito in inglese (Marchutan)": "Original tracker (Marchutan only)",
   "Aion 2 Market Italia · i prezzi di ogni server, in italiano": "Aion 2 Market Italia · prices on every server",
   "Quanto costa, sul tuo server e su tutti gli altri": "What it costs, on your server and on all the others",

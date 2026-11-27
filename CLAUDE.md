@@ -135,3 +135,7 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
 ## Checks before pushing
 - Serve both sites side by side and open every page at 1440 px and on a phone size, in both themes; no console errors, no horizontal scroll.
 - Class names used by the scripts must exist in css/market.css (it was written from scratch for the markup the scripts generate).
+
+## Ko-fi (27 Nov 2026, the user asked)
+- https://ko-fi.com/benzodaeskisumi: plain link (no Ko-fi widget/script: the site loads no third-party scripts) in tools/footer.html ('☕ Sostieni il sito su Ko-fi',
+  every page with the shared footer; mappa.html has none), section 'Sostieni il sito' on community.html (IT/EN), one line in privacy.html (payments stay on Ko-fi).
