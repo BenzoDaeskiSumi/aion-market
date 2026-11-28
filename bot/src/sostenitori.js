@@ -1,0 +1,99 @@
+/* © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. */
+// Italian community #💎・sostenitori (28 Nov 2026, the user asked: thank whoever boosts the server or supports him on Ko-fi, automatically, with a list).
+//  * Boosts: once an hour Mauro reads the member list (it has the members intent); a premium_since not seen before = a new booster -> thank-you message
+//    (the booster is pinged) + list updated. First run = baseline only (the list is posted, nobody is thanked twice). KV sup:boost {uid: premium_since}.
+//  * Ko-fi: webhook POST /kofi (Ko-fi -> Settings -> API -> Webhook URL = https://aion-market-bot.aion2-market.workers.dev/kofi). Ko-fi sends a form field
+//    'data' = JSON {verification_token, type Donation|Subscription|Commission|Shop Order, is_public, from_name, message, kofi_transaction_id,
+//    is_subscription_payment, is_first_subscription_payment, tier_name, amount, currency, email}; the token is checked against the Worker secret KOFI_TOKEN
+//    (repo secret, put by bot.yml). Kept: ONLY the public name, the date and how many times (KV sup:kofi [{n, t, c}]); private supports are thanked
+//    anonymously and only counted (sup:anon). Email and amounts are never stored or shown. Monthly renewals update the list without a new message.
+//    Ko-fi's 'Send a test' (transaction id of zeros) is answered in 🧹・log only. Retries are ignored (KV sup:tx = last transaction ids).
+//  * The list = ONE Mauro message in the channel (KV sup:msg = message id), edited after every change; re-posted only if it was deleted (404).
+const G = '1553398446524731435', KOFI = 'https://ko-fi.com/benzodaeskisumi', COLOR = 0xc93a37;
+const api = (env, method, path, body) => fetch(`https://discord.com/api/v10${path}`, {method,
+  headers: {Authorization: `Bot ${env.DISCORD_TOKEN}`, 'Content-Type': 'application/json', 'X-Audit-Log-Reason': 'Sostenitori'}, body: body ? JSON.stringify(body) : undefined});
+const json = async (env, m, p, b) => { const r = await api(env, m, p, b); return r.ok ? r.json().catch(() => null) : null; };
+const put = async (env, k, v) => { try { if ((await env.USERS.get(k)) !== v) await env.USERS.put(k, v); } catch (e) {} };
+const ts = (d) => Math.floor(Date.parse(d) / 1000);
+const clean = (s, n) => String(s || '').replace(/@(everyone|here)/gi, '@​$1').replace(/<@[!&]?\d+>/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+async function channel(env, suffix) {
+  const chs = await json(env, 'GET', `/guilds/${G}/channels`) || [];
+  return chs.find((c) => c.type === 0 && c.name.endsWith(suffix))?.id || null;
+}
+
+function listMessage(boost, kofi, anon) {
+  const b = Object.entries(boost).sort((x, y) => Date.parse(x[1]) - Date.parse(y[1]));
+  const k = [...kofi].sort((x, y) => y.t - x.t);
+  const kl = k.slice(0, 40).map((s) => `**${s.n}**${s.c > 1 ? ` ×${s.c}` : ''} · <t:${Math.floor(s.t / 1000)}:D>`);
+  if (k.length > 40) kl.push(`…e altri ${k.length - 40}`);
+  if (anon) kl.push(`e ${anon} ${anon === 1 ? 'sostenitore anonimo' : 'sostenitori anonimi'} 💜`);
+  return {allowed_mentions: {parse: []}, embeds: [
+    {color: 0xf47fff, title: '💎 Chi sta boostando il server', description: b.length ? b.map(([u, d]) => `<@${u}> · dal <t:${ts(d)}:D>`).join('\n') : 'Ancora nessuno.'},
+    {color: COLOR, title: '☕ Sostenitori su Ko-fi', description: kl.length ? kl.join('\n') : `Ancora nessuno: puoi essere il primo, da [ko-fi.com/benzodaeskisumi](${KOFI}).`,
+      footer: {text: 'Grazie di cuore: tenete in piedi il sito, i bot e la community · aion2italia.com'}}],
+    components: [{type: 1, components: [{type: 2, style: 5, label: 'Sostieni su Ko-fi', emoji: {name: '☕'}, url: KOFI}]}]};
+}
+
+async function drawList(env, ch) {
+  const boost = JSON.parse(await env.USERS.get('sup:boost') || '{}'), kofi = JSON.parse(await env.USERS.get('sup:kofi') || '[]'), anon = +(await env.USERS.get('sup:anon') || 0);
+  const msg = listMessage(boost, kofi, anon), id = await env.USERS.get('sup:msg');
+  if (id) { const r = await api(env, 'PATCH', `/channels/${ch}/messages/${id}`, msg); if (r.ok || r.status !== 404) return; }
+  const m = await json(env, 'POST', `/channels/${ch}/messages`, msg);
+  if (m) await env.USERS.put('sup:msg', m.id);
+}
+
+// cron (hourly, and at once when the list was never posted): new boosters thanked, list kept up to date
+export async function supportersTick(env, force = false) {
+  const first = !(await env.USERS.get('sup:msg'));
+  if (!force && !first && new Date().getUTCMinutes() >= 15) return 'not this run';
+  const ch = await channel(env, '・sostenitori'); if (!ch) return 'no channel';
+  const members = await json(env, 'GET', `/guilds/${G}/members?limit=1000`) || [];
+  if (!members.length) return 'no member list';
+  const now = Object.fromEntries(members.filter((m) => m.premium_since && !m.user?.bot).map((m) => [m.user.id, m.premium_since]));
+  const raw = await env.USERS.get('sup:boost');
+  const seen = raw === null ? null : JSON.parse(raw);
+  const fresh = seen ? Object.keys(now).filter((u) => seen[u] !== now[u]) : [];
+  for (const u of fresh) await api(env, 'POST', `/channels/${ch}/messages`, {content: `💎 Grazie <@${u}> per il boost al server! 💜`, allowed_mentions: {users: [u]}});
+  const changed = raw === null || fresh.length || Object.keys(seen).some((u) => !now[u]);
+  if (changed) await put(env, 'sup:boost', JSON.stringify(now));
+  if (changed || first) await drawList(env, ch);
+  return `boosters ${Object.keys(now).length}, new ${fresh.length}${raw === null ? ' (baseline)' : ''}`;
+}
+
+// Ko-fi webhook
+export async function kofiHook(req, env, ctx) {
+  if (!env.KOFI_TOKEN) return new Response('not configured', {status: 503});
+  let d;
+  try { d = JSON.parse((await req.formData()).get('data') || 'null'); } catch (e) { d = null; }
+  if (!d || d.verification_token !== env.KOFI_TOKEN) return new Response('bad token', {status: 401});
+  ctx.waitUntil(kofiPost(env, d).catch((e) => put(env, 'kofi_err', String(e?.message || e).slice(0, 300))));
+  return new Response('ok');
+}
+
+async function kofiPost(env, d) {
+  const tx = String(d.kofi_transaction_id || d.message_id || '');
+  if (/^[0-]+-1111-2222-3333-4444/.test(tx) || /^0{8}-/.test(tx)) {           // Ko-fi's 'Send a test'
+    const log = await channel(env, '・log');
+    if (log) await api(env, 'POST', `/channels/${log}/messages`, {allowed_mentions: {parse: []}, content: `☕ Prova del collegamento Ko-fi ricevuta (${clean(d.type, 30)} da "${clean(d.from_name, 40)}"): funziona. Le donazioni vere compariranno in #💎・sostenitori.`});
+    return;
+  }
+  const done = JSON.parse(await env.USERS.get('sup:tx') || '[]');
+  if (tx && done.includes(tx)) return;                                       // Ko-fi retried
+  if (tx) await env.USERS.put('sup:tx', JSON.stringify([tx, ...done].slice(0, 200)));
+  const ch = await channel(env, '・sostenitori'); if (!ch) return;
+  const pub = d.is_public !== false && clean(d.from_name, 40), renewal = d.is_subscription_payment && !d.is_first_subscription_payment;
+  if (pub) {
+    const kofi = JSON.parse(await env.USERS.get('sup:kofi') || '[]'), key = pub.toLowerCase(), s = kofi.find((x) => x.n.toLowerCase() === key);
+    if (s) { s.c = (s.c || 1) + 1; s.t = Date.now(); } else kofi.push({n: pub, t: Date.now(), c: 1});
+    await env.USERS.put('sup:kofi', JSON.stringify(kofi));
+  } else await env.USERS.put('sup:anon', String(+(await env.USERS.get('sup:anon') || 0) + 1));
+  if (!renewal) {
+    const what = d.type === 'Subscription' ? `è diventato membro${d.tier_name ? ` (**${clean(d.tier_name, 40)}**)` : ''}` : d.type === 'Shop Order' ? 'ha fatto un acquisto' : 'ha offerto un caffè';
+    const msg = pub && d.is_public !== false ? clean(d.message, 300) : '';
+    await api(env, 'POST', `/channels/${ch}/messages`, {allowed_mentions: {parse: []}, embeds: [{color: COLOR,
+      title: pub ? `☕ Grazie ${pub}!` : '☕ Grazie!', description: `${pub ? `**${pub}**` : 'Un sostenitore anonimo'} ${what} su Ko-fi.${msg ? `\n\n> ${msg}` : ''}`}],
+      components: [{type: 1, components: [{type: 2, style: 5, label: 'Sostieni anche tu', emoji: {name: '☕'}, url: KOFI}]}]});
+  }
+  await drawList(env, ch);
+}

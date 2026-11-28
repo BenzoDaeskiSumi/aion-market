@@ -23,6 +23,7 @@ jobs:
           DISCORD_APP_ID: ${{ secrets.DISCORD_APP_ID }}
           DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
           EXPOSED_API_KEY: ${{ secrets.EXPOSED_API_KEY }}
+          KOFI_TOKEN: ${{ secrets.KOFI_TOKEN }}
         run: |
           # wrangler's output goes into annotations so it can be read without the raw logs
           report() { tail -n 25 "$1" | sed 's/\x1b\[[0-9;]*m//g' | grep -v '^\s*$' | while IFS= read -r l; do echo "::$2::$l"; done; }
@@ -58,6 +59,9 @@ jobs:
           else echo "::warning::secret SUPABASE_SERVICE_KEY missing: /preferiti will not work"; fi
           if [ -n "$EXPOSED_API_KEY" ]; then printf '%s' "$EXPOSED_API_KEY" | npx -y wrangler@4 secret put EXPOSED_API_KEY > secret.txt 2>&1 || report secret.txt error
           else echo "::warning::secret EXPOSED_API_KEY missing: verifications are not sent to the Exposed bot"; fi
+          # Ko-fi webhook (28 Nov 2026): the Verification Token from Ko-fi -> Settings -> API, as repo secret KOFI_TOKEN
+          if [ -n "$KOFI_TOKEN" ]; then printf '%s' "$KOFI_TOKEN" | npx -y wrangler@4 secret put KOFI_TOKEN > secret.txt 2>&1 || report secret.txt error
+          else echo "::warning::secret KOFI_TOKEN missing: Ko-fi supports are not thanked in #sostenitori"; fi
       - name: Register the slash commands
         run: node bot/register.mjs 2>&1 | tee reg.txt; s=${PIPESTATUS[0]}; [ $s -eq 0 ] || sed 's/^/::error::/' reg.txt; exit $s
         shell: bash
