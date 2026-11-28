@@ -1,0 +1,4 @@
+ko-fi token on the Worker: True | errors: {'sup': '', 'kofi': None}
+Ko-fi test notes in the log: 0
+#sostenitori: 💎 Chi sta boostando il server: @membro · dal <t:1795802044:D> || ☕ Sostenitori su Ko-fi: **leeife** · <t:1795825305:D>
+#sostenitori: grazie del caffè leeife <33
