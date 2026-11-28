@@ -502,6 +502,17 @@ each legion will get its own section later; verification like MarchutanEU; separ
 - Mauro: no guild commands there any more (register.mjs puts [] for that guild); its global commands (/item, /character, /verify…) still show (12 Nov: Mauro answers every /verify* there with 'use Alberto's /verifica'); hide /verify* in the server's
   Integrations settings if confusing.
 
+## #💎・sostenitori (28 Nov 2026, the user asked: thank boosters and Ko-fi supporters automatically, with a list; Italian community)
+- Channel '💎・sostenitori' at the end of 『📢 𝐈𝐍𝐅𝐎』 (Discord setup mode 'sostenitori' = scripts/discord/ita_supporters.py: INFO's overwrites, read-only for members;
+  then calls Mauro's GET /sostenitori). Code = bot/src/sostenitori.js (Mauro, imported by index.js): supportersTick() in the */15 cron (works once an hour, or at once
+  when the list is missing): member list -> new premium_since = 'Grazie @x per il boost' (the booster is pinged) + list; first run = baseline (28 Nov: 1 booster).
+  ONE list message (KV sup:msg): '💎 Chi sta boostando il server' + '☕ Sostenitori su Ko-fi' (public names, ×count, newest first, + anonymous count) + Ko-fi button.
+- Ko-fi webhook: POST https://aion-market-bot.aion2-market.workers.dev/kofi (form field 'data'), checked against the Worker secret KOFI_TOKEN (repo secret KOFI_TOKEN,
+  put by bot.yml; MISSING on 28 Nov: the user must copy Ko-fi -> Settings -> API -> Verification Token into the repo secret and set that Webhook URL in Ko-fi).
+  Public support = embed 'Grazie <name>' (+ their public message, mentions neutralised); private = 'Un sostenitore anonimo' (counted in sup:anon); renewals update the list silently;
+  Ko-fi's 'Send a test' (zero transaction id) -> note in 🧹・log; retries skipped (sup:tx). Email and amounts are never stored or shown. /timers/status: sup, kofi, kofiReady.
+  Tested locally against a fake Discord (/tmp/supt/run.mjs). privacy.html on italia-site has the row (IT + EN).
+
 ## Community events (28 Nov 2026, the user asked; Italian community)
 - Plan: a points season with several challenges at once; the top scorer wins a 10 euro voucher (Discord Nitro / Amazon / Steam), sent by the staff (the bot never
   handles codes). Challenges: fashion week (a theme every 2-3 days, vote), lucky screenshot of the week (vote), treasure hunt (staff posts a map spot, members send
