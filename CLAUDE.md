@@ -512,9 +512,8 @@ each legion will get its own section later; verification like MarchutanEU; separ
   Public support = embed 'Grazie <name>' (+ their public message, mentions neutralised); private = 'Un sostenitore anonimo' (counted in sup:anon); renewals update the list silently;
   Ko-fi's 'Send a test' (zero transaction id) -> note in 🧹・log; retries skipped (sup:tx). Email and amounts are never stored or shown. /timers/status: sup, kofi, kofiReady.
   Tested locally against a fake Discord (/tmp/supt/run.mjs). privacy.html on italia-site has the row (IT + EN).
-- 28 Nov night (the user: 'poco carino', 'no link under it'): thank-yous = warm embeds with a banner (img/discord/ita/grazie-kofi.png gold, grazie-boost.png pink,
-  1200x300 in the server's banner style: bg/abyss.svg + Cormorant Garamond from google/fonts + Inter, rendered with Playwright; copies on italia-site img/discord/,
-  the embeds load https://aion2italia.com/img/discord/...), NO button; the Ko-fi button stays only on the list. Boost thanks ping the booster and say the boost count.
+- 28 Nov night (the user: 'poco carino', 'no link under it', then 'mi cringia' about banner embeds): a thank-you is ONE plain line, no embed/image/button:
+  Ko-fi 'grazie del caffè <name> <33' (anonymous: 'grazie del caffè <33'), boost 'grazie del boost @x <33' (pings). The Ko-fi button stays only on the list.
   GET /sostenitori?restyle=1 (setup mode 'sostenitori-restyle') re-renders Mauro's old thank-yous. Past supports: setup mode 'kofi-add <pub 1|0> <thank 1|0> <name>'
   (Mauro /kofi-add with the sha256(DISCORD_TOKEN)[:16] key): 28 Nov 'leeife' (public, thanked; donated before the webhook existed).
 
