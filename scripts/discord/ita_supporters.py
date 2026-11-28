@@ -6,6 +6,14 @@ sys.path.insert(0, os.path.dirname(__file__))
 from ita_events import api, G, P, bits, NOWRITE
 NAME, TOPIC = '💎・sostenitori', "Grazie a chi sostiene la community: chi boosta il server e chi offre un caffè su Ko-fi (ko-fi.com/benzodaeskisumi). Aggiornato da Mauro."
 chs = api('GET', f'/guilds/{G}/channels')
+if os.environ.get('MODE') == 'kofi-check':      # is the Ko-fi token on Mauro? did Ko-fi's 'Send a test' arrive in 🧹・log? (Mauro's own messages only)
+    s = json.loads(urllib.request.urlopen(urllib.request.Request('https://aion-market-bot.aion2-market.workers.dev/timers/status', headers={'User-Agent': 'aion-market setup'}), timeout=60).read())
+    print('ko-fi token on the Worker:', s.get('kofiReady'), '| errors:', {k: s.get(k) for k in ('sup', 'kofi')})
+    log = next((c for c in chs if c['type'] == 0 and c['name'].endswith('・log')), None)
+    me = api('GET', '/users/@me')['id']
+    msgs = [m for m in (api('GET', f"/channels/{log['id']}/messages?limit=30") or []) if m['author']['id'] == me and 'Ko-fi' in m.get('content', '')]
+    print('Ko-fi test notes in the log:', len(msgs), *(f"| {m['timestamp'][:16]} {m['content'][:120]}" for m in msgs[:3]))
+    sys.exit(0)
 info = next(c for c in chs if c['type'] == 4 and 'INFO' in c['name'].translate({0x1D400 + i: 65 + i for i in range(26)}))
 roles = {r['name']: r['id'] for r in api('GET', f'/guilds/{G}/roles')}
 ow = [dict(o) for o in info['permission_overwrites']]
