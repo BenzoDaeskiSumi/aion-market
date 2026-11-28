@@ -512,9 +512,9 @@ each legion will get its own section later; verification like MarchutanEU; separ
   Public support = embed 'Grazie <name>' (+ their public message, mentions neutralised); private = 'Un sostenitore anonimo' (counted in sup:anon); renewals update the list silently;
   Ko-fi's 'Send a test' (zero transaction id) -> note in 🧹・log; retries skipped (sup:tx). Email and amounts are never stored or shown. /timers/status: sup, kofi, kofiReady.
   Tested locally against a fake Discord (/tmp/supt/run.mjs). privacy.html on italia-site has the row (IT + EN).
-- 28 Nov night (the user: 'poco carino', 'no link under it', then 'mi cringia' about banner embeds): a thank-you is ONE plain line, no embed/image/button:
-  Ko-fi 'grazie del caffè <name> <33' (anonymous: 'grazie del caffè <33'), boost 'grazie del boost @x <33' (pings). The Ko-fi button stays only on the list.
-  GET /sostenitori?restyle=1 (setup mode 'sostenitori-restyle') re-renders Mauro's old thank-yous. Past supports: setup mode 'kofi-add <pub 1|0> <thank 1|0> <name>'
+- 28 Nov night: after three looks (banner embeds, then 'grazie del caffè <name> <33') the user said 'non mandare proprio messaggi': NO thank-you messages
+  at all (boost or Ko-fi); Mauro only keeps the list (with the Ko-fi button) up to date. GET /sostenitori?clear=1 (setup mode 'sostenitori-clear') deletes
+  Mauro's leftover thank-you messages: run it only when the user says so. Past supports: setup mode 'kofi-add <pub 1|0> <thank, ignored> <name>'
   (Mauro /kofi-add with the sha256(DISCORD_TOKEN)[:16] key): 28 Nov 'leeife' (public, thanked; donated before the webhook existed).
 
 ## Community events (28 Nov 2026, the user asked; Italian community)

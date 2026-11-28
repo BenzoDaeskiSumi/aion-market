@@ -17,10 +17,8 @@ const put = async (env, k, v) => { try { if ((await env.USERS.get(k)) !== v) awa
 const ts = (d) => Math.floor(Date.parse(d) / 1000);
 const clean = (s, n) => String(s || '').replace(/@(everyone|here)/gi, '@​$1').replace(/<@[!&]?\d+>/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
-// 28 Nov night, after two tries the user found too stiff / cringe: a thank-you is ONE plain line, no embed, no image, no button
-// (the Ko-fi button stays only on the list).
-const kofiThanks = (name) => ({allowed_mentions: {parse: []}, content: `grazie del caffè${name ? ' ' + name : ''} <33`, embeds: [], components: []});
-const boostThanks = (u) => ({allowed_mentions: {users: [u]}, content: `grazie del boost <@${u}> <33`, embeds: [], components: []});
+// 28 Nov night: after three looks the user said 'non mandare proprio messaggi': NO thank-you message for boosts or Ko-fi, only the list is updated
+// (and the Ko-fi 'Send a test' note in 🧹・log). The comments above about thank-yous describe the first version.
 
 async function channel(env, suffix) {
   const chs = await json(env, 'GET', `/guilds/${G}/channels`) || [];
@@ -48,7 +46,7 @@ async function drawList(env, ch) {
   if (m) await env.USERS.put('sup:msg', m.id);
 }
 
-// cron (hourly, and at once when the list was never posted): new boosters thanked, list kept up to date
+// cron (hourly, and at once when the list was never posted): the boosters list kept up to date
 export async function supportersTick(env, force = false) {
   const first = !(await env.USERS.get('sup:msg'));
   if (!force && !first && new Date().getUTCMinutes() >= 15) return 'not this run';
@@ -59,7 +57,6 @@ export async function supportersTick(env, force = false) {
   const raw = await env.USERS.get('sup:boost');
   const seen = raw === null ? null : JSON.parse(raw);
   const fresh = seen ? Object.keys(now).filter((u) => seen[u] !== now[u]) : [];
-  for (const u of fresh) await api(env, 'POST', `/channels/${ch}/messages`, boostThanks(u));
   const changed = raw === null || fresh.length || Object.keys(seen).some((u) => !now[u]);
   if (changed) await put(env, 'sup:boost', JSON.stringify(now));
   if (changed || first) await drawList(env, ch);
@@ -67,13 +64,13 @@ export async function supportersTick(env, force = false) {
 }
 
 // Supports made before the webhook existed (Ko-fi has no API for past payments): added by hand through Discord setup mode 'kofi-add'
-// -> GET /kofi-add?k=<sha256(DISCORD_TOKEN)[:16]>&name=<Ko-fi name>&pub=1|0&thank=1|0 (same path as a real support; thank=0 = only the list).
+// -> GET /kofi-add?k=<sha256(DISCORD_TOKEN)[:16]>&name=<Ko-fi name>&pub=1|0 (same path as a real support: only the list).
 export async function kofiAdd(url, env) {
   const k = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.DISCORD_TOKEN)))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
   if (url.searchParams.get('k') !== k) return new Response('no', {status: 403});
   const name = clean(url.searchParams.get('name'), 40), pub = url.searchParams.get('pub') !== '0';
   if (pub && !name) return new Response('name missing', {status: 400});
-  await kofiPost(env, {type: 'Donation', from_name: name, is_public: pub, kofi_transaction_id: 'manual-' + Date.now(), quiet: url.searchParams.get('thank') === '0'});
+  await kofiPost(env, {type: 'Donation', from_name: name, is_public: pub, kofi_transaction_id: 'manual-' + Date.now()});
   return Response.json({ok: true, list: JSON.parse(await env.USERS.get('sup:kofi') || '[]').length, anon: +(await env.USERS.get('sup:anon') || 0)});
 }
 
@@ -98,29 +95,25 @@ async function kofiPost(env, d) {
   if (tx && done.includes(tx)) return;                                       // Ko-fi retried
   if (tx) await env.USERS.put('sup:tx', JSON.stringify([tx, ...done].slice(0, 200)));
   const ch = await channel(env, '・sostenitori'); if (!ch) return;
-  const pub = d.is_public !== false && clean(d.from_name, 40), renewal = d.is_subscription_payment && !d.is_first_subscription_payment;
+  const pub = d.is_public !== false && clean(d.from_name, 40);
   if (pub) {
     const kofi = JSON.parse(await env.USERS.get('sup:kofi') || '[]'), key = pub.toLowerCase(), s = kofi.find((x) => x.n.toLowerCase() === key);
     if (s) { s.c = (s.c || 1) + 1; s.t = Date.now(); } else kofi.push({n: pub, t: Date.now(), c: 1});
     await env.USERS.put('sup:kofi', JSON.stringify(kofi));
   } else await env.USERS.put('sup:anon', String(+(await env.USERS.get('sup:anon') || 0) + 1));
-  if (!renewal && !d.quiet) await api(env, 'POST', `/channels/${ch}/messages`, kofiThanks(pub || ''));
   await drawList(env, ch);
 }
 
-// GET /sostenitori?restyle=1: Mauro's thank-yous already posted in an older look become the current one-liner
-export async function restyle(env) {
+// GET /sostenitori?clear=1 (setup mode 'sostenitori-clear', only when the user says so): deletes Mauro's thank-you messages left from the first versions
+export async function clearThanks(env) {
   const ch = await channel(env, '・sostenitori'); if (!ch) return 'no channel';
   const me = (await json(env, 'GET', '/users/@me'))?.id, msgs = await json(env, 'GET', `/channels/${ch}/messages?limit=50`) || [], list = await env.USERS.get('sup:msg');
   let n = 0;
   for (const m of msgs) {
     if (m.author?.id !== me || m.id === list) continue;
     const t = m.embeds?.[0]?.title || '', c = m.content || '';
-    const boost = c.match(/^💎 Grazie <@(\d+)> per il boost/) || (t.startsWith('💎 Grazie per il boost') && c.match(/^<@(\d+)>$/));
-    if (boost) { await api(env, 'PATCH', `/channels/${ch}/messages/${m.id}`, boostThanks(boost[1])); n++; continue; }
-    if (!t.startsWith('☕ Grazie')) continue;
-    const name = (t.match(/^☕ Grazie (?:di cuore, )?(.+)!$/) || [])[1] || '';
-    await api(env, 'PATCH', `/channels/${ch}/messages/${m.id}`, kofiThanks(name)); n++;
+    if (!/^grazie del (caffè|boost)|^💎 Grazie <@/.test(c) && !/^(☕ Grazie|💎 Grazie per il boost)/.test(t)) continue;
+    if ((await api(env, 'DELETE', `/channels/${ch}/messages/${m.id}`)).ok) n++;
   }
-  return `restyled ${n}`;
+  return `deleted ${n}`;
 }

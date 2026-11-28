@@ -1,5 +1,5 @@
 /* © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. */
-import {supportersTick, kofiHook, kofiAdd, restyle} from './sostenitori.js';      // Italian community #💎・sostenitori: boosters + Ko-fi (28 Nov 2026)
+import {supportersTick, kofiHook, kofiAdd, clearThanks} from './sostenitori.js';      // Italian community #💎・sostenitori: boosters + Ko-fi (28 Nov 2026)
 // Aion 2 Market — Discord bot (slash commands over HTTP, runs on Cloudflare Workers).
 // Data: the site's public JSON on GitHub Pages (data/s/<server>/summary.json, written by scripts/sync.py every hour).
 
@@ -2335,7 +2335,7 @@ export default {
     if (new URL(req.url).pathname === '/hit') return hit(req, env);
     if (new URL(req.url).pathname === '/kofi' && req.method === 'POST') return kofiHook(req, env, ctx);
     if (new URL(req.url).pathname === '/kofi-add') return kofiAdd(new URL(req.url), env);
-    if (new URL(req.url).pathname === '/sostenitori') return new Response(await (new URL(req.url).searchParams.get('restyle') ? restyle(env) : supportersTick(env, true)).catch((e) => 'err ' + e));
+    if (new URL(req.url).pathname === '/sostenitori') return new Response(await (new URL(req.url).searchParams.get('clear') ? clearThanks(env) : supportersTick(env, true)).catch((e) => 'err ' + e));
     if (/^\/join(\/cb)?$/.test(new URL(req.url).pathname)) return join(req, env);
     if (new URL(req.url).pathname === '/timers/run') { try { /* Legione tasks off since 11 Nov */ } catch (e) { await env.USERS.put('timer_err', String(e?.stack || e).slice(0, 500)); } }
     if (new URL(req.url).pathname === '/news') return new Response(await meuNews(env).catch((e) => 'err ' + e));
