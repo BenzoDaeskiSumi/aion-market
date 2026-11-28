@@ -490,10 +490,10 @@ each legion will get its own section later; verification like MarchutanEU; separ
     corroded). RAIDS in eventi.js = {name, emo, color, info(t)}; rooms keep R.raid (missing = Ludra). Same room of 10 (on Global every Sanctuary is 10 players in
     two parties of 5), same channel #🔥・ludra, same Ping Ludra; Corroded rooms use ☣️ and green for the board, the room role and the party voices, and the board adds
     a line about the Global event (25 Nov - 16 Dec 2026, official patch notes: stats normalized to the event boss Bargott, Item Level 2,100+) until 16 Dec 07:00 Rome.
-    Team board title is now '👥 Team dei raid'.
+    Team board title is now '👥 Team dei raid'. Discord guide texts (ita_msgs.py, ita.py topics) updated in the sources only: not re-posted.
     /kuru (28 Nov 2026, the user asked): Gettulio answers with an embed showing https://aion2italia.com/img/discord/kuru.gif (italia-site): the user's 23 s clip
     (dance + cat on a beach), cropped to 800x650 at x 560 / y 190 of the 1920x1080 frame so no HUD shows (the name tag drops to y 120-181 during a camera pan at
-    12.6-13.2 s, HP bars start at y 845), 360 px wide, 12 fps, 128 colours, 9.2 MB. Discord guide texts (ita_msgs.py, ita.py topics) updated in the sources only: not re-posted.
+    12.6-13.2 s, HP bars start at y 845), 360 px wide, 12 fps, 128 colours, 9.2 MB.
   * Ciro (was Marcello) = ita-mod (mod.js): /avverti (3rd = 1 h timeout) /avvertimenti /azzera-avvertimenti /timeout /togli-timeout /kick /ban /sban /pulisci, all logged in 🧹・log;
     tickets in 🎫・ticket (tk:open:segnalazione|idea|aiuto -> private thread, tk:close:<uid>); /setup also owns the AutoMod rules (mention spam 15, invite links, Kinah selling,
     spam; the single-instance types are taken over from older rules). Its role got Manage Server for AutoMod.
