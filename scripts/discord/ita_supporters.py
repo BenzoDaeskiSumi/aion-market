@@ -20,6 +20,9 @@ if os.environ.get('MODE') == 'kofi-check':      # is the Ko-fi token on Mauro? d
     me = api('GET', '/users/@me')['id']
     msgs = [m for m in (api('GET', f"/channels/{log['id']}/messages?limit=30") or []) if m['author']['id'] == me and 'Ko-fi' in m.get('content', '')]
     print('Ko-fi test notes in the log:', len(msgs), *(f"| {m['timestamp'][:16]} {m['content'][:120]}" for m in msgs[:3]))
+    sup = next((c for c in chs if c['type'] == 0 and c['name'] == NAME), None)
+    for m in reversed([m for m in (api('GET', f"/channels/{sup['id']}/messages?limit=10") or []) if m['author']['id'] == me]):
+        print('#sostenitori:', (m.get('content') or ' || '.join(f"{e.get('title')}: {(e.get('description') or '')[:80]}" for e in m.get('embeds', []))).replace('\n', ' / ')[:200])
     sys.exit(0)
 info = next(c for c in chs if c['type'] == 4 and 'INFO' in c['name'].translate({0x1D400 + i: 65 + i for i in range(26)}))
 roles = {r['name']: r['id'] for r in api('GET', f'/guilds/{G}/roles')}
