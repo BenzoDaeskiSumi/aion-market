@@ -1,7 +1,7 @@
 # © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE.
 # Discord setup mode 'sostenitori' (28 Nov 2026, the user asked): channel '💎・sostenitori' at the end of 『📢 𝐈𝐍𝐅𝐎』 in the Italian community, read-only for
 # members (same view rights as the category: verified + guests), Mauro writes. Then asks Mauro's Worker to post the list (bot/src/sostenitori.js). Idempotent.
-import json, os, sys, time, urllib.request
+import json, os, re, sys, time, urllib.request
 sys.path.insert(0, os.path.dirname(__file__))
 from ita_events import api, G, P, bits, NOWRITE
 NAME, TOPIC = '💎・sostenitori', "Grazie a chi sostiene la community: chi boosta il server e chi offre un caffè su Ko-fi (ko-fi.com/benzodaeskisumi). Aggiornato da Mauro."
@@ -22,7 +22,8 @@ if os.environ.get('MODE') == 'kofi-check':      # is the Ko-fi token on Mauro? d
     print('Ko-fi test notes in the log:', len(msgs), *(f"| {m['timestamp'][:16]} {m['content'][:120]}" for m in msgs[:3]))
     sup = next((c for c in chs if c['type'] == 0 and c['name'] == NAME), None)
     for m in reversed([m for m in (api('GET', f"/channels/{sup['id']}/messages?limit=10") or []) if m['author']['id'] == me]):
-        print('#sostenitori:', (m.get('content') or ' || '.join(f"{e.get('title')}: {(e.get('description') or '')[:80]}" for e in m.get('embeds', []))).replace('\n', ' / ')[:200])
+        # the probe branch is public: Discord mentions/ids never go into the output
+        print('#sostenitori:', re.sub(r'<@[!&]?\d+>', '@membro', (m.get('content') or ' || '.join(f"{e.get('title')}: {(e.get('description') or '')[:80]}" for e in m.get('embeds', [])))).replace('\n', ' / ')[:200])
     sys.exit(0)
 info = next(c for c in chs if c['type'] == 4 and 'INFO' in c['name'].translate({0x1D400 + i: 65 + i for i in range(26)}))
 roles = {r['name']: r['id'] for r in api('GET', f'/guilds/{G}/roles')}
