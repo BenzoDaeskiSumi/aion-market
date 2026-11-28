@@ -305,7 +305,7 @@ const EN = {
   "Sostienici": "Support us",
   "Mostra solo i primi 10": "Show only the top 10",
   "Sito in inglese (Marchutan)": "Original tracker (Marchutan only)",
-  "Aion 2 Market Italia · i prezzi di ogni server, in italiano": "Aion 2 Market Italia · prices on every server",
+  "Aion 2 Italia · Market, crafting e calcolatore in italiano": "Aion 2 Italia · Market, crafting and gear calculator",
   "Quanto costa, sul tuo server e su tutti gli altri": "What it costs, on your server and on all the others",
   "I prezzi del Market di Aion 2 per ogni server europeo, aggiornati ogni ora. Storico, costi di crafting, database degli oggetti e schede dei personaggi, in italiano e senza account.": "Aion 2 Market prices for every European server, updated every hour. Price history, crafting costs, the item database and a gear calculator, free and without an account.",
   "I prezzi del Market di Aion 2 per ogni server europeo, aggiornati ogni ora. Storico, costi di crafting, database degli oggetti e calcolatore dell'equipaggiamento, senza account.": "Aion 2 Market prices for every European server, updated every hour. Price history, crafting costs, the item database and a gear calculator, without an account.",

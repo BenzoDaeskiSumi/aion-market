@@ -203,3 +203,6 @@ pipeline, Mauro (the Discord bot) and the user's rules; this file only covers wh
   other pages BreadcrumbList, guides also Article with git dates and isBasedOn the original guide). 404.html is noindex.
 - js/i18n.js translates the meta description and og:title/og:description on English pages: every page description needs an EN entry.
 - Descriptions <= 160 characters, written for people. The deploy log prints robots.txt, the sitemap count and the status of /market.html vs /market.
+- 28 Nov 2026: the user verified the Domain property aion2italia.com in Google Search Console and sent sitemap.xml. He wants the site found for 'aion 2 italia'
+  (it only came up for 'aion 2 market italia'): home <title> starts with 'Aion 2 Italia', WebSite/Organization keep name 'Aion 2 Market Italia' with alternateName
+  ['Aion 2 Italia', 'aion2italia']. Every page declares the 192 px icon too (search engines want a favicon that is a multiple of 48 px).

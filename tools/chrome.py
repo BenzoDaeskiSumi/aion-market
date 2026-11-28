@@ -12,7 +12,7 @@ SITE = 'https://aion2italia.com'
 CRUMB = {'market.html': ['Market'], 'calcolatore.html': ['Calcolatore'], 'daevanion.html': ['Board Daevanion'], 'mappa.html': ['Mappa'],
          'community.html': ['Community'], 'guide.html': ['Guide'], 'guida-spiritmaster.html': ['Guide', 'Spiritmaster'], 'privacy.html': ['Privacy']}
 CRUMB_URL = {'Guide': 'guide.html'}
-ORG = {'@type': 'Organization', '@id': SITE + '/#org', 'name': 'Aion 2 Market Italia', 'url': SITE + '/', 'logo': SITE + '/img/logo.png'}
+ORG = {'@type': 'Organization', '@id': SITE + '/#org', 'name': 'Aion 2 Market Italia', 'alternateName': ['Aion 2 Italia', 'aion2italia'], 'url': SITE + '/', 'logo': SITE + '/img/logo.png'}
 
 
 def url_of(name): return SITE + '/' + ('' if name == 'index.html' else name[:-5])
@@ -34,7 +34,7 @@ def seo(name, html):
     if 'property="og:description"' not in own: out.append(f'<meta property="og:description" content="{meta(r'name="description" content="([^"]*)"')}">')
     if name == 'index.html':
         ld = {'@context': 'https://schema.org', '@graph': [
-            {'@type': 'WebSite', '@id': SITE + '/#website', 'url': SITE + '/', 'name': 'Aion 2 Market Italia', 'inLanguage': ['it', 'en'], 'publisher': {'@id': SITE + '/#org'}}, ORG]}
+            {'@type': 'WebSite', '@id': SITE + '/#website', 'url': SITE + '/', 'name': 'Aion 2 Market Italia', 'alternateName': ['Aion 2 Italia', 'aion2italia'], 'inLanguage': ['it', 'en'], 'publisher': {'@id': SITE + '/#org'}}, ORG]}
     else:
         trail = [('Home', 'index.html')] + [(n, CRUMB_URL.get(n, name)) for n in CRUMB.get(name, [])]
         ld = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
