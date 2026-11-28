@@ -508,7 +508,7 @@ each legion will get its own section later; verification like MarchutanEU; separ
   when the list is missing): member list -> new premium_since = 'Grazie @x per il boost' (the booster is pinged) + list; first run = baseline (28 Nov: 1 booster).
   ONE list message (KV sup:msg): '💎 Chi sta boostando il server' + '☕ Sostenitori su Ko-fi' (public names, ×count, newest first, + anonymous count) + Ko-fi button.
 - Ko-fi webhook: POST https://aion-market-bot.aion2-market.workers.dev/kofi (form field 'data'), checked against the Worker secret KOFI_TOKEN (repo secret KOFI_TOKEN,
-  put by bot.yml; MISSING on 28 Nov: the user must copy Ko-fi -> Settings -> API -> Verification Token into the repo secret and set that Webhook URL in Ko-fi).
+  put by bot.yml; set by the user on 28 Nov 01:15 with the Webhook URL in Ko-fi (ko-fi.com/manage/webhooks), Mauro redeployed: kofiReady true). Check: setup mode 'kofi-check'.
   Public support = embed 'Grazie <name>' (+ their public message, mentions neutralised); private = 'Un sostenitore anonimo' (counted in sup:anon); renewals update the list silently;
   Ko-fi's 'Send a test' (zero transaction id) -> note in 🧹・log; retries skipped (sup:tx). Email and amounts are never stored or shown. /timers/status: sup, kofi, kofiReady.
   Tested locally against a fake Discord (/tmp/supt/run.mjs). privacy.html on italia-site has the row (IT + EN).
