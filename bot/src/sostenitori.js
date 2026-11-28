@@ -17,6 +17,20 @@ const put = async (env, k, v) => { try { if ((await env.USERS.get(k)) !== v) awa
 const ts = (d) => Math.floor(Date.parse(d) / 1000);
 const clean = (s, n) => String(s || '').replace(/@(everyone|here)/gi, '@​$1').replace(/<@[!&]?\d+>/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
+// 28 Nov night (the user: 'poco carino', 'non mi piace il link sotto'): thank-you = a warm embed with a banner in the server's style
+// (img/discord/ita/grazie-kofi.png / grazie-boost.png on main, served from aion2italia.com/img/discord/), NO link button (the Ko-fi link stays only on the list).
+const IMG = 'https://aion2italia.com/img/discord/', FOOT = {text: 'Community italiana di Aion 2 · aion2italia.com'};
+function kofiThanks(name, what, msg) {
+  return {allowed_mentions: {parse: []}, embeds: [{color: 0xc9a227, title: name ? `☕ Grazie di cuore, ${name}!` : '☕ Grazie di cuore!',
+    description: `${name ? `**${name}**` : 'Un sostenitore anonimo'} ${what} alla community su Ko-fi.\nOgni caffè aiuta a tenere acceso il sito, i bot e tutto quello che costruiamo insieme. 💛${msg ? `\n\n💬 *“${msg}”*` : ''}`,
+    image: {url: IMG + 'grazie-kofi.png'}, footer: FOOT, timestamp: new Date().toISOString()}], components: []};
+}
+function boostThanks(u, count) {
+  return {content: `<@${u}>`, allowed_mentions: {users: [u]}, embeds: [{color: 0xe58cf2, title: '💎 Grazie per il boost!',
+    description: `<@${u}> ha appena potenziato il server${count ? `: ora siamo a **${count} boost**` : ''}. 💜\nGrazie a te tutta la community ha più emoji, un audio migliore e altre comodità.`,
+    image: {url: IMG + 'grazie-boost.png'}, footer: FOOT, timestamp: new Date().toISOString()}], components: []};
+}
+
 async function channel(env, suffix) {
   const chs = await json(env, 'GET', `/guilds/${G}/channels`) || [];
   return chs.find((c) => c.type === 0 && c.name.endsWith(suffix))?.id || null;
@@ -54,7 +68,8 @@ export async function supportersTick(env, force = false) {
   const raw = await env.USERS.get('sup:boost');
   const seen = raw === null ? null : JSON.parse(raw);
   const fresh = seen ? Object.keys(now).filter((u) => seen[u] !== now[u]) : [];
-  for (const u of fresh) await api(env, 'POST', `/channels/${ch}/messages`, {content: `💎 Grazie <@${u}> per il boost al server! 💜`, allowed_mentions: {users: [u]}});
+  const count = fresh.length ? (await json(env, 'GET', `/guilds/${G}`))?.premium_subscription_count : 0;
+  for (const u of fresh) await api(env, 'POST', `/channels/${ch}/messages`, boostThanks(u, count));
   const changed = raw === null || fresh.length || Object.keys(seen).some((u) => !now[u]);
   if (changed) await put(env, 'sup:boost', JSON.stringify(now));
   if (changed || first) await drawList(env, ch);
@@ -101,10 +116,26 @@ async function kofiPost(env, d) {
   } else await env.USERS.put('sup:anon', String(+(await env.USERS.get('sup:anon') || 0) + 1));
   if (!renewal && !d.quiet) {
     const what = d.type === 'Subscription' ? `è diventato membro${d.tier_name ? ` (**${clean(d.tier_name, 40)}**)` : ''}` : d.type === 'Shop Order' ? 'ha fatto un acquisto' : 'ha offerto un caffè';
-    const msg = pub && d.is_public !== false ? clean(d.message, 300) : '';
-    await api(env, 'POST', `/channels/${ch}/messages`, {allowed_mentions: {parse: []}, embeds: [{color: COLOR,
-      title: pub ? `☕ Grazie ${pub}!` : '☕ Grazie!', description: `${pub ? `**${pub}**` : 'Un sostenitore anonimo'} ${what} su Ko-fi.${msg ? `\n\n> ${msg}` : ''}`}],
-      components: [{type: 1, components: [{type: 2, style: 5, label: 'Sostieni anche tu', emoji: {name: '☕'}, url: KOFI}]}]});
+    await api(env, 'POST', `/channels/${ch}/messages`, kofiThanks(pub || '', what, pub && d.is_public !== false ? clean(d.message, 300) : ''));
   }
   await drawList(env, ch);
+}
+
+// GET /sostenitori?restyle=1: Mauro's thank-you messages already posted get the current look (old ones had a plain text/embed and a link button)
+export async function restyle(env) {
+  const ch = await channel(env, '・sostenitori'); if (!ch) return 'no channel';
+  const me = (await json(env, 'GET', '/users/@me'))?.id, msgs = await json(env, 'GET', `/channels/${ch}/messages?limit=50`) || [];
+  let n = 0;
+  for (const m of msgs) {
+    if (m.author?.id !== me || m.id === await env.USERS.get('sup:msg')) continue;
+    const e = m.embeds?.[0], t = e?.title || '';
+    const boost = (m.content || '').match(/^💎 Grazie <@(\d+)> per il boost/);
+    if (boost) { await api(env, 'PATCH', `/channels/${ch}/messages/${m.id}`, boostThanks(boost[1], 0)); n++; continue; }
+    if (!t.startsWith('☕ Grazie') || e.image) continue;
+    const name = (t.match(/^☕ Grazie (?:di cuore, )?(.+)!$/) || [])[1] || '', d = e.description || '';
+    const what = (d.match(/(ha offerto un caffè|è diventato membro(?: \(\*\*[^*]+\*\*\))?|ha fatto un acquisto)/) || [])[1] || 'ha offerto un caffè';
+    const msg = (d.match(/^> (.+)$/m) || [])[1] || '';
+    await api(env, 'PATCH', `/channels/${ch}/messages/${m.id}`, kofiThanks(name, what, msg)); n++;
+  }
+  return `restyled ${n}`;
 }

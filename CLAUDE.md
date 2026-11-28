@@ -512,6 +512,11 @@ each legion will get its own section later; verification like MarchutanEU; separ
   Public support = embed 'Grazie <name>' (+ their public message, mentions neutralised); private = 'Un sostenitore anonimo' (counted in sup:anon); renewals update the list silently;
   Ko-fi's 'Send a test' (zero transaction id) -> note in 🧹・log; retries skipped (sup:tx). Email and amounts are never stored or shown. /timers/status: sup, kofi, kofiReady.
   Tested locally against a fake Discord (/tmp/supt/run.mjs). privacy.html on italia-site has the row (IT + EN).
+- 28 Nov night (the user: 'poco carino', 'no link under it'): thank-yous = warm embeds with a banner (img/discord/ita/grazie-kofi.png gold, grazie-boost.png pink,
+  1200x300 in the server's banner style: bg/abyss.svg + Cormorant Garamond from google/fonts + Inter, rendered with Playwright; copies on italia-site img/discord/,
+  the embeds load https://aion2italia.com/img/discord/...), NO button; the Ko-fi button stays only on the list. Boost thanks ping the booster and say the boost count.
+  GET /sostenitori?restyle=1 (setup mode 'sostenitori-restyle') re-renders Mauro's old thank-yous. Past supports: setup mode 'kofi-add <pub 1|0> <thank 1|0> <name>'
+  (Mauro /kofi-add with the sha256(DISCORD_TOKEN)[:16] key): 28 Nov 'leeife' (public, thanked; donated before the webhook existed).
 
 ## Community events (28 Nov 2026, the user asked; Italian community)
 - Plan: a points season with several challenges at once; the top scorer wins a 10 euro voucher (Discord Nitro / Amazon / Steam), sent by the staff (the bot never

@@ -13,6 +13,9 @@ if os.environ.get('MODE', '').startswith('kofi-add '):   # 'kofi-add <pub 1|0> <
     q = urllib.parse.urlencode({'k': k, 'name': ' '.join(name), 'pub': pub, 'thank': thank})
     print('Mauro:', urllib.request.urlopen(urllib.request.Request('https://aion-market-bot.aion2-market.workers.dev/kofi-add?' + q, headers={'User-Agent': 'aion-market setup'}), timeout=60).read().decode()[:200])
     sys.exit(0)
+if os.environ.get('MODE') == 'sostenitori-restyle':   # Mauro's thank-you messages already posted get the current look
+    print('Mauro:', urllib.request.urlopen(urllib.request.Request('https://aion-market-bot.aion2-market.workers.dev/sostenitori?restyle=1', headers={'User-Agent': 'aion-market setup'}), timeout=60).read().decode()[:200])
+    sys.exit(0)
 if os.environ.get('MODE') == 'kofi-check':      # is the Ko-fi token on Mauro? did Ko-fi's 'Send a test' arrive in 🧹・log? (Mauro's own messages only)
     s = json.loads(urllib.request.urlopen(urllib.request.Request('https://aion-market-bot.aion2-market.workers.dev/timers/status', headers={'User-Agent': 'aion-market setup'}), timeout=60).read())
     print('ko-fi token on the Worker:', s.get('kofiReady'), '| errors:', {k: s.get(k) for k in ('sup', 'kofi')})
