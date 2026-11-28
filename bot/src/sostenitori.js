@@ -61,6 +61,17 @@ export async function supportersTick(env, force = false) {
   return `boosters ${Object.keys(now).length}, new ${fresh.length}${raw === null ? ' (baseline)' : ''}`;
 }
 
+// Supports made before the webhook existed (Ko-fi has no API for past payments): added by hand through Discord setup mode 'kofi-add'
+// -> GET /kofi-add?k=<sha256(DISCORD_TOKEN)[:16]>&name=<Ko-fi name>&pub=1|0&thank=1|0 (same path as a real support; thank=0 = only the list).
+export async function kofiAdd(url, env) {
+  const k = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.DISCORD_TOKEN)))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (url.searchParams.get('k') !== k) return new Response('no', {status: 403});
+  const name = clean(url.searchParams.get('name'), 40), pub = url.searchParams.get('pub') !== '0';
+  if (pub && !name) return new Response('name missing', {status: 400});
+  await kofiPost(env, {type: 'Donation', from_name: name, is_public: pub, kofi_transaction_id: 'manual-' + Date.now(), quiet: url.searchParams.get('thank') === '0'});
+  return Response.json({ok: true, list: JSON.parse(await env.USERS.get('sup:kofi') || '[]').length, anon: +(await env.USERS.get('sup:anon') || 0)});
+}
+
 // Ko-fi webhook
 export async function kofiHook(req, env, ctx) {
   if (!env.KOFI_TOKEN) return new Response('not configured', {status: 503});
@@ -88,7 +99,7 @@ async function kofiPost(env, d) {
     if (s) { s.c = (s.c || 1) + 1; s.t = Date.now(); } else kofi.push({n: pub, t: Date.now(), c: 1});
     await env.USERS.put('sup:kofi', JSON.stringify(kofi));
   } else await env.USERS.put('sup:anon', String(+(await env.USERS.get('sup:anon') || 0) + 1));
-  if (!renewal) {
+  if (!renewal && !d.quiet) {
     const what = d.type === 'Subscription' ? `è diventato membro${d.tier_name ? ` (**${clean(d.tier_name, 40)}**)` : ''}` : d.type === 'Shop Order' ? 'ha fatto un acquisto' : 'ha offerto un caffè';
     const msg = pub && d.is_public !== false ? clean(d.message, 300) : '';
     await api(env, 'POST', `/channels/${ch}/messages`, {allowed_mentions: {parse: []}, embeds: [{color: COLOR,

@@ -6,6 +6,13 @@ sys.path.insert(0, os.path.dirname(__file__))
 from ita_events import api, G, P, bits, NOWRITE
 NAME, TOPIC = '💎・sostenitori', "Grazie a chi sostiene la community: chi boosta il server e chi offre un caffè su Ko-fi (ko-fi.com/benzodaeskisumi). Aggiornato da Mauro."
 chs = api('GET', f'/guilds/{G}/channels')
+if os.environ.get('MODE', '').startswith('kofi-add '):   # 'kofi-add <pub 1|0> <thank 1|0> <Ko-fi name, spaces allowed>': a support made before the webhook existed
+    import hashlib, urllib.parse
+    _, pub, thank, *name = os.environ['MODE'].split(' ')
+    k = hashlib.sha256(os.environ['DISCORD_TOKEN'].encode()).hexdigest()[:16]
+    q = urllib.parse.urlencode({'k': k, 'name': ' '.join(name), 'pub': pub, 'thank': thank})
+    print('Mauro:', urllib.request.urlopen(urllib.request.Request('https://aion-market-bot.aion2-market.workers.dev/kofi-add?' + q, headers={'User-Agent': 'aion-market setup'}), timeout=60).read().decode()[:200])
+    sys.exit(0)
 if os.environ.get('MODE') == 'kofi-check':      # is the Ko-fi token on Mauro? did Ko-fi's 'Send a test' arrive in 🧹・log? (Mauro's own messages only)
     s = json.loads(urllib.request.urlopen(urllib.request.Request('https://aion-market-bot.aion2-market.workers.dev/timers/status', headers={'User-Agent': 'aion-market setup'}), timeout=60).read())
     print('ko-fi token on the Worker:', s.get('kofiReady'), '| errors:', {k: s.get(k) for k in ('sup', 'kofi')})
