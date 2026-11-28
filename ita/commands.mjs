@@ -33,6 +33,7 @@ const RAW = {
         o(S, 'titolo', 'Nome della stanza (il nome del raid se vuoto)', {required: false}),
         o(S, 'note', 'Note (requisiti, punto di ritrovo…)', {required: false}), o(B, 'ping', 'Tagga Ping Ludra (sì se vuoto)', {required: false}),
         o(S, 'team', 'Team con la priorità: i suoi membri passano davanti agli altri', {required: false, autocomplete: true})]},
+    {name: 'kuru', description: 'Kuru kuru! Manda la GIF del balletto'},
     {name: 'team', description: 'Staff: team di giocatori con la priorità nelle stanze dei raid', default_member_permissions: MSG, options: [
       {type: 1, name: 'crea', description: 'Crea un team', options: [o(S, 'nome', 'Nome del team')]},
       {type: 1, name: 'imposta', description: 'Componi il team in un colpo solo: una casella per posto (2 tank, 2 cleric, 2 chanter, 4 DPS)', options: [o(S, 'nome', 'Il team', {autocomplete: true}),
@@ -74,6 +75,7 @@ const EN = {
   consiglio: 'The grade of every piece and the rerolls worth most, from what the best players of your class use',
   legione: "Admin: name a Legion Leader, create the legion's role and open its forum post",
   raid: 'Open a 10-player Ludra or Corroded room in #ludra: sign-ups are pinged 1 hour and 15 minutes before',
+  kuru: 'Kuru kuru! Sends the dance GIF',
   team: 'Staff: player teams with priority in raid rooms',
   'team crea': 'Create a team',
   'team imposta': 'Set up the whole team at once: one box per seat (2 tank, 2 cleric, 2 chanter, 4 DPS)',

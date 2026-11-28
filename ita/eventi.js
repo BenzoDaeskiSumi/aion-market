@@ -813,6 +813,8 @@ export default {
     try {
       if (i.type === 4) return Response.json({type: 8, data: {choices: await teamChoices(env, flatFocused(i.data))}});
       if (i.type === 2 && i.data.name === 'team') return await teamCmd(i, env, ctx);
+      // /kuru (28 Nov 2026, the user asked): the dance GIF cut from his clip without the HUD, hosted on aion2italia.com (italia-site img/discord/kuru.gif)
+      if (i.type === 2 && i.data.name === 'kuru') return Response.json({type: 4, data: {allowed_mentions: {parse: []}, embeds: [{color: 0xf2a7c3, image: {url: 'https://aion2italia.com/img/discord/kuru.gif'}}]}});
       if (i.type === 2 && i.data.name === 'raid') {        // role + post can take a moment: answer at once, finish in the background
         ctx.waitUntil(raidCreate(i, env).catch(async (e) => { await putErr(env, 'ev_err', String(e?.stack || e).slice(0, 300)); return {content: 'Qualcosa è andato storto, riprova tra poco.'}; })
           .then((d) => hook(i, env, {...d, allowed_mentions: {parse: []}})));
