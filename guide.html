@@ -1,55 +1,23 @@
 <!doctype html>
-<!-- © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. -->
-<html lang="it">
-<head>
-<meta charset="utf-8">
+<!-- © 2026 BenzoDaeskiSumi — Aion 2 Market. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. -->
+<!-- The old GitHub Pages site is closed (Dec 2026): every page sends visitors to the same page on https://aion2italia.com,
+     keeping the item, server and view in the address; visitors who used the old site in English land on the English version.
+     The data files (data/, icons/, img/) stay published here: the bots and aion2italia.com may still read them. -->
+<html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>
-  try { const t = localStorage.getItem('aion-theme'); if (['abyss', 'elyos', 'asmodian'].includes(t)) document.documentElement.dataset.theme = t; } catch (e) {}
-</script>
-<title>Guide alle classi · Aion 2 Market</title>
-<meta name="description" content="Guide alle classi di Aion 2 Global, riscritte per essere chiare e facili da leggere: skill, stigmi, rotazione, statistiche ed equipaggiamento.">
-<meta name="theme-color" content="#5b8cff">
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
-<link rel="apple-touch-icon" href="img/favicon-180.png">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/guide.css">
-</head>
-<body>
-<header class="top">
-  <a class="brand" href="./"><img src="img/favicon-48.png" alt="" width="34" height="34">Aion 2 Market</a>
-  <nav aria-label="Sezioni">
-    <a href="market.html">Market</a><a href="market.html?v=deals">Affari</a><a href="market.html?v=craft">Crafting</a><a href="market.html?v=db">Database</a><a href="market.html?v=char">Personaggi</a><a href="map.html">Mappa</a><a href="guide.html" aria-current="page">Guide</a>
-  </nav>
-</header>
-
-<main>
-  <div class="ghead">
-    <span class="eyebrow">Aion 2 · Global · Stagione 1</span>
-    <h1>Guide alle classi</h1>
-    <p class="lead">Una guida per classe, scritta per essere letta in fretta: cosa livellare, come giocare la rotazione e quale equipaggiamento cercare.</p>
-  </div>
-
-  <div class="glist">
-    <a class="gcard" href="guida-spiritmaster.html">
-      <span class="eyebrow">DPS a distanza</span>
-      <h2>Spiritmaster</h2>
-      <p>Evoca spiriti elementali e infligge danni magici. Facile da imparare, resistente e fortissimo in PvE.</p>
-      <div class="facts"><span class="chip">Skill</span><span class="chip">Stigmi</span><span class="chip">Rotazione e macro</span><span class="chip">Equipaggiamento</span></div>
-    </a>
-  </div>
-  <p class="soon">Le altre classi arrivano una alla volta.</p>
-</main>
-
-<footer>
-  <p>Le guide sono riscritte a partire da guide della community, con i riferimenti in fondo a ogni pagina. I numeri valgono per la Stagione 1 e possono cambiare con le patch. Non affiliato a NCSOFT.</p>
-  <p><a href="./">Home</a> · <a href="privacy.html">Privacy</a> · <span class="copy">© 2026 BenzoDaeskiSumi · <span>Tutti i diritti riservati</span></span> · <span class="langs"><button type="button" data-lang="it" title="Italiano">IT</button><button type="button" data-lang="en" title="English">EN</button><button type="button" data-lang="es" title="Español">ES</button><button type="button" data-lang="fr" title="Français">FR</button></span></p>
-</footer>
-
-<script src="js/i18n.js"></script>
-</body>
-</html>
+<title>Aion 2 Market Italia: aion2italia.com</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://aion2italia.com/guide.html">
+<meta http-equiv="refresh" content="1; url=https://aion2italia.com/guide.html">
+<script>(function () {
+  var q = new URLSearchParams(location.search), page = 'guide.html';
+  
+  if (q.get('v') === 'deals') q.delete('v');                  /* the Deals view no longer exists */
+  try { if (localStorage.getItem('aion-lang') !== 'it' && !q.has('lang')) q.set('lang', 'en'); } catch (e) {}   /* the old site was English by default */
+  location.replace('https://aion2italia.com/' + page + (q.toString() ? '?' + q : '') + location.hash);
+})();</script>
+<style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center; background: #0f0e15; color: #edebf4; font: 17px/1.6 system-ui, sans-serif; } a { color: #f4c63d; }</style>
+</head><body>
+<p>Il sito si è spostato su <a href="https://aion2italia.com/guide.html">aion2italia.com</a>.<br>
+<span lang="en">The site has moved to <a href="https://aion2italia.com/guide.html">aion2italia.com</a>.</span></p>
+</body></html>

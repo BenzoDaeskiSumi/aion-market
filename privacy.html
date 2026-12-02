@@ -1,76 +1,23 @@
 <!doctype html>
-<!-- © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. -->
-<html lang="it">
-<head>
-<meta charset="utf-8">
+<!-- © 2026 BenzoDaeskiSumi — Aion 2 Market. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. -->
+<!-- The old GitHub Pages site is closed (Dec 2026): every page sends visitors to the same page on https://aion2italia.com,
+     keeping the item, server and view in the address; visitors who used the old site in English land on the English version.
+     The data files (data/, icons/, img/) stay published here: the bots and aion2italia.com may still read them. -->
+<html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy · Aion 2 Market</title>
-<link rel="icon" href="favicon.ico">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root { --bg: #0b0f18; --card: #121826; --line: #233047; --text: #dce6f5; --dim: #8b9cbc; --accent: #5b8cff; }
-@media (prefers-color-scheme: light) { :root { --bg: #f4f6fa; --card: #fff; --line: #d9dfeb; --text: #1e2a3a; --dim: #5d6878; --accent: #2f5fd0; } }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Inter, system-ui, sans-serif; }
-main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
-header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-header img { width: 40px; height: 40px; border-radius: 10px; }
-h1 { font-size: 26px; margin: 0; } h2 { font-size: 19px; margin: 28px 0 8px; } h3 { font-size: 16px; margin: 18px 0 6px; }
-a { color: var(--accent); } .dim { color: var(--dim); font-size: 14px; }
-section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 22px 18px; margin-top: 18px; }
-table { width: 100%; border-collapse: collapse; font-size: 15px; } td, th { text-align: left; vertical-align: top; padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line); }
-th { color: var(--dim); font-weight: 500; }
-nav { margin: 14px 0 0; display: flex; gap: 14px; flex-wrap: wrap; }
-</style>
-</head>
-<body>
-<main>
-<header><img src="img/favicon-256.png" alt=""><h1>Privacy</h1></header>
-<p class="dim">Ultimo aggiornamento: 16 ottobre 2026 · <a href="#en">English below</a> · <a href="./">← Torna al sito</a></p>
-
-<section id="it">
-<h2>In breve</h2>
-<p>Il sito si usa <b>senza account</b>: in quel caso non raccogliamo nessun dato personale. Se fai <b>"Accedi con Discord"</b> salviamo solo quello che serve per ritrovare i tuoi preferiti, il server e gli avvisi di prezzo, e per farli usare al bot Discord. Puoi cancellare tutto quando vuoi con <b>"Elimina account"</b>, in alto sul sito dopo il login.</p>
-
-<h2>Chi gestisce il sito</h2>
-<p>Aion 2 Market è un progetto amatoriale e gratuito, non affiliato a NCSOFT. Per domande o richieste sulla privacy: <a href="https://github.com/BenzoDaeskiSumi/aion-market/issues">github.com/BenzoDaeskiSumi/aion-market/issues</a> oppure in privato su Discord a Benzodaeskisumi.</p>
-
-<h2>Cosa salviamo, e perché</h2>
-<table>
-<tr><th>Dato</th><th>Perché</th><th>Dove</th></tr>
-<tr><td>ID, nome e immagine del profilo Discord, email dell'account Discord</td><td>Login con Discord (Discord li fornisce quando accetti)</td><td>Supabase (database del sito)</td></tr>
-<tr><td>Preferiti, server scelto, avvisi di prezzo</td><td>Ritrovarli su ogni dispositivo; il bot li usa per /preferiti e per gli avvisi</td><td>Supabase</td></tr>
-<tr><td>Server registrato con <code>/server</code> sul bot (insieme al tuo ID Discord)</td><td>Usarlo come predefinito nei comandi</td><td>Cloudflare (dove gira il bot)</td></tr>
-<tr><td>Personaggio collegato con <code>/collega</code> (nome, server, classe, Combat Power, insieme al tuo ID Discord)</td><td>Soprannome e ruolo di classe nel server, scheda con <code>/personaggio</code>, classe e CP nei <code>/raid</code>, ruoli del server in base alla legione in gioco (gli amministratori del server vedono chi ha collegato quale personaggio); nel server Discord dove lo usi, Mauro può tenere l'andamento giornaliero di Gear Score e CP per i riepiloghi di quel server</td><td>Cloudflare; si cancella con <code>/scollega</code></td></tr>
-<tr><td>Verifica con <code>/verify</code> (personaggio scelto, screenshot che alleghi, insieme al tuo ID Discord)</td><td>Solo nei server Discord che la attivano: i moderatori di quel server vedono il personaggio e lo screenshot e approvano o rifiutano; poi ruolo di verifica e soprannome</td><td>Lo screenshot resta solo nel canale dei moderatori su Discord; il collegamento su Cloudflare</td></tr>
-<tr><td>Tema, lingua, preferiti senza login, filtri</td><td>Ricordare le tue scelte</td><td>Solo nel tuo browser (localStorage), non ci arrivano</td></tr>
-</table>
-<p><b>Statistiche di visita:</b> una volta per sessione la pagina invia al nostro bot (Cloudflare) solo lingua, server scelto e se usi telefono o PC, che vengono sommati in contatori giornalieri. Niente cookie, nessun indirizzo IP né identificativo viene salvato: non è possibile risalire a te.</p>
-<p>Non usiamo cookie di profilazione, pubblicità o statistiche di terze parti, e non vendiamo né cediamo dati a nessuno. La base giuridica è l'esecuzione del servizio che chiedi facendo login (art. 6.1.b GDPR).</p>
-
-<h2>Fornitori tecnici</h2>
-<p><b>GitHub Pages</b> (ospita il sito), <b>Supabase</b> (login e database), <b>Cloudflare</b> (bot Discord), <b>Discord</b> (login e bot). Come ogni sito web, i server che ospitano le pagine registrano tecnicamente l'indirizzo IP delle visite. I grafici del bot sono disegnati da <b>QuickChart</b>, che riceve solo i prezzi, nessun dato tuo. Nella sezione <b>Database</b> le icone degli oggetti sono caricate direttamente dal sito di NCSOFT (assets.playnccdn.com), che come ogni sito vede l'indirizzo IP di chi le scarica. La sezione <b>Personaggi</b> e il comando <code>/personaggio</code> leggono i dati pubblici dei personaggi dal sito ufficiale di NCSOFT tramite il nostro bot (Cloudflare): il nome cercato passa da lì, ma non salviamo nulla (resta solo qualche minuto nella cache); le immagini profilo arrivano da profileimg.plaync.com. I prezzi vengono da aion2.exchange; ricette e nomi francesi da MetaBot.GG: a loro non mandiamo nessun dato degli utenti.</p>
-
-<h2>Per quanto tempo</h2>
-<p>Finché tieni l'account. Con <b>"Elimina account"</b> cancelliamo subito il tuo profilo, i preferiti e gli avvisi. Il server registrato con <code>/server</code> si sovrascrive rifacendo il comando; per cancellarlo del tutto scrivici. Puoi anche revocare l'accesso del sito da Discord: Impostazioni → App autorizzate.</p>
-
-<h2>I tuoi diritti</h2>
-<p>Puoi chiedere di vedere, correggere o cancellare i tuoi dati, e di riceverne una copia, ai contatti sopra. Se pensi che non li trattiamo correttamente puoi rivolgerti al Garante per la protezione dei dati personali (<a href="https://www.garanteprivacy.it">garanteprivacy.it</a>) o all'autorità del tuo paese.</p>
-</section>
-
-<section id="en" lang="en">
-<h2>Privacy — English</h2>
-<p>The site works <b>without an account</b>, and then we collect no personal data. If you use <b>"Log in with Discord"</b> we store only what is needed to keep your favourites, server and price alerts, and to let the Discord bot use them. You can delete everything at any time with <b>"Delete account"</b>, at the top of the site once logged in.</p>
-<h3>Who runs it</h3>
-<p>Aion 2 Market is a free hobby project, not affiliated with NCSOFT. Privacy questions: <a href="https://github.com/BenzoDaeskiSumi/aion-market/issues">github.com/BenzoDaeskiSumi/aion-market/issues</a> or a Discord DM to Benzodaeskisumi.</p>
-<h3>What we store and why</h3>
-<p>Discord ID, name, avatar and account email (login, via Supabase); favourites, chosen server and price alerts (to sync them and for the bot, in Supabase); the server set with the bot's <code>/server</code> command with your Discord ID (Cloudflare); the character you link with <code>/collega</code> (name, server, class, Combat Power, with your Discord ID; Cloudflare, removed with <code>/scollega</code>; it can set server roles from the in-game legion, the server's admins see who linked which character, and Mauro may keep a daily Gear Score/CP history for that server's summaries); on servers that enable it, <code>/verify</code> sends the chosen character and the screenshot you attach to that server's moderators (the screenshot stays in their Discord channel, the link on Cloudflare); theme, language and filters only in your browser. Visit statistics: once per session the page sends our bot only the language, chosen server and phone/PC, added to daily counters — no cookies, no IP address or identifier is stored. No tracking cookies, ads or third-party analytics; we never sell or share data. Legal basis: providing the service you ask for by logging in (GDPR art. 6.1.b).</p>
-<h3>Providers</h3>
-<p>GitHub Pages (hosting), Supabase (login and database), Cloudflare (bot), Discord (login and bot). Hosting servers log visitors' IP addresses for technical reasons. QuickChart draws the bot's charts from prices only. In the Database section, item icons load directly from NCSOFT's servers (assets.playnccdn.com), which see the IP address of whoever downloads them. The Characters section and the bot's <code>/personaggio</code> command read public character data from NCSOFT's official site through our bot (Cloudflare): the searched name passes through it, but nothing is stored (only a few minutes of cache); profile pictures come from profileimg.plaync.com.</p>
-<h3>Retention and rights</h3>
-<p>Data is kept until you delete your account ("Delete account" removes profile, favourites and alerts immediately; re-run <code>/server</code> to overwrite the bot setting or ask us to remove it). You can also revoke access in Discord: Settings → Authorized Apps. You may ask to access, correct, delete or export your data, and complain to your data protection authority.</p>
-</section>
-<nav><a href="./">← Torna al sito / Back to the site</a></nav>
-</main>
-</body>
-</html>
+<title>Aion 2 Market Italia: aion2italia.com</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://aion2italia.com/privacy.html">
+<meta http-equiv="refresh" content="1; url=https://aion2italia.com/privacy.html">
+<script>(function () {
+  var q = new URLSearchParams(location.search), page = 'privacy.html';
+  
+  if (q.get('v') === 'deals') q.delete('v');                  /* the Deals view no longer exists */
+  try { if (localStorage.getItem('aion-lang') !== 'it' && !q.has('lang')) q.set('lang', 'en'); } catch (e) {}   /* the old site was English by default */
+  location.replace('https://aion2italia.com/' + page + (q.toString() ? '?' + q : '') + location.hash);
+})();</script>
+<style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center; background: #0f0e15; color: #edebf4; font: 17px/1.6 system-ui, sans-serif; } a { color: #f4c63d; }</style>
+</head><body>
+<p>Il sito si è spostato su <a href="https://aion2italia.com/privacy.html">aion2italia.com</a>.<br>
+<span lang="en">The site has moved to <a href="https://aion2italia.com/privacy.html">aion2italia.com</a>.</span></p>
+</body></html>

@@ -1,45 +1,23 @@
 <!doctype html>
-<!-- © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. -->
-<html lang="it">
-<head>
-<meta charset="utf-8">
+<!-- © 2026 BenzoDaeskiSumi — Aion 2 Market. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. -->
+<!-- The old GitHub Pages site is closed (Dec 2026): every page sends visitors to the same page on https://aion2italia.com,
+     keeping the item, server and view in the address; visitors who used the old site in English land on the English version.
+     The data files (data/, icons/, img/) stay published here: the bots and aion2italia.com may still read them. -->
+<html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mappa interattiva · Aion 2 Market</title>
-<meta name="description" content="Mappa interattiva di AION 2: raccolta con i prezzi del Market, boss, mostri, dungeon, Kisk, tracce empiree e cubi nascosti. Dati di MetaBot.GG.">
-<meta name="theme-color" content="#0b0f18">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
-<script>
-  try { const t = localStorage.getItem('aion-theme'); if (['abyss', 'elyos', 'asmodian'].includes(t)) document.documentElement.dataset.theme = t; } catch (e) {}
-</script>
-<link rel="stylesheet" href="lib/leaflet/leaflet.css">
-<link rel="stylesheet" href="css/map.css">
-</head>
-<body>
-<header>
-  <a class="brand" href="./"><img src="img/favicon-48.png" alt="" width="26" height="26">Aion 2 Market</a>
-  <nav><a href="market.html">Market</a><a href="market.html?v=deals">Affari</a><a href="market.html?v=craft">Crafting</a><a href="market.html?v=db">Database</a><a href="market.html?v=char">Personaggi</a><a href="map.html" aria-current="page">Mappa</a><a href="guide.html">Guide</a></nav>
-</header>
-<div class="app">
-  <aside id="panel" aria-label="Filtri della mappa">
-    <button type="button" class="handle" id="handle" aria-expanded="false"><span id="cur">Mappa</span><span class="chev" aria-hidden="true">▾</span></button>
-    <div class="body">
-      <div class="regions" id="regions"></div>
-      <input type="search" id="q" placeholder="Cerca zona, boss, dungeon…" autocomplete="off">
-      <ul class="hits" id="hits" hidden></ul>
-      <div class="lh"><span>Livelli</span><button type="button" class="mini" id="none">Nascondi tutti</button></div>
-      <ul class="layers" id="layers"></ul>
-      <div class="gtypes" id="gtypes" hidden></div>
-      <p class="credit">Dati e immagini della mappa: <a href="https://metabot.gg/en/aion-2/map" target="_blank">MetaBot.GG</a>, usati con il loro permesso.<br>© 2026 BenzoDaeskiSumi · <span>Tutti i diritti riservati</span></p>
-    </div>
-  </aside>
-  <div id="map" role="application" aria-label="Mappa"></div>
-</div>
-<script src="js/i18n.js"></script>
-<script src="lib/leaflet/leaflet.js"></script>
-<script src="js/map.js"></script>
-</body>
-</html>
+<title>Aion 2 Market Italia: aion2italia.com</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://aion2italia.com/mappa.html">
+<meta http-equiv="refresh" content="1; url=https://aion2italia.com/mappa.html">
+<script>(function () {
+  var q = new URLSearchParams(location.search), page = 'mappa.html';
+  
+  if (q.get('v') === 'deals') q.delete('v');                  /* the Deals view no longer exists */
+  try { if (localStorage.getItem('aion-lang') !== 'it' && !q.has('lang')) q.set('lang', 'en'); } catch (e) {}   /* the old site was English by default */
+  location.replace('https://aion2italia.com/' + page + (q.toString() ? '?' + q : '') + location.hash);
+})();</script>
+<style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center; background: #0f0e15; color: #edebf4; font: 17px/1.6 system-ui, sans-serif; } a { color: #f4c63d; }</style>
+</head><body>
+<p>Il sito si è spostato su <a href="https://aion2italia.com/mappa.html">aion2italia.com</a>.<br>
+<span lang="en">The site has moved to <a href="https://aion2italia.com/mappa.html">aion2italia.com</a>.</span></p>
+</body></html>

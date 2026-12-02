@@ -4,6 +4,11 @@ Static GitHub Pages site: https://benzodaeskisumi.github.io/aion-market
 
 Overview for a new model: docs/HANDOFF.md (architecture, how-to, Mauro, rules). This file is the detailed log.
 
+## Old GitHub Pages site CLOSED (2 Dec 2026, the user asked: people still used it)
+- index/market/map/guide/guida-spiritmaster/privacy/overlay/404.html on main are tiny redirect pages to https://aion2italia.com (same page; map -> mappa,
+  overlay/404 -> home; ?s=&item=, ?v=craft|db, ?m= kept; ?v=deals dropped; ?lang=en unless the visitor's saved 'aion-lang' is 'it'). js/, css/ and the
+  old tracker code stay in the repo but nothing links them. The DATA (data/, icons/, img/ ...) is still published by pages.yml: bots and aion2italia.com read it.
+
 ## Crafting: ingredients already owned (13 Nov 2026, the user asked; same js/craft.js on main and italia-site)
 - Recipe detail (redesigned the same evening, the user asked for exact amounts): per ingredient a stepper '− have/q +' under the price (tap the count = all/none),
   localStorage 'aion-owned' {product: {'step|ingredient': pieces | true}} (old ticked-array format migrated); leftCost() = what one craft still costs (missing pieces only;
