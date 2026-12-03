@@ -264,7 +264,13 @@ def write_summary(server, log, sales, settings, snap=None):
 def sync_server(server, name, catalog, fam, health):
     os.makedirs(f'data/s/{server}', exist_ok=True)
     snap = rome(health['latest_snapshot_at'])
-    items = get(f'/items?server={server}&limit=1000')['items']
+    # The API gives at most 1,000 items per call, sorted by name: page with offset until 'total' (3 Dec 2026: Marchutan has 1,028, so
+    # the last 28 by name, e.g. 'Wrathful Mind' and the Wisdom series, had stopped updating since mid-November when the list passed 1,000).
+    items, off = [], 0
+    while True:
+        page = get(f'/items?server={server}&limit=1000&offset={off}')
+        items += page['items']; off += len(page['items'])
+        if not page['items'] or off >= page.get('total', 0): break
     if len(items) < 100:
         print(f'{name}: too few items ({len(items)}), skipped'); return
     logf = path(server, 'price_log.json')
