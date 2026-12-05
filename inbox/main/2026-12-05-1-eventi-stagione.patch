@@ -1,0 +1,546 @@
+From cc9bbdd9edb15af0a9927873a3d186fbc359c671 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 01:44:22 +0100
+Subject: [PATCH] Gettulio: points season of the community events (/evento,
+ /trovato, /classifica), fashion poll points, lucky-screenshot count
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GvSgZEidj3ew5qU6mQq2hR
+---
+ CLAUDE.md                     |  14 ++
+ ita/commands.mjs              |  25 +++
+ ita/eventi.js                 |   9 +-
+ ita/sondaggi.js               |   8 +-
+ ita/stagione.js               | 351 ++++++++++++++++++++++++++++++++++
+ scripts/discord/ita_events.py |   9 +-
+ 6 files changed, 407 insertions(+), 9 deletions(-)
+ create mode 100644 ita/stagione.js
+
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 5f07ef3258..e36d6a1f3b 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -731,3 +731,17 @@ each legion will get its own section later; verification like MarchutanEU; separ
+   subrequest limit; under 14 days bulk-delete (100 per call), older one by one with 429 waits. 'all' first asks a red confirm button (pg:yes|no, only the
+   caller, KV purgeask:<ch> 5 min). One purge per channel (KV purge:<ch>, 3 h). Progress in the ephemeral reply, result in 🧹・log. /pulisci (1-100) stays.
+   Tested against a fake channel (/tmp/pgt/run.mjs): 30, one member's messages, all 260 incl. 140 older than 14 days.
++
++## Points season live code (5 Dec 2026, the user: start Monday 7 Dec, 1 week, all five challenges, staff runs themes and clues by hand, the winner picks the voucher)
++- ita/stagione.js (Gettulio, imported by eventi.js; cron seasonTick, status 'season'/'season_n'/'ev'): KV ev:s = the season {n, start, end (last day 22:00 Rome), pts {uid: {fa, co, ca, pv, in}},
++  log, theme, closing, lastWin, clue, found, colpi, board, done}. Points and caps as in 'Community events' above (fa 4 per theme win, co 5,4,4,3,2,1x5, ca 1 max 4, pv max 6, in max 4).
++- /evento (staff, Manage Messages): inizio [giorni=7] = OPENS the channels to Verificato (Ospite reads; same rights as ita_events.py 'eventi-open', done by Gettulio since the Pi
++  has no setup runner) + topics + rules in 📣・eventi + board in 🏆・classifica; tema nome [giorni=2] (closes the previous theme -> poll); chiudi-tema; indizio immagine [testo]
++  (re-posted as a file in 🗺️・caccia-al-tesoro); punti utente sfida punti [motivo] (PvP, inviti, corrections; caps applied); colpi (count stars now); fine.
++  Members: /trovato screenshot (verified only, one per clue, max 4) -> staff card with ✅ ev:ok / ❌ ev:no (DM to the member); /classifica (ephemeral).
++- Theme closing reads one message per forum post (the photo): done in steps with a call budget (closeStep: 30 in a command, 12 per cron run), entries = one per member
++  (latest post), then createPoll(season) -> sondaggi.js closePoll calls fashionWinners (+4, lastWin = no two in a row). Lucky screenshots: counted from S.end
++  (⭐ reactions of verified members, not own, best post per member), 10 posts per cron run; the season closes itself (final board + winner pinged in 📣・eventi,
++  note in 🧹・log: the voucher is sent by hand) once the end passed, no theme is open and no poll is open.
++- Staff inbox: '📥・invii-eventi' (STAFF) if Gettulio can read it, else Gettulio creates its own staff-only '📥・invii-caccia' in the events category (KV ev:inbox).
++- Tested against a fake Discord (/tmp/evt/run.mjs in that session): caps, themes, skip rule, polls -> points, hunt, colpi ranking with ties, final.
+diff --git a/ita/commands.mjs b/ita/commands.mjs
+index 216e8b9717..f6d2ccabbc 100644
+--- a/ita/commands.mjs
++++ b/ita/commands.mjs
+@@ -34,6 +34,21 @@ const RAW = {
+         o(S, 'note', 'Note (requisiti, punto di ritrovo…)', {required: false}), o(B, 'ping', 'Tagga Ping Ludra (sì se vuoto)', {required: false}),
+         o(S, 'team', 'Team con la priorità: i suoi membri passano davanti agli altri', {required: false, autocomplete: true})]},
+     {name: 'kuru', description: 'Kuru kuru! Manda la GIF del balletto'},
++    {name: 'trovato', description: 'Caccia al tesoro: manda lo screenshot del posto dell\'indizio (lo vede solo lo staff)',
++      options: [o(A, 'screenshot', 'Il tuo screenshot nello stesso punto dell\'indizio')]},
++    {name: 'classifica', description: 'La classifica della stagione di eventi e i tuoi punti'},
++    {name: 'evento', description: 'Staff: gestisci la stagione di eventi a punti', default_member_permissions: MSG, options: [
++      {type: 1, name: 'inizio', description: 'Apri la stagione: pubblica le regole e la classifica', options: [o(I, 'giorni', 'Quanti giorni dura (7 se vuoto)', {required: false, min_value: 1, max_value: 21})]},
++      {type: 1, name: 'tema', description: 'Nuovo tema della fashion week (chiude il precedente e ne apre la votazione)', options: [o(S, 'nome', 'Il tema, es. Tutto nero', {max_length: 80}),
++        o(I, 'giorni', 'Quanti giorni resta aperto (2 se vuoto)', {required: false, min_value: 1, max_value: 7})]},
++      {type: 1, name: 'chiudi-tema', description: 'Chiudi il tema aperto e fai partire la votazione'},
++      {type: 1, name: 'indizio', description: 'Caccia al tesoro: pubblica lo screenshot di un posto da trovare', options: [o(A, 'immagine', 'Lo screenshot del posto'),
++        o(S, 'testo', 'Un aiuto, es. la regione (facoltativo)', {required: false, max_length: 300})]},
++      {type: 1, name: 'punti', description: 'Dai o togli punti (PvP, inviti, correzioni)', options: [o(U, 'utente', 'Il membro'),
++        o(S, 'sfida', 'La sfida', {choices: [{name: 'Torneo PvP (0,5 a vittoria, max 6)', value: 'pv'}, {name: 'Inviti (1 a nuovo membro, max 4)', value: 'in'}, {name: 'Fashion week', value: 'fa'}, {name: 'Colpi di fortuna', value: 'co'}, {name: 'Caccia al tesoro (max 4)', value: 'ca'}]}),
++        o(10, 'punti', 'Quanti (negativo per toglierli), es. 0.5', {min_value: -20, max_value: 20}), o(S, 'motivo', 'Perché (finisce nel log)', {required: false, max_length: 80})]},
++      {type: 1, name: 'colpi', description: 'Conta adesso le stelle dei colpi di fortuna (lo fa da solo domenica sera)'},
++      {type: 1, name: 'fine', description: 'Chiudi la stagione: classifica finale e vincitore'}]},
+     {name: 'team', description: 'Staff: team di giocatori con la priorità nelle stanze dei raid', default_member_permissions: MSG, options: [
+       {type: 1, name: 'crea', description: 'Crea un team', options: [o(S, 'nome', 'Nome del team')]},
+       {type: 1, name: 'imposta', description: 'Componi il team in un colpo solo: una casella per posto (2 tank, 2 cleric, 2 chanter, 4 DPS)', options: [o(S, 'nome', 'Il team', {autocomplete: true}),
+@@ -78,6 +93,16 @@ const EN = {
+   legione: "Admin: name a Legion Leader, create the legion's role and open its forum post",
+   raid: 'Open a 10-player Ludra or Corroded room in #ludra: sign-ups are pinged 1 hour and 15 minutes before',
+   kuru: 'Kuru kuru! Sends the dance GIF',
++  trovato: "Treasure hunt: send your screenshot of the clue's spot (only the staff sees it)",
++  classifica: "The event season's ranking and your points",
++  evento: 'Staff: run the points season of community events',
++  'evento inizio': 'Open the season: posts the rules and the ranking',
++  'evento tema': "New fashion week theme (closes the previous one and opens its vote)",
++  'evento chiudi-tema': 'Close the open theme and start its vote',
++  'evento indizio': 'Treasure hunt: post a screenshot of a spot to find',
++  'evento punti': 'Give or take points (PvP, invites, corrections)',
++  'evento colpi': 'Count the lucky-screenshot stars now (done by itself on Sunday evening)',
++  'evento fine': 'Close the season: final ranking and winner',
+   team: 'Staff: player teams with priority in raid rooms',
+   'team crea': 'Create a team',
+   'team imposta': 'Set up the whole team at once: one box per seat (2 tank, 2 cleric, 2 chanter, 4 DPS)',
+diff --git a/ita/eventi.js b/ita/eventi.js
+index 2d55714f69..778331012c 100644
+--- a/ita/eventi.js
++++ b/ita/eventi.js
+@@ -16,6 +16,7 @@
+ // KV: raid:<id> = {title, t, ch, msg, note, by, byName, p, role, voice: [id, id] | null, pinged, called, done, team}; teams = {slug: {name, m: [uid]}}.
+ import {GUILD, verified, dapi, djson, oops, defer, hook, opt, uidOf, roleId, channelId, channels, isStaff, putErr, localDay, atLocal, TZ, STAFF_ROLES, charProfile, CLASS_EMOJI, plainBold} from './lib.js';
+ import {pollPress, pollsTick, testPoll} from './sondaggi.js';      // fashion week polls (28 Nov 2026)
++import {eventoCmd, trovatoCmd, classificaCmd, huntPress, seasonTick, getS} from './stagione.js';   // the points season (5 Dec 2026)
+ const keyOf = async (env) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.DISCORD_TOKEN)))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
+ 
+ const LUDRA = {parties: 2};
+@@ -825,11 +826,11 @@ async function newsRedo(env) {          // rewrites Gettulio's already posted ne
+ 
+ export default {
+   async scheduled(event, env, ctx) {
+-    ctx.waitUntil(Promise.allSettled([weeklyTick(env).then((r) => env.KV.put('wk_state', r)).catch((e) => putErr(env, 'wk_err', String(e?.stack || e).slice(0, 300))), env.KV.get('teams_msg').then((m) => m ? null : teamBoard(env)).catch(() => {}), teamSpacesTick(env).catch((e) => putErr(env, 'team_err', String(e?.message || e).slice(0, 200))), convertDaily(env).catch(() => {}).then(() => dropOldDaily(env)).catch(() => {}), roomsTick(env).catch((e) => putErr(env, 'raid_err', String(e?.stack || e).slice(0, 300))), steamNews(env).then(() => env.KV.get('news_err').then((e) => e && env.KV.delete('news_err'))).catch((e) => putErr(env, 'news_err', String(e?.message || e).slice(0, 200))), pollsTick(env).catch((e) => putErr(env, 'poll_err', String(e?.stack || e).slice(0, 300)))]));
++    ctx.waitUntil(Promise.allSettled([weeklyTick(env).then((r) => env.KV.put('wk_state', r)).catch((e) => putErr(env, 'wk_err', String(e?.stack || e).slice(0, 300))), env.KV.get('teams_msg').then((m) => m ? null : teamBoard(env)).catch(() => {}), teamSpacesTick(env).catch((e) => putErr(env, 'team_err', String(e?.message || e).slice(0, 200))), convertDaily(env).catch(() => {}).then(() => dropOldDaily(env)).catch(() => {}), roomsTick(env).catch((e) => putErr(env, 'raid_err', String(e?.stack || e).slice(0, 300))), steamNews(env).then(() => env.KV.get('news_err').then((e) => e && env.KV.delete('news_err'))).catch((e) => putErr(env, 'news_err', String(e?.message || e).slice(0, 200))), pollsTick(env).catch((e) => putErr(env, 'poll_err', String(e?.stack || e).slice(0, 300))), seasonTick(env).then((r) => env.KV.put('ev_state', r)).catch((e) => putErr(env, 'ev_err', String(e?.stack || e).slice(0, 300)))]));
+   },
+   async fetch(req, env, ctx) {
+     const url = new URL(req.url);
+-    if (url.pathname === '/status') return Response.json({weekly: await env.KV.get('wk_state'), wk_err: await env.KV.get('wk_err'), ludra: await env.KV.get('ludra_err'), raid: await env.KV.get('raid_err'), voice: await env.KV.get('voice_err'), ev: await env.KV.get('ev_err'), news: await env.KV.get('news_err'), team: await env.KV.get('team_err'), poll: await env.KV.get('poll_err'), polls_open: await env.KV.get('fv:open')});
++    if (url.pathname === '/status') return Response.json({weekly: await env.KV.get('wk_state'), wk_err: await env.KV.get('wk_err'), ludra: await env.KV.get('ludra_err'), raid: await env.KV.get('raid_err'), voice: await env.KV.get('voice_err'), ev: await env.KV.get('ev_err'), news: await env.KV.get('news_err'), team: await env.KV.get('team_err'), poll: await env.KV.get('poll_err'), polls_open: await env.KV.get('fv:open'), season: await env.KV.get('ev_state'), season_n: (await getS(env))?.n || 0});
+     if (url.pathname === '/fvtest') return url.searchParams.get('k') === await keyOf(env) ? Response.json(await testPoll(env).catch((e) => ({err: String(e?.message || e).slice(0, 300)}))) : new Response('no', {status: 403});
+     if (url.pathname === '/news') return new Response(await (url.searchParams.get('redo') ? newsRedo(env) : steamNews(env)).catch((e) => 'err ' + e));
+     if (url.pathname === '/tick') { let err = null; const conv = await convertDaily(env).catch((e) => 'err ' + e); await dropOldDaily(env).catch(() => {}); await roomsTick(env).catch((e) => { err = String(e?.stack || e).slice(0, 300); }); if (!err) await env.KV.delete('raid_err');
+@@ -857,6 +858,10 @@ export default {
+       if (i.type === 3 && i.data.custom_id.startsWith('vn:')) return await roomNameButton(i, env);
+       if (i.type === 5 && i.data.custom_id.startsWith('vnm:')) return await roomNameSave(i, env);
+       if (i.type === 3 && i.data.custom_id.startsWith('fv:')) return await pollPress(i, env, ctx);
++      if (i.type === 2 && i.data.name === 'evento') return await eventoCmd(i, env, ctx);
++      if (i.type === 2 && i.data.name === 'trovato') return await trovatoCmd(i, env, ctx);
++      if (i.type === 2 && i.data.name === 'classifica') return await classificaCmd(i, env);
++      if (i.type === 3 && i.data.custom_id.startsWith('ev:')) return await huntPress(i, env, ctx);
+       if (i.type === 3 && i.data.custom_id.startsWith('lr:')) return await press(i, env, ctx);
+       if (i.type === 3 && i.data.custom_id.startsWith('le:')) return await editPick(i, env);
+       if (i.type === 3 && i.data.custom_id.startsWith('lm:')) return await editMove(i, env, ctx);
+diff --git a/ita/sondaggi.js b/ita/sondaggi.js
+index 47135deca8..c85e79b673 100644
+--- a/ita/sondaggi.js
++++ b/ita/sondaggi.js
+@@ -5,6 +5,7 @@
+ // Checked AT CLICK TIME: only verified members (Alberto's vlink in VKV) or staff vote, never for their own entry (ephemeral refusal).
+ // KV: fv:<id> = {id, theme, ch, head, vote: [msg ids], entries: [{uid, name, img, post}], ends, closed, test, skip: [uids]}; one vote = key fvv:<id>:<uid> with
+ // metadata {n} (no read-modify-write race, the close lists them without extra reads); fv:open = [ids] for the cron (pollsTick closes expired polls).
++import {fashionWinners} from './stagione.js';
+ import {GUILD, dapi, djson, oops, uidOf, isStaff, channelId, putErr, COPY} from './lib.js';
+ 
+ const PER_SELECT = 25, SELECTS_PER_MSG = 4, EMBEDS_PER_MSG = 10, COLOR = 0xd9468f;
+@@ -43,10 +44,10 @@ async function votesOf(env, id) {             // {uid: entry index}
+   return out;
+ }
+ 
+-export async function createPoll(env, {theme, entries, hours = 24, test = false, skip = []}) {
++export async function createPoll(env, {theme, entries, hours = 24, test = false, skip = [], season = 0}) {
+   const forum = await channelId(env, '・fashion-week');
+   if (!forum) throw new Error('forum 👗・fashion-week not found');
+-  const P = {id: Date.now().toString(36), theme, entries, ends: Date.now() + hours * 36e5, test, skip, vote: []};
++  const P = {id: Date.now().toString(36), theme, entries, ends: Date.now() + hours * 36e5, test, skip, season, vote: []};
+   const th = await djson(env, 'POST', `/channels/${forum}/threads`, {name: `🗳️ Votazione · ${theme}`.slice(0, 100), message: {embeds: [headEmbed(P, 0)], allowed_mentions: {parse: []}}});
+   if (!th) throw new Error('could not open the poll post');
+   P.ch = th.id; P.head = th.id;                            // a forum post's first message has the thread's id
+@@ -82,10 +83,11 @@ export async function closePoll(env, P) {
+   const lines = order.slice(0, 20).map((e, k) => `${medal(e)} **#${e.n + 1} · ${e.name}** — ${e.v} ${e.v === 1 ? 'voto' : 'voti'} ${bar(e.v)}${P.winners.includes(e.n) ? ' 🏆' : ''}${(P.skip || []).includes(e.uid) && e.uid ? ' *(ha vinto il tema prima)*' : ''}`);
+   const win = winners.length ? winners.map((e) => `**#${e.n + 1} · ${e.name}**${e.uid ? ` (<@${e.uid}>)` : ''}`).join(' e ') : null;
+   await dapi(env, 'POST', `/channels/${P.ch}/messages`, {allowed_mentions: {parse: []}, embeds: [{title: `🏆 Risultati · ${P.theme}`, color: COLOR,
+-    description: `${win ? `Vince ${win}${P.test ? ' · *prova: nessun punto*' : ' · **+4 punti**'}` : 'Nessun voto valido.'}\n\n${lines.join('\n')}`,
++    description: `${win ? `Vince ${win}${P.test ? ' · *prova: nessun punto*' : (P.season ? ' · **+4 punti**' : '')}` : 'Nessun voto valido.'}\n\n${lines.join('\n')}`,
+     footer: {text: `${total} ${total === 1 ? 'voto' : 'voti'} · ${COPY}`}}]});
+   await dapi(env, 'PATCH', `/channels/${P.ch}/messages/${P.head}`, {embeds: [headEmbed(P, total)]});
+   for (const m of P.vote) await dapi(env, 'PATCH', `/channels/${P.ch}/messages/${m}`, {components: []});
++  if (P.season && !P.test) await fashionWinners(env, P, winners.map((e) => e.uid).filter(Boolean));   // points in the season ledger (stagione.js)
+   return P;
+ }
+ 
+diff --git a/ita/stagione.js b/ita/stagione.js
+new file mode 100644
+index 0000000000..ed3074dcb8
+--- /dev/null
++++ b/ita/stagione.js
+@@ -0,0 +1,351 @@
++/* © 2026 BenzoDaeskiSumi — Aion 2 Market, bot Mauro, Alberto, Gettulio, Ciro. Tutti i diritti riservati / All rights reserved. Copia, riuso o modifica vietati senza permesso scritto: vedi LICENSE. */
++// The community's points season (5 Dec 2026, the user: start on Monday, 1 week, all five challenges, the staff runs themes and clues by hand,
++// the winner picks a 10 euro voucher: Nitro, Amazon or Steam; the staff sends it, the bot never handles codes).
++// Points (tuned on 28 Nov, CLAUDE.md 'Community events'): fashion theme winner 4 (ties: all), no two themes in a row (the poll's skip list);
++// lucky screenshots ranked by ⭐ of verified members (never your own, only each member's best post) 5,4,4,3,2,1,1,1,1,1; treasure hunt 1 per find, max 4;
++// PvP 0.5 per win, max 6; invites 1 per new verified member, max 4 (PvP and invites given by the staff with /evento punti).
++// KV 'ev:s' = the season {n, start, end, pts: {uid: {fa, co, ca, pv, in}}, log, theme, lastWin, clue, found: {n: [uids]}, colpi, done, board}.
++// Commands: /evento (staff: inizio, tema, indizio, punti, colpi, fine), /trovato (members: the treasure hunt screenshot), /classifica (members).
++import {GUILD, dapi, djson, postFile, oops, reply, defer, hook, opt, uidOf, isStaff, channelId, channels, roleId, STAFF_ROLES, dm, logTo, putErr, COPY, localDay, atLocal} from './lib.js';
++import {createPoll} from './sondaggi.js';
++
++const CH = {ann: '・eventi', board: '・classifica', fashion: '・fashion-week', colpi: '・colpi-di-fortuna', hunt: '・caccia-al-tesoro', pvp: '・torneo-pvp', chat: '・eventi-chat'};
++// Launch = what scripts/discord/ita_events.py mode 'eventi-open' does, done by Gettulio at /evento inizio (the Pi has no Discord setup runner):
++// verified members read everything, post in the two forums, chat in eventi-chat; Ospite only reads. Bits as in ita.py (READ, NOWRITE, CHAT).
++const BIT = {READ: 66624n, NOWRITE: 377957124096n, CHAT: 311385246784n, POSTS: 277025508416n, NOPRIV: 103079215104n};
++const RIGHTS = {ann: 'read', board: 'read', fashion: 'posts', colpi: 'posts', hunt: 'read', pvp: 'read', chat: 'chat'};
++const TOPIC = {
++  fashion: 'Un tema ogni 2 giorni, annunciato in 📣・eventi: apri un post con lo screenshot del tuo outfit. Alla chiusura Gettulio apre la votazione (24 ore, un voto a testa, non il proprio): 4 punti al più votato.',
++  colpi: 'Il tuo colpo di fortuna in gioco: apri un post con lo screenshot. Vota con ⭐ i post degli altri. Domenica sera contano le stelle dei membri verificati: conta il tuo post migliore.',
++  hunt: 'Lo staff pubblica lo screenshot di un posto: trovalo, fai uno screenshot nello stesso punto e mandalo con /trovato (non qui, così nessuno copia). 1 punto per posto, max 4.'};
++export const SFIDE = {fa: ['👗', 'Fashion week'], co: ['🍀', 'Colpi di fortuna'], ca: ['🗺️', 'Caccia al tesoro'], pv: ['⚔️', 'Torneo PvP'], in: ['🤝', 'Inviti']};
++const CAP = {ca: 4, pv: 6, in: 4};
++const COLPI = [5, 4, 4, 3, 2, 1, 1, 1, 1, 1];
++const GOLD = 0xe8b84a, unix = (ms) => Math.floor(ms / 1000);
++const num = (v) => (Math.round(v * 10) / 10).toLocaleString('it-IT');
++const tot = (p) => Object.values(p || {}).reduce((a, b) => a + b, 0);
++const snow = (id) => Number(BigInt(id) >> 22n) + 1420070400000;          // a Discord id's creation time
++
++export const getS = async (env) => JSON.parse(await env.KV.get('ev:s') || 'null');
++const putS = (env, S) => env.KV.put('ev:s', JSON.stringify(S));
++const live = (S) => S && !S.done && Date.now() >= S.start;
++
++// add points within the caps; returns what was really added
++function add(S, uid, k, v, why) {
++  const p = S.pts[uid] = S.pts[uid] || {}, cur = p[k] || 0;
++  const next = CAP[k] != null ? Math.max(0, Math.min(CAP[k], cur + v)) : Math.max(0, cur + v);
++  p[k] = next;
++  const got = next - cur;
++  if (got) { S.log = [...(S.log || []), [Date.now(), uid, k, got, String(why || '').slice(0, 80)]].slice(-300); }
++  return got;
++}
++function ranking(S) {
++  const rows = Object.entries(S.pts || {}).map(([uid, p]) => ({uid, p, t: tot(p)})).filter((r) => r.t > 0).sort((a, b) => b.t - a.t);
++  return rows.map((r) => ({...r, place: 1 + rows.filter((x) => x.t > r.t).length}));      // ties share the place
++}
++const medal = (n) => ['🥇', '🥈', '🥉'][n - 1] || `${n}.`;
++function boardEmbed(S, final = false) {
++  const R = ranking(S).slice(0, 25);
++  const lines = R.map((r) => `${medal(r.place)} <@${r.uid}> — **${num(r.t)}** · ${Object.keys(SFIDE).filter((k) => r.p[k]).map((k) => `${SFIDE[k][0]} ${num(r.p[k])}`).join('  ')}`);
++  return {title: `${final ? '🏁 Classifica finale' : '🏆 Classifica'} · Stagione ${S.n}`, color: GOLD,
++    description: (lines.join('\n') || 'Ancora nessun punto: la prima sfida è appena partita.') + `\n\n${final ? 'Stagione chiusa' : 'Fine stagione'}: <t:${unix(S.end)}:f>`,
++    footer: {text: `👗 fashion · 🍀 colpi di fortuna · 🗺️ caccia · ⚔️ PvP · 🤝 inviti · ${COPY}`}};
++}
++async function renderBoard(env, S, final = false) {
++  const ch = await channelId(env, CH.board);
++  if (!ch) return;
++  const body = {embeds: [boardEmbed(S, final)], allowed_mentions: {parse: []}};
++  if (S.board?.msg && (await dapi(env, 'PATCH', `/channels/${S.board.ch}/messages/${S.board.msg}`, body)).ok) return;
++  const m = await djson(env, 'POST', `/channels/${ch}/messages`, body);
++  if (m) { S.board = {ch, msg: m.id}; await putS(env, S); }
++}
++const post = async (env, suffix, body) => { const ch = await channelId(env, suffix); return ch ? djson(env, 'POST', `/channels/${ch}/messages`, {allowed_mentions: {parse: []}, ...body}) : null; };
++
++// ---------- launch: channel rights, topics, the staff inbox ----------
++async function openChannels(env) {
++  const [ver, osp] = await Promise.all([roleId(env, 'Verificato'), roleId(env, 'Ospite')]);
++  if (!ver) return 'role Verificato not found';
++  const rule = {read: [BIT.READ, BIT.NOWRITE], chat: [BIT.CHAT, 0n], posts: [BIT.POSTS, BIT.NOPRIV]};
++  const all = await channels(env), out = [];
++  const set = async (c, allow, deny, extra = {}) => {
++    const ow = (c.permission_overwrites || []).filter((o) => o.id !== ver && o.id !== osp);
++    ow.push({id: ver, type: 0, allow: String(allow), deny: String(deny)});
++    if (osp) ow.push({id: osp, type: 0, allow: String(BIT.READ), deny: String(BIT.NOWRITE)});
++    const r = await dapi(env, 'PATCH', `/channels/${c.id}`, {permission_overwrites: ow, ...extra}, 'Eventi: apertura della stagione');
++    out.push(`${c.name} ${r.ok ? 'ok' : r.status}`);
++  };
++  const ann = all.find((c) => c.name.endsWith(CH.ann));
++  const cat = ann && all.find((c) => c.id === ann.parent_id);
++  if (cat) await set(cat, BIT.READ, BIT.NOWRITE);
++  for (const [k, rights] of Object.entries(RIGHTS)) {
++    const c = all.find((x) => x.name.endsWith(CH[k]) && (!cat || x.parent_id === cat.id));
++    if (!c) { out.push(`${CH[k]} missing`); continue; }
++    const extra = TOPIC[k] ? {topic: TOPIC[k]} : {};
++    if (k === 'fashion') extra.default_reaction_emoji = null;           // fashion is voted with the poll, not with stars
++    await set(c, ...rule[rights], extra);
++  }
++  return out.join(', ');
++}
++// The staff channel for /trovato: STAFF's '📥・invii-eventi' if Gettulio can post there (it can't see the STAFF category), else its own
++// staff-only '📥・invii-caccia' in the events category. KV ev:inbox = channel id.
++async function inboxChannel(env) {
++  const known = await env.KV.get('ev:inbox');
++  if (known) return known;
++  const all = await channels(env), staff = all.find((c) => c.name.endsWith('・invii-eventi'));
++  if (staff && (await dapi(env, 'GET', `/channels/${staff.id}/messages?limit=1`)).ok) { await env.KV.put('ev:inbox', staff.id); return staff.id; }
++  const ann = all.find((c) => c.name.endsWith(CH.ann)), mine = all.find((c) => c.name.endsWith('・invii-caccia'));
++  let id = mine?.id;
++  if (!id) {
++    const ids = (await Promise.all(STAFF_ROLES.map((n) => roleId(env, n)))).filter(Boolean);
++    const c = await djson(env, 'POST', `/guilds/${GUILD}/channels`, {name: '📥・invii-caccia', type: 0, parent_id: ann?.parent_id,
++      topic: 'Gli screenshot della caccia al tesoro (/trovato): ✅ dà 1 punto, ❌ rifiuta. Solo staff.',
++      permission_overwrites: [{id: GUILD, type: 0, allow: '0', deny: '1024'}, ...ids.map((r) => ({id: r, type: 0, allow: String(BIT.CHAT), deny: '0'})),
++        {id: env.DISCORD_APP_ID, type: 1, allow: String(BIT.CHAT), deny: '0'}]}, 'Eventi: invii della caccia al tesoro');
++    id = c?.id;
++  }
++  if (id) await env.KV.put('ev:inbox', id);
++  return id;
++}
++
++// ---------- the season ----------
++function rulesEmbed(S) {
++  return {title: `🏆 Stagione ${S.n} degli eventi · al via!`, color: GOLD,
++    description: `Dal <t:${unix(S.start)}:f> al <t:${unix(S.end)}:f>. Chi fa più punti vince un **buono da 10 €** a scelta tra Discord Nitro, Amazon e Steam (lo manda lo staff).\n` +
++      'Partecipano i membri verificati. Niente sorteggi e niente acquisti: conta solo quello che fai.',
++    fields: [
++      {name: '👗 Fashion week', value: 'Un tema ogni 2 giorni, annunciato qui. Apri un post in 👗・fashion-week con lo screenshot del tuo outfit. Alla fine del tema si vota con il menu di Gettulio (24 ore, un voto a testa, non il proprio): **4 punti** al più votato. Chi vince un tema non può vincere il successivo.'},
++      {name: '🍀 Colpi di fortuna', value: 'Tutta la settimana: apri un post in 🍀・colpi-di-fortuna con lo screenshot del tuo colpo di fortuna. Domenica sera conto le ⭐ dei membri verificati (non le tue): conta il tuo post migliore. **5, 4, 4, 3, 2** punti ai primi cinque, **1** dal sesto al decimo.'},
++      {name: '🗺️ Caccia al tesoro', value: 'Lo staff pubblica in 🗺️・caccia-al-tesoro lo screenshot di un posto. Trovalo, fai uno screenshot nello stesso punto e mandalo con **/trovato** da 💬・eventi-chat: lo vede solo lo staff, così nessuno copia. **1 punto** per posto trovato, al massimo 4.'},
++      {name: '⚔️ Torneo PvP', value: 'Squadre in Arena: iscrizioni e regole in ⚔️・torneo-pvp. **0,5 punti** a vittoria, al massimo 6.'},
++      {name: '🤝 Inviti', value: 'Porta un amico nella community: quando entra e si verifica, avvisa lo staff in 💬・eventi-chat. **1 punto** a nuovo membro, al massimo 4.'},
++      {name: '📊 Classifica', value: 'In 🏆・classifica, aggiornata da sola. I tuoi punti: **/classifica**.'}],
++    footer: {text: COPY}};
++}
++async function start(env, giorni) {
++  const old = await getS(env), now = Date.now(), d = localDay(now);
++  const S = {n: (old?.n || 0) + 1, start: now, end: atLocal(d.y, d.m, d.d + giorni - 1, 22 * 60), pts: {}, log: [], theme: null, closing: null, lastWin: [], clue: null, found: {}, colpi: null, done: false};
++  await putS(env, S);
++  S.opened = await openChannels(env).catch((e) => 'err ' + (e?.message || e));
++  await inboxChannel(env).catch(() => null);
++  await post(env, CH.ann, {embeds: [rulesEmbed(S)]});
++  await renderBoard(env, S);
++  return S;
++}
++async function finish(env, S) {
++  S.done = true; await putS(env, S);
++  await renderBoard(env, S, true);
++  const R = ranking(S), top = R.filter((r) => r.place === 1);
++  await post(env, CH.ann, {allowed_mentions: {users: top.map((r) => r.uid)}, embeds: [{title: `🏁 Stagione ${S.n} conclusa`, color: GOLD,
++    description: top.length ? `Vince ${top.map((r) => `<@${r.uid}>`).join(' e ')} con **${num(top[0].t)} punti**! 🎉\nLo staff ti scrive in privato per il buono da 10 € (Discord Nitro, Amazon o Steam: scegli tu).\n\n` +
++      R.slice(0, 10).map((r) => `${medal(r.place)} <@${r.uid}> — ${num(r.t)}`).join('\n') : 'Nessun punto in questa stagione.', footer: {text: COPY}}]});
++  await logTo(env, {title: '🏁 Fine stagione', description: top.length ? `Vincitore: ${top.map((r) => `<@${r.uid}>`).join(', ')} (${num(top[0].t)} punti). Il buono va mandato a mano.` : 'Nessun punto.', color: GOLD});
++}
++
++// ---------- fashion week ----------
++async function forumThreads(env, forumId, from, to) {         // posts of a forum opened between from and to (active + archived)
++  const act = await djson(env, 'GET', `/guilds/${GUILD}/threads/active`) || {threads: []};
++  const arc = await djson(env, 'GET', `/channels/${forumId}/threads/archived/public?limit=100`) || {threads: []};
++  const seen = new Set(), out = [];
++  for (const t of [...(act.threads || []), ...(arc.threads || [])]) {
++    if (t.parent_id !== forumId || seen.has(t.id)) continue;
++    seen.add(t.id);
++    const ts = snow(t.id);
++    if (ts >= from && ts <= to) out.push(t);
++  }
++  return out.sort((a, b) => snow(a.id) - snow(b.id));
++}
++// Closing a theme takes one Discord call per post (its first message holds the photo): it runs in steps with a call budget, so a Worker run
++// (limit ~50 calls, shared with the other cron tasks) never runs out. S.closing = {name, start, end, queue: [[thread, owner, title]], entries}
++async function closeTheme(env, S) {
++  if (!S.theme) return 'no theme';
++  S.closing = {name: S.theme.name, start: S.theme.start, end: Date.now(), queue: null, entries: []};
++  S.theme = null; await putS(env, S);
++  return 'closing';
++}
++async function closeStep(env, S, budget) {
++  const C = S.closing;
++  if (!C) return 'idle';
++  if (!C.queue) {
++    const forum = await channelId(env, CH.fashion), me = env.DISCORD_APP_ID;
++    C.queue = (await forumThreads(env, forum, C.start, C.end)).filter((t) => t.owner_id !== me && !t.name.startsWith('🗳️')).map((t) => [t.id, t.owner_id, t.name]);
++    budget -= 3; await putS(env, S);
++  }
++  while (C.queue.length && budget-- > 0) {
++    const [th, owner, title] = C.queue.shift();
++    const m = await djson(env, 'GET', `/channels/${th}/messages/${th}`);
++    const img = (m?.attachments || []).find((x) => /^image\//.test(x.content_type || '') || /\.(png|jpe?g|webp|gif)$/i.test(x.filename || ''));
++    if (img) {
++      const e = {uid: owner, name: `${m.author?.global_name || m.author?.username || 'Outfit'} · ${title}`.slice(0, 80), img: img.url, post: `https://discord.com/channels/${GUILD}/${th}`};
++      C.entries = [...C.entries.filter((x) => x.uid !== owner), e];          // one outfit per member: the latest post counts
++    }
++  }
++  await putS(env, S);
++  if (C.queue.length || budget < 8) return `closing, ${C.queue.length} left`;
++  S.closing = null; await putS(env, S);
++  if (!C.entries.length) { await post(env, CH.ann, {content: `👗 Il tema **${C.name}** si è chiuso senza outfit in gara.`}); return 'no entries'; }
++  const P = await createPoll(env, {theme: C.name, entries: C.entries.slice(0, 50), hours: 24, skip: S.lastWin || [], season: S.n});
++  await post(env, CH.ann, {content: `🗳️ Il tema **${C.name}** è chiuso: **${C.entries.length}** outfit in gara. Si vota in 👗・fashion-week fino a <t:${unix(P.ends)}:f>!`});
++  return `poll ${P.id}`;
++}
++// called by sondaggi.js closePoll when a season poll ends
++export async function fashionWinners(env, P, uids) {
++  const S = await getS(env);
++  if (!S || S.n !== P.season || S.done) return;
++  for (const u of uids) add(S, u, 'fa', 4, `fashion: ${P.theme}`);
++  S.lastWin = uids; await putS(env, S);
++  await renderBoard(env, S);
++}
++
++// ---------- lucky screenshots (counted on Sunday evening, in batches: one call per post) ----------
++async function colpiTick(env, S, budget = 10) {
++  const C = S.colpi;
++  if (C.phase === 'list') {
++    const forum = await channelId(env, CH.colpi);
++    C.queue = (await forumThreads(env, forum, S.start, S.end)).filter((t) => t.owner_id !== env.DISCORD_APP_ID).map((t) => [t.id, t.owner_id]);
++    C.score = {}; C.phase = 'count'; await putS(env, S);
++    return `listed ${C.queue.length}`;
++  }
++  if (C.phase === 'count') {
++    const batch = C.queue.splice(0, budget);
++    for (const [th, owner] of batch) {
++      const users = await djson(env, 'GET', `/channels/${th}/messages/${th}/reactions/${encodeURIComponent('⭐')}?limit=100`) || [];
++      let n = 0;
++      for (const u of users) if (!u.bot && u.id !== owner && env.VKV && await env.VKV.get('vlink:' + u.id)) n++;
++      if (!C.score[owner] || n > C.score[owner][0]) C.score[owner] = [n, th];          // only the member's best post counts
++    }
++    if (C.queue.length) { await putS(env, S); return `counted, ${C.queue.length} left`; }
++    const rows = Object.entries(C.score).map(([uid, [n, th]]) => ({uid, n, th})).filter((r) => r.n > 0).sort((a, b) => b.n - a.n);
++    const out = [];
++    rows.forEach((r) => { const place = 1 + rows.filter((x) => x.n > r.n).length; const pts = COLPI[place - 1] || 0;
++      if (pts) { add(S, r.uid, 'co', pts, `colpi di fortuna: ${r.n} ⭐`); out.push(`${medal(place)} <@${r.uid}> — ${r.n} ⭐ · **+${pts}** · https://discord.com/channels/${GUILD}/${r.th}`); } });
++    C.phase = 'done'; await putS(env, S);
++    await post(env, CH.ann, {embeds: [{title: '🍀 Colpi di fortuna · risultati della settimana', color: GOLD, description: out.join('\n') || 'Nessun post con stelle valide.', footer: {text: COPY}}]});
++    await renderBoard(env, S);
++    return 'colpi done';
++  }
++  return 'colpi idle';
++}
++
++// ---------- cron: theme end, Sunday counting, season end ----------
++export async function seasonTick(env, budget = 12) {
++  const S = await getS(env);
++  if (!live(S)) return 'no season';
++  if (S.theme && !S.closing && Date.now() > S.theme.ends) await closeTheme(env, S);
++  if (S.closing) return closeStep(env, S, budget);
++  if (!S.colpi && Date.now() >= S.end) { S.colpi = {phase: 'list'}; await putS(env, S); }
++  if (S.colpi && S.colpi.phase !== 'done') return colpiTick(env, S, budget);
++  const open = JSON.parse(await env.KV.get('fv:open') || '[]');
++  if (Date.now() > S.end && !S.theme && S.colpi?.phase === 'done' && !open.length) { await finish(env, S); return 'season finished'; }
++  return 'ok';
++}
++
++// ---------- commands ----------
++async function fileOf(att) {
++  const r = await fetch(att.url);
++  if (!r.ok) return null;
++  return {name: (att.filename || 'screenshot.png').replace(/[^\w.-]/g, '_'), type: att.content_type || 'image/png', data: await r.arrayBuffer()};
++}
++export async function eventoCmd(i, env, ctx) {
++  if (!(await isStaff(env, i))) return oops('Solo lo staff gestisce gli eventi.');
++  const sub = i.data.options?.[0]?.name, S = await getS(env), who = uidOf(i);
++  const later = (fn) => { ctx.waitUntil(fn().catch(async (e) => { await putErr(env, 'ev_err', String(e?.stack || e).slice(0, 300)); return 'Qualcosa è andato storto: ' + String(e?.message || e).slice(0, 120); })
++    .then((content) => hook(i, env, {content}))); return defer(); };
++  if (sub === 'inizio') {
++    if (live(S)) return oops(`La stagione ${S.n} è già in corso (fino a <t:${unix(S.end)}:f>). Chiudila con /evento fine prima di aprirne un'altra.`);
++    const g = +opt(i.data, 'giorni') || 7;
++    return later(async () => { const N = await start(env, g); await logTo(env, {title: '🏆 Stagione aperta', description: `Stagione ${N.n}, da <@${who}>: fino a <t:${unix(N.end)}:f>.`, color: GOLD}); return `✅ Stagione ${N.n} aperta: fino a <t:${unix(N.end)}:f>. Canali aperti ai verificati, regole in 📣・eventi, classifica in 🏆・classifica.\n-# ${String(N.opened).slice(0, 400)}`; });
++  }
++  if (!live(S)) return oops('Nessuna stagione in corso: aprila con /evento inizio.');
++  if (sub === 'tema') {
++    const name = String(opt(i.data, 'nome')).slice(0, 80), g = +opt(i.data, 'giorni') || 2;
++    if (S.closing) return oops('Sto ancora chiudendo il tema precedente: riprova tra qualche minuto.');
++    return later(async () => {
++      let closed = '';
++      if (S.theme) { closed = `Il tema **${S.theme.name}** è chiuso: `; await closeTheme(env, S); closed += ((r) => r.startsWith('poll') ? 'la votazione è partita. ' : r === 'no entries' ? 'nessun outfit in gara. ' : 'raccolgo le foto, la votazione parte nei prossimi minuti. ')(await closeStep(env, await getS(env), 30)); }
++      const S2 = await getS(env), now = Date.now();
++      S2.theme = {name, start: now, ends: now + g * 864e5}; await putS(env, S2);
++      const ends = unix(S2.theme.ends);
++      await post(env, CH.ann, {embeds: [{title: `👗 Nuovo tema: ${name}`, color: 0xd9468f, description: `Apri un post in 👗・fashion-week con lo screenshot del tuo outfit sul tema, entro <t:${ends}:f> (<t:${ends}:R>). Poi si vota per 24 ore: **4 punti** al più votato.`, footer: {text: COPY}}]});
++      return `✅ ${closed}Tema **${name}** aperto fino a <t:${ends}:f>.`;
++    });
++  }
++  if (sub === 'chiudi-tema') {
++    if (!S.theme) return oops('Non c\'è un tema aperto.');
++    return later(async () => { await closeTheme(env, S); const r = await closeStep(env, await getS(env), 30); return r.startsWith('poll') ? '✅ Tema chiuso, votazione partita in 👗・fashion-week.' : r === 'no entries' ? '✅ Tema chiuso: nessun outfit in gara.' : '✅ Tema chiuso: raccolgo le foto, la votazione parte nei prossimi minuti.'; });
++  }
++  if (sub === 'indizio') {
++    const att = i.data.resolved?.attachments?.[opt(i.data, 'immagine')], testo = String(opt(i.data, 'testo') || '').slice(0, 300);
++    if (!att) return oops('Allega lo screenshot del posto.');
++    return later(async () => {
++      const f = await fileOf(att); if (!f) return 'Non riesco a leggere lo screenshot, riprova.';
++      const n = (S.clue?.n || 0) + 1, ch = await channelId(env, CH.hunt);
++      const m = await postFile(env, `/channels/${ch}/messages`, {allowed_mentions: {parse: []}, embeds: [{title: `🗺️ Caccia al tesoro · indizio ${n}`, color: 0x4aa3a2,
++        description: `${testo ? testo + '\n\n' : ''}Trova questo posto, fai uno screenshot nello stesso punto e mandalo con **/trovato**. **1 punto** a chi lo trova (al massimo 4 nella stagione).`,
++        image: {url: `attachment://${f.name}`}, footer: {text: COPY}}]}, f);
++      if (!m) return 'Non sono riuscito a pubblicare l\'indizio.';
++      const S2 = await getS(env); S2.clue = {n, ts: Date.now(), msg: m.id}; S2.found[n] = S2.found[n] || []; await putS(env, S2);
++      return `✅ Indizio ${n} pubblicato in 🗺️・caccia-al-tesoro.`;
++    });
++  }
++  if (sub === 'punti') {
++    const uid = opt(i.data, 'utente'), v = Number(opt(i.data, 'punti')), k = opt(i.data, 'sfida'), why = opt(i.data, 'motivo') || '';
++    if (!SFIDE[k] || !Number.isFinite(v)) return oops('Controlla sfida e punti.');
++    const got = add(S, uid, k, v, `${why} (da ${who})`); await putS(env, S);
++    ctx.waitUntil(renderBoard(env, S).then(() => logTo(env, {title: '🏆 Punti evento', description: `<@${who}> → <@${uid}>: ${SFIDE[k][0]} ${num(got)} (${SFIDE[k][1]})${why ? ` · ${why}` : ''}`, color: GOLD})).catch(() => {}));
++    const capped = got !== v ? ` (limite della sfida: ${CAP[k] ?? '—'}, quindi ${num(got)})` : '';
++    return oops(`✅ <@${uid}>: ${got >= 0 ? '+' : ''}${num(got)} in ${SFIDE[k][1]}${capped}. Totale: **${num(tot(S.pts[uid]))}**.`);
++  }
++  if (sub === 'colpi') {
++    if (S.colpi && S.colpi.phase !== 'done') return oops('Il conteggio è già in corso.');
++    S.colpi = {phase: 'list'}; await putS(env, S);
++    return later(async () => { let r = ''; for (let k = 0; k < 3; k++) { const S2 = await getS(env); r = await colpiTick(env, S2, 12); if (r === 'colpi done') break; } return `✅ Colpi di fortuna: ${r === 'colpi done' ? 'contati, risultati in 📣・eventi' : 'conteggio avviato, il bot finisce da solo nei prossimi minuti'}.`; });
++  }
++  if (sub === 'fine') return later(async () => { await finish(env, S); return '✅ Stagione chiusa: classifica finale e vincitore in 📣・eventi.'; });
++  return oops('Sottocomando sconosciuto.');
++}
++
++export async function trovatoCmd(i, env, ctx) {
++  const S = await getS(env), uid = uidOf(i);
++  if (!live(S)) return oops('Nessuna stagione in corso.');
++  if (!S.clue) return oops('Non c\'è ancora un indizio della caccia al tesoro.');
++  if (!(env.VKV && await env.VKV.get('vlink:' + uid))) return oops('Partecipano i membri verificati: fai /verifica in #✅・verifica e poi riprova.');
++  const n = S.clue.n;
++  if ((S.found[n] || []).includes(uid)) return oops('Questo posto l\'hai già trovato 🎉 Aspetta il prossimo indizio.');
++  if ((S.pts[uid]?.ca || 0) >= CAP.ca) return oops(`Hai già il massimo della caccia al tesoro (${CAP.ca} punti) per questa stagione.`);
++  if (await env.KV.get(`evp:${n}:${uid}`)) return oops('Il tuo screenshot è già in attesa di controllo.');
++  const att = i.data.resolved?.attachments?.[opt(i.data, 'screenshot')];
++  if (!att) return oops('Allega lo screenshot.');
++  ctx.waitUntil((async () => {
++    const f = await fileOf(att), ch = await inboxChannel(env);
++    const m = f && ch && await postFile(env, `/channels/${ch}/messages`, {allowed_mentions: {parse: []}, embeds: [{title: `🗺️ Indizio ${n} · invio di ${i.member?.nick || i.member?.user?.global_name || i.member?.user?.username}`,
++      description: `<@${uid}> dice di aver trovato il posto dell'indizio ${n}.`, image: {url: `attachment://${f.name}`}, color: 0x4aa3a2}],
++      components: [{type: 1, components: [{type: 2, style: 3, label: 'Giusto (+1)', emoji: {name: '✅'}, custom_id: `ev:ok:${n}:${uid}`}, {type: 2, style: 4, label: 'Sbagliato', emoji: {name: '❌'}, custom_id: `ev:no:${n}:${uid}`}]}]}, f);
++    if (m) await env.KV.put(`evp:${n}:${uid}`, m.id, {expirationTtl: 14 * 86400});
++    return hook(i, env, {content: m ? '📨 Screenshot inviato allo staff: ti scrivo appena lo controllano.' : 'Non sono riuscito a inviarlo, riprova tra poco.'});
++  })().catch((e) => putErr(env, 'ev_err', String(e?.stack || e).slice(0, 300))));
++  return defer();
++}
++
++export async function huntPress(i, env, ctx) {                 // ev:ok|no:<n>:<uid>
++  if (!(await isStaff(env, i))) return oops('Solo lo staff controlla gli invii.');
++  const [, what, n, uid] = i.data.custom_id.split(':'), S = await getS(env), who = uidOf(i);
++  await env.KV.delete(`evp:${n}:${uid}`);
++  const emb = i.message?.embeds?.[0] || {};
++  let note;
++  if (what === 'ok' && S && !S.done) {
++    S.found[n] = S.found[n] || [];
++    if (!S.found[n].includes(uid)) { const got = add(S, uid, 'ca', 1, `caccia: indizio ${n}`); S.found[n].push(uid); await putS(env, S); note = got ? '✅ +1 punto' : '✅ giusto, ma ha già il massimo';
++      ctx.waitUntil(Promise.all([renderBoard(env, S), dm(env, uid, `🗺️ Hai trovato il posto dell'indizio ${n}! ${got ? '**+1 punto** nella caccia al tesoro.' : 'Hai già il massimo di punti della caccia per questa stagione.'}`)]).catch(() => {}));
++    } else note = '✅ già contato';
++  } else if (what === 'no') { note = '❌ rifiutato'; ctx.waitUntil(dm(env, uid, `🗺️ Lo screenshot per l'indizio ${n} non è il posto giusto. Riprova con /trovato!`).catch(() => {})); }
++  else note = 'stagione chiusa';
++  return Response.json({type: 7, data: {embeds: [{...emb, footer: {text: `${note} · da ${i.member?.nick || i.member?.user?.global_name || i.member?.user?.username}`}}], components: []}});
++}
++
++export async function classificaCmd(i, env) {
++  const S = await getS(env), uid = uidOf(i);
++  if (!S) return oops('Non c\'è ancora una stagione di eventi.');
++  const R = ranking(S), me = R.find((r) => r.uid === uid);
++  const mine = me ? `Sei **${me.place}°** con **${num(me.t)} punti**: ${Object.keys(SFIDE).map((k) => `${SFIDE[k][0]} ${num(me.p[k] || 0)}`).join('  ')}` : 'Non hai ancora punti in questa stagione.';
++  return reply({flags: 64, embeds: [{...boardEmbed(S, S.done), description: `${mine}\n\n${boardEmbed(S, S.done).description}`}]});
++}
+diff --git a/scripts/discord/ita_events.py b/scripts/discord/ita_events.py
+index 1f2b708dce..89b660265e 100644
+--- a/scripts/discord/ita_events.py
++++ b/scripts/discord/ita_events.py
+@@ -4,6 +4,7 @@
+ #   eventi      = create/update the category 『🏆 𝐄𝐕𝐄𝐍𝐓𝐈』 and its channels, visible ONLY to the staff (Admin, Moderatore, Helper) and the bots,
+ #                 plus '📥・invii-eventi' in STAFF; placed right after the GIOCO/TEAM categories. Idempotent (matches by name, never deletes).
+ #   eventi-open = launch: verified members take part (MEMBERS rules below), Ospite only reads. Run it only when the user says the events start.
++#                 Since 5 Dec 2026 Gettulio does the same at '/evento inizio' (ita/stagione.js openChannels): the Pi has no setup runner.
+ # Separate from ita.py on purpose: a full ita-apply also reorders roles (legion/team roles move).
+ import json, os, sys, time, urllib.request, urllib.error
+ sys.path.insert(0, os.path.dirname(__file__))
+@@ -18,11 +19,11 @@ STAFF_CAT = '『🔒 𝐒𝐓𝐀𝐅𝐅』'
+ CHANNELS = [
+     (0, '📣・eventi', "Gli eventi della community: sfide in corso, come si fanno i punti, regole e premio finale.", 'read', {}),
+     (0, '🏆・classifica', "La classifica a punti dell'evento, aggiornata in automatico dal bot.", 'read', {}),
+-    (15, '👗・fashion-week', "Un tema ogni 2-3 giorni: apri un post con lo screenshot del tuo outfit e il tag del tema. Si vota con ⭐, niente voto a se stessi.",
++    (15, '👗・fashion-week', "Un tema ogni 2 giorni, annunciato in 📣・eventi: apri un post con lo screenshot del tuo outfit. Alla chiusura Gettulio apre la votazione (24 ore, un voto a testa, non il proprio): 4 punti al più votato.",
++     'posts', {'default_forum_layout': 2, 'default_sort_order': 1, 'default_reaction_emoji': None, 'available_tags': [{'name': 'Vincitore', 'emoji_name': '🏆'}]}),
++    (15, '🍀・colpi-di-fortuna', "Il tuo colpo di fortuna in gioco: apri un post con lo screenshot. Vota con ⭐ i post degli altri. Domenica sera contano le stelle dei membri verificati: conta il tuo post migliore.",
+      'posts', {'default_forum_layout': 2, 'default_sort_order': 1, 'default_reaction_emoji': {'emoji_name': '⭐'}, 'available_tags': [{'name': 'Vincitore', 'emoji_name': '🏆'}]}),
+-    (15, '🍀・colpi-di-fortuna', "Il tuo colpo di fortuna in gioco: apri un post con lo screenshot (si deve vedere il nome del personaggio). A fine settimana vince il più votato con ⭐.",
+-     'posts', {'default_forum_layout': 2, 'default_sort_order': 1, 'default_reaction_emoji': {'emoji_name': '⭐'}, 'available_tags': [{'name': 'Vincitore', 'emoji_name': '🏆'}]}),
+-    (0, '🗺️・caccia-al-tesoro', "Lo staff pubblica lo screenshot di un posto della mappa: trovalo, fai lo screenshot nello stesso punto e mandalo con il comando del bot, non qui, così nessuno copia.", 'read', {}),
++    (0, '🗺️・caccia-al-tesoro', "Lo staff pubblica lo screenshot di un posto: trovalo, fai uno screenshot nello stesso punto e mandalo con /trovato (non qui, così nessuno copia). 1 punto per posto, max 4.", 'read', {}),
+     (0, '⚔️・torneo-pvp', "Il torneo 5v5 a squadre: iscrizioni, regole e risultati.", 'read', {}),
+     (0, '💬・eventi-chat', "Domande e chiacchiere sugli eventi.", 'chat', {}),
+ ]
+-- 
+2.43.0
+
