@@ -1,0 +1,9 @@
+en/aion-2/daevanion/assassin 200 651826
+en/aion-2/daevanion/chanter 200 651951
+en/aion-2/daevanion/cleric 200 653594
+en/aion-2/daevanion/gladiator 200 652638
+en/aion-2/daevanion/ranger 200 651330
+en/aion-2/daevanion/sorcerer 200 651959
+en/aion-2/daevanion/spiritmaster 200 654392
+en/aion-2/daevanion/templar 200 651301
+en/aion-2/daevanion/brawler 200 651500
