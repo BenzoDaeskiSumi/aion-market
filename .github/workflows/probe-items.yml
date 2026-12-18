@@ -12,10 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          sed -n 125,175p /dev/null
-          for id in 514310198 514310122 514310109 514310199 514310200 514310201 514310202 514310203 602460007 602460008 503700137 534200023; do for u in "https://aion2.plaync.com/en-us/api/gameconst/item?lang=en-US&id=$id&enchantLevel=0" "https://tw.ncsoft.com/aion2/api/gameconst/item?lang=en-US&id=$id&enchantLevel=0"; do
-            echo "== $u $(curl -sSL -A 'Mozilla/5.0' -H 'Accept: application/json' -o r.json -w '%{http_code} %{url_effective}' "$u")" >> gc.txt; python3 -c "import json;d=json.load(open('r.json'));print(json.dumps({k:d.get(k) for k in ('id','name','grade','gradeName','categoryName','icon','image')} if isinstance(d,dict) else d)[:400])" >> gc.txt 2>&1 || head -c 300 r.json >> gc.txt; done; done
+          mkdir -p live/js; T=$(date +%s)
+          for f in js/core.js js/calcolatore.js js/db.js js/i18n.js js/market.js; do curl -sS -o "live/$f" -w "$f %{http_code}\n" "https://aion2italia.com/$f?x=$T" >> live/log.txt; done
+          curl -sSL -o live/market.html -w "market %{http_code}\n" "https://aion2italia.com/market?x=$T" >> live/log.txt
+          curl -sS -o live/pi-status.json "https://aion2italia.com/pi-status.json?x=$T"
       - if: always()
         run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
-          git add -f gc.txt; git commit -qm "probe gameconst" && git push origin HEAD:probe-items
+          git add -f live; git commit -qm "probe gameconst" && git push origin HEAD:probe-items
