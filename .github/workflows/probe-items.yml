@@ -13,7 +13,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           mkdir -p live/js live/css; T=$(date +%s)
-          for f in daevanion.html js/daevanion.js js/fyd-core.js js/fyd-data.js js/fyd-worker.js css/daevanion.css js/base.js js/i18n.js CLAUDE.md; do curl -sS -o "live/$f" -w "$f %{http_code}\n" "https://aion2italia.com/$f?x=$T" >> live/log.txt; done
+          for f in daevanion index; do curl -sSL -o "live/$f.html" -w "$f %{http_code} %{url_effective}\n" "https://aion2italia.com/$f?x=$T" >> live/log.txt; done
+          for f in js/i18n.js; do curl -sS -o "live/$f" -w "$f %{http_code}\n" "https://aion2italia.com/$f?x=$T" >> live/log.txt; done
           curl -sS -o live/pi-status.json "https://aion2italia.com/pi-status.json?x=$T"
       - if: always()
         run: |
