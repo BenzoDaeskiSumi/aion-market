@@ -12,11 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          mkdir -p live/js; T=$(date +%s)
-          for f in js/core.js js/calcolatore.js js/db.js js/i18n.js js/market.js; do curl -sS -o "live/$f" -w "$f %{http_code}\n" "https://aion2italia.com/$f?x=$T" >> live/log.txt; done
-          curl -sSL -o live/market.html -w "market %{http_code}\n" "https://aion2italia.com/market?x=$T" >> live/log.txt
-          curl -sS -o live/pi-status.json "https://aion2italia.com/pi-status.json?x=$T"
+          T=$(date +%s)
+          curl -sS "https://aion2italia.com/pi-status.json?x=$T" | python3 -c "import json,sys;s=json.load(sys.stdin);print(s['time'],s['result'],s['patches'],s['detail']);print(s['recent'][:3]);print(s.get('main'))" > check.txt 2>&1
+          curl -sS "https://aion2italia.com/js/core.js?x=$T" | grep -o "orange: '[A-Za-z]*'" >> check.txt
       - if: always()
         run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
-          git add -f live; git commit -qm "probe gameconst" && git push origin HEAD:probe-items
+          git add -f check.txt; git commit -qm "probe gameconst" && git push origin HEAD:probe-items
