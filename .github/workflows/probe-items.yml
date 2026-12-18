@@ -1,5 +1,5 @@
 # © 2026 BenzoDaeskiSumi — Aion 2 Market. Tutti i diritti riservati / All rights reserved.
-# One-off (18 Dec 2026, the user asked: new Market items with Season 2): lists aion2.exchange items vs the data branch of 3 Dec.
+# One-off (18 Dec 2026, the user: new Season 2 recipes missing): runs scripts/recipes.py of main and keeps the result here.
 name: Probe new items
 on:
   push:
@@ -9,11 +9,16 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: git fetch --depth 1 origin data
-      - run: python3 probe.py
+      - uses: actions/checkout@v4
+        with: {ref: main, path: m}
+      - uses: actions/checkout@v4
+        with: {ref: data, path: _data}
+      - run: cp -r _data/data/. m/data/ && cp m/data/recipes.json old_recipes.json
+      - run: cd m && python3 scripts/recipes.py > ../recipes_log.txt 2>&1; echo "exit $?" >> ../recipes_log.txt; cp data/recipes.json ../new_recipes.json || true
       - if: always()
         run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
-          git add out.json out.txt && git commit -qm "probe result" && git push origin HEAD:probe-items
+          git add -f new_recipes.json old_recipes.json recipes_log.txt; git commit -qm "probe recipes" && git push origin HEAD:probe-items
