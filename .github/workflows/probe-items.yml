@@ -1,5 +1,5 @@
 # © 2026 BenzoDaeskiSumi — Aion 2 Market. Tutti i diritti riservati / All rights reserved.
-# One-off check (18 Dec 2026): are the new recipes served without a cache-buster?
+# One-off (18 Dec 2026): copy of the live Daevanion page files + pi-status tree, to build the Marchutan board patch.
 name: Probe new items
 on:
   push:
@@ -12,10 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          for u in https://data.aion2italia.com/data/recipes.json https://aion2italia.com/data/recipes.json https://benzodaeskisumi.github.io/aion-market/data/recipes.json; do
-            curl -sSL -D h.txt -o r.json "$u"; echo "$u $(python3 -c "import json;print(len(json.load(open('r.json'))['recipes']))" 2>&1) $(grep -i -e '^cf-cache-status' -e '^cache-control' -e '^age' -e '^last-modified' h.txt | tr -d '\r' | tr '\n' ' ')" >> rc.txt; done
-          grep -rhoE "[a-z./:]*recipes\.json[^'\"\` ]*" --include=*.js . | sort -u >> rc.txt || true
+          mkdir -p live/js live/css; T=$(date +%s)
+          for f in daevanion.html js/daevanion.js js/fyd-core.js js/fyd-data.js js/fyd-worker.js css/daevanion.css js/base.js js/i18n.js CLAUDE.md; do curl -sS -o "live/$f" -w "$f %{http_code}\n" "https://aion2italia.com/$f?x=$T" >> live/log.txt; done
+          curl -sS -o live/pi-status.json "https://aion2italia.com/pi-status.json?x=$T"
       - if: always()
         run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
-          git add -f rc.txt; git commit -qm "probe recipes cache" && git push origin HEAD:probe-items
+          git add -f live; git commit -qm "probe live daevanion" && git push origin HEAD:probe-items
