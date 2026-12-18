@@ -1,5 +1,5 @@
 # © 2026 BenzoDaeskiSumi — Aion 2 Market. Tutti i diritti riservati / All rights reserved.
-# One-off (18 Dec 2026): copy of the live Daevanion page files + pi-status tree, to build the Marchutan board patch.
+# One-off check (18 Dec 2026): did the Pi apply the Marchutan board?
 name: Probe new items
 on:
   push:
@@ -12,11 +12,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          mkdir -p live/js live/css; T=$(date +%s)
-          for f in daevanion index; do curl -sSL -o "live/$f.html" -w "$f %{http_code} %{url_effective}\n" "https://aion2italia.com/$f?x=$T" >> live/log.txt; done
-          for f in js/i18n.js; do curl -sS -o "live/$f" -w "$f %{http_code}\n" "https://aion2italia.com/$f?x=$T" >> live/log.txt; done
-          curl -sS -o live/pi-status.json "https://aion2italia.com/pi-status.json?x=$T"
+          T=$(date +%s)
+          python3 - <<PY > check.txt 2>&1
+          import json, urllib.request
+          def g(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'aion-market probe'}), timeout=60).read().decode()
+          s = json.loads(g('https://aion2italia.com/pi-status.json?x=$T')); print('status', s.get('time'), s.get('result'), s.get('patches'), s.get('detail')); print(s.get('recent', [])[:2])
+          d = g('https://aion2italia.com/js/fyd-data.js?x=$T'); print('marchutan in data', d.count('"Marchutan"'))
+          print('page', 'sette le board' in g('https://aion2italia.com/daevanion?x=$T'))
+          PY
       - if: always()
         run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
-          git add -f live; git commit -qm "probe live daevanion" && git push origin HEAD:probe-items
+          git add -f check.txt; git commit -qm "probe check" && git push origin HEAD:probe-items
