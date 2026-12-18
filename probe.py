@@ -36,7 +36,7 @@ try:
           if sid == 12305: res['sample'] = items[:2]
       except Exception as e:
         res['servers'][s.get('name','?')] = {'error': repr(e)[:300]}
-    res['new'] = sorted(seen_new.values(), key=lambda d: (d['cat'] or '', d['name'] or ''))
+    res['new'] = sorted(seen_new.values(), key=lambda d: (str(d['cat']), str(d['name'])))
     json.dump(res, open('out.json', 'w'), ensure_ascii=False, indent=1)
     for d in res['new']:
         p = sorted(d['prices']); med = p[len(p)//2] if p else 0
