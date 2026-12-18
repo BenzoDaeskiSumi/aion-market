@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/home/runner/work/aion-market/aion-market/probe.py", line 39, in <module>
+    res['new'] = sorted(seen_new.values(), key=lambda d: (d['cat'] or '', d['name'] or ''))
+                 ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<' not supported between instances of 'dict' and 'dict'
