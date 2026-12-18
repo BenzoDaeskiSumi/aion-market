@@ -1,0 +1,6 @@
+js/core.js 200
+js/calcolatore.js 200
+js/db.js 200
+js/i18n.js 200
+js/market.js 200
+market 200
