@@ -1,0 +1,18 @@
+/tmp/ah/src/sources.js:10://  aion2.plaync.com/<lang>/api/gameconst/item — a ficha oficial de um item:
+/tmp/ah/src/sources.js:133:const TW = 'https://tw.ncsoft.com/aion2/api/gameconst/item';
+/tmp/ah/src/sources.js:160:      const j = await getJSON(`${NC}/${idioma.toLowerCase()}/api/gameconst/item${qs({ lang: idioma, id, enchantLevel: encantamento })}`, { intervaloMs: 200 });
+/tmp/ah/scripts/gerar-itens.js:85:        const j = await getJSON(`${NC}/${idioma.toLowerCase()}/api/gameconst/item${qs({ lang: idioma, id: it.id, enchantLevel: 0 })}`, { intervaloMs: 150 });
+/tmp/ah/scripts/gerar-mascotes.js:30:  const url = `${NC}/${idioma.toLowerCase()}/api/gameconst/item?${new URLSearchParams({ lang: idioma, id, enchantLevel: 0 })}`;
+/tmp/ah/scripts/gerar-mascotes.js:92:    JSON.stringify({ gerado: new Date().toISOString(), origem: 'aion2.plaync.com/api/gameconst/item', mascotes: lista }),
+/tmp/ah/scripts/test-sources.js:79:  respostas.set('gameconst/item', (url) => {
+/tmp/ah/scripts/test-sources.js:96:  assert.ok(pedidos.some((u) => u.includes('/pt-br/api/gameconst/item') && u.includes('lang=pt-BR')), 'caminho e lang em pt-BR');
+/tmp/ah/scripts/test-sources.js:142:      assert.ok(feitos.some((u) => u.includes('/en-us/api/gameconst/item') && u.includes('lang=en-US')), 'pedido em en-US');
+{"status":"ok","latest_snapshot_at":"2026-12-18T10:41:27.719000Z","snapshot_age_seconds":654,"last_run_kind":"ok","last_run_at":"2026-12-18T10:44:30.902239Z"}
+== https://aion2.plaync.com/en-us/api/gameconst/item?id=514310198&lang=en-US 302
+
+== https://aion2.plaync.com/en-us/api/gameconst/item?itemId=514310198&lang=en-US 302
+
+== https://aion2.plaync.com/en-us/api/gameconst/item?id=514310122&lang=en-US 302
+
+== https://aion2.plaync.com/en-us/api/gameconst/item?itemId=514310122&lang=en-US 302
+
