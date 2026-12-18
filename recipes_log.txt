@@ -1,0 +1,2 @@
+291 recipes, 35 of 35 NPC prices
+exit 0
