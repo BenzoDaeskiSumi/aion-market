@@ -1,5 +1,5 @@
 # © 2026 BenzoDaeskiSumi — Aion 2 Market. Tutti i diritti riservati / All rights reserved.
-# One-off (18 Dec 2026, the user: new Season 2 recipes missing): runs scripts/recipes.py of main and keeps the result here.
+# One-off (18 Dec 2026): builds the recipes patch against the Raspberry's own data/recipes.json (read from data.aion2italia.com).
 name: Probe new items
 on:
   push:
@@ -9,16 +9,15 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with: {ref: main, path: m}
-      - uses: actions/checkout@v4
-        with: {ref: data, path: _data}
-      - run: cp -r _data/data/. m/data/ && cp m/data/recipes.json old_recipes.json
-      - run: cd m && python3 scripts/recipes.py > ../recipes_log.txt 2>&1; echo "exit $?" >> ../recipes_log.txt; cp data/recipes.json ../new_recipes.json || true
+      - run: |
+          curl -fsSL -A 'aion-market probe' "https://data.aion2italia.com/data/recipes.json?x=$(date +%s)" -o pi_recipes.json; echo "curl $?" > pi_log.txt
+          python3 -c "import json;d=json.load(open('pi_recipes.json'));print('pi recipes', len(d['recipes']), d.get('fetched_at'))" >> pi_log.txt 2>&1
+          mkdir w && cd w && git init -q && git config user.name BenzoDaeskiSumi && git config user.email 173538282+BenzoDaeskiSumi@users.noreply.github.com
+          mkdir data && cp ../pi_recipes.json data/recipes.json && git add -A && git commit -qm base
+          cp ../new_recipes.json data/recipes.json && git add -A && git commit -qm "Season 2 crafting recipes from MetaBot.GG (Fist, Horned Dragon Lord, Robust Balaur materials)" && git format-patch --binary -1 -o ../pp -q && ls ../pp >> ../pi_log.txt
       - if: always()
         run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
-          git add -f new_recipes.json old_recipes.json recipes_log.txt; git commit -qm "probe recipes" && git push origin HEAD:probe-items
+          git add -f pi_log.txt pp pi_recipes.json || true; git commit -qm "probe pi recipes" && git push origin HEAD:probe-items
