@@ -1,0 +1,3 @@
+daevanion 200 https://aion2italia.com/daevanion?x=1797589070
+index 200 https://aion2italia.com/?x=1797589070
+js/i18n.js 200
