@@ -12,11 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          git clone -q --depth 1 https://github.com/LusitanoScripts/aion-helper /tmp/ah 2>&1 | tail -1
-          grep -rn "gameconst" /tmp/ah --include=*.js --include=*.ts --include=*.mjs | grep -v node_modules | cut -c1-300 | head -12 > gc.txt
-          curl -sS -A 'aion-market probe (+https://aion2italia.com)' https://aion2.exchange/api/health >> gc.txt; echo >> gc.txt
-          for id in 514310198 514310122; do for u in "https://aion2.plaync.com/en-us/api/gameconst/item?id=$id&lang=en-US" "https://aion2.plaync.com/en-us/api/gameconst/item?itemId=$id&lang=en-US"; do
-            echo "== $u $(curl -sS -A 'Mozilla/5.0' -o r.json -w '%{http_code}' "$u")" >> gc.txt; head -c 700 r.json >> gc.txt; echo >> gc.txt; done; done
+          sed -n 125,175p /dev/null
+          for id in 514310198 514310122 514310109 514310199 514310200 514310201 514310202 514310203 602460007 602460008 503700137 534200023; do for u in "https://aion2.plaync.com/en-us/api/gameconst/item?lang=en-US&id=$id&enchantLevel=0" "https://tw.ncsoft.com/aion2/api/gameconst/item?lang=en-US&id=$id&enchantLevel=0"; do
+            echo "== $u $(curl -sSL -A 'Mozilla/5.0' -H 'Accept: application/json' -o r.json -w '%{http_code} %{url_effective}' "$u")" >> gc.txt; python3 -c "import json;d=json.load(open('r.json'));print(json.dumps({k:d.get(k) for k in ('id','name','grade','gradeName','categoryName','icon','image')} if isinstance(d,dict) else d)[:400])" >> gc.txt 2>&1 || head -c 300 r.json >> gc.txt; done; done
       - if: always()
         run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
