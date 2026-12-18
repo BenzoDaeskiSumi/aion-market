@@ -1,5 +1,5 @@
 # © 2026 BenzoDaeskiSumi — Aion 2 Market. Tutti i diritti riservati / All rights reserved.
-# One-off check (18 Dec 2026): what the Raspberry serves now.
+# One-off (18 Dec 2026): look at MetaBot.GG's Daevanion planner for the Marchutan board.
 name: Probe new items
 on:
   push:
@@ -12,16 +12,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          T=$(date +%s)
-          python3 - <<PY > check.txt 2>&1
-          import json, urllib.request
-          def g(u):
-              return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'aion-market probe'}), timeout=60).read().decode()
-          r = json.loads(g('https://data.aion2italia.com/data/recipes.json?x=$T')); print('recipes', len(r['recipes']))
-          s = json.loads(g('https://aion2italia.com/pi-status.json?x=$T')); print('status', s.get('time'), s.get('result'), s.get('patches'), s.get('detail'))
-          o = json.loads(g('https://data.aion2italia.com/data/names_override.json?x=$T')); print('overrides', len(o))
-          PY
+          mkdir -p mb; cd mb
+          UA='Mozilla/5.0 (aion2italia.com; +https://aion2italia.com)'
+          for u in en/aion-2/daevanion/assassin en/aion-2/daevanion; do f=$(echo $u|tr / _).html; curl -sS -A "$UA" -o $f -w "$u %{http_code} %{size_download}\n" "https://metabot.gg/$u" >> ../mb_log.txt; done
+          for k in 'api/aion-2/daevanion/assassin?lang=en' 'api/aion-2/daevanion?lang=en' 'api/aion-2/daevanion/boards?class=assassin&lang=en'; do curl -sS -A "$UA" -o "api_$(echo $k|tr '/?&=' '____').json" -w "$k %{http_code} %{size_download}\n" "https://metabot.gg/$k" >> ../mb_log.txt; done
+          grep -o 'Marchutan[^"]\{0,80\}' en_aion-2_daevanion_assassin.html | sort | uniq -c | head -20 >> ../mb_log.txt
+          grep -o '"/_next/static/[^"]*\|/api/[^"\\]*' en_aion-2_daevanion_assassin.html | sort -u | head -60 >> ../mb_log.txt
       - if: always()
         run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
-          git add -f check.txt; git commit -qm "probe check" && git push origin HEAD:probe-items
+          git add -f mb_log.txt mb; git commit -qm "probe metabot daevanion" && git push origin HEAD:probe-items
