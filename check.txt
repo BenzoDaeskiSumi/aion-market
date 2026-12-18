@@ -1,3 +1,4 @@
-recipes 291
-status 2026-12-18T11:04:44+01:00 ok ['main/2026-12-18-3-season2-recipes.patch'] applied
-overrides 32
+status 2026-12-18T11:19:49+01:00 ok ['20261218-1120-daevanion-marchutan.patch'] applied
+['2e34043 Board Daevanion: Marchutan, the 7th board (Season 2), with its own points', '905941c Market: Fist (Brawler weapons) in the Armi group']
+marchutan in data 8
+page True
