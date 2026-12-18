@@ -1,5 +1,5 @@
 # © 2026 BenzoDaeskiSumi — Aion 2 Market. Tutti i diritti riservati / All rights reserved.
-# One-off (18 Dec 2026): names of the unnamed Heroic artworks (MetaBot.GG item pages, NCSOFT dictionary).
+# One-off (18 Dec 2026): today's NCSOFT item dictionary, to name the unnamed Season 2 items.
 name: Probe new items
 on:
   push:
@@ -12,14 +12,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          mkdir -p art; cd art; UA='Mozilla/5.0 (aion2italia.com; +https://aion2italia.com)'
-          for id in 514310109 514310198 514310199 514310200 514310201 514310202 514310203 514310122 602460007 602460008 503700137 534200023; do
-            curl -sSL -A "$UA" -o mb_$id.html -w "mb $id %{http_code} %{url_effective}\n" "https://metabot.gg/en/aion-2/items/$id" >> ../art_log.txt
-            echo "$id title: $(grep -o '<title>[^<]*' mb_$id.html | head -1)" >> ../art_log.txt
-          done
-          curl -sS -A "$UA" -o dict.json -w "dict %{http_code}\n" "https://tw.ncsoft.com/aion2_tw/v2.0/dict/search/item?locale=en-US&keyword=Artwork&page=1&size=100&grades=Epic" >> ../art_log.txt
-          python3 -c "import json;d=json.load(open('dict.json'));print(json.dumps(d)[:1500])" >> ../art_log.txt 2>&1
+          mkdir -p data/db && python3 item_db.py > db_log.txt 2>&1; tail -3 db_log.txt
+          python3 - >> db_log.txt <<'PY'
+          import json
+          d = json.load(open('data/db/items.json')); G = d['grades']; C = d['cats']
+          print('grades', G)
+          want = {514310109, 514310198, 514310199, 514310200, 514310201, 514310202, 514310203, 602460007, 602460008, 503700137, 534200023}
+          for r in d['items']:
+              if r[0] in want or (r[1].startswith('Artwork') and G[r[2]] not in ('Common', 'Rare', 'Legend')):
+                  print(r[0], r[1], G[r[2]], C[r[3]])
+          PY
       - if: always()
         run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
-          git add -f art_log.txt art; git commit -qm "probe artworks" && git push origin HEAD:probe-items
+          git add -f db_log.txt; git commit -qm "probe dictionary" && git push origin HEAD:probe-items
