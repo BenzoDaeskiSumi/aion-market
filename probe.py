@@ -12,7 +12,7 @@ def get(p):
     raise err
 health = get('/health')
 servers = get('/servers')['servers']
-eu = [s for s in servers if s.get('region') == 'Europe' and s.get('has_data')]
+eu = [s for s in servers if s.get('region') == 'EU' and s.get('has_data')]
 old = json.loads(subprocess.check_output(['git', 'show', 'origin/data:data/catalog.json']))
 oldnames = set(old.keys()) if isinstance(old, dict) else set()
 res, lines, seen_new = {'health': health, 'servers': {}}, [], {}
