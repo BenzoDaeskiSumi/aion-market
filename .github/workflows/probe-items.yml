@@ -14,10 +14,7 @@ jobs:
       - run: |
           mkdir -p mb; cd mb
           UA='Mozilla/5.0 (aion2italia.com; +https://aion2italia.com)'
-          for u in en/aion-2/daevanion/assassin en/aion-2/daevanion; do f=$(echo $u|tr / _).html; curl -sS -A "$UA" -o $f -w "$u %{http_code} %{size_download}\n" "https://metabot.gg/$u" >> ../mb_log.txt; done
-          for k in 'api/aion-2/daevanion/assassin?lang=en' 'api/aion-2/daevanion?lang=en' 'api/aion-2/daevanion/boards?class=assassin&lang=en'; do curl -sS -A "$UA" -o "api_$(echo $k|tr '/?&=' '____').json" -w "$k %{http_code} %{size_download}\n" "https://metabot.gg/$k" >> ../mb_log.txt; done
-          grep -o 'Marchutan[^"]\{0,80\}' en_aion-2_daevanion_assassin.html | sort | uniq -c | head -20 >> ../mb_log.txt
-          grep -o '"/_next/static/[^"]*\|/api/[^"\\]*' en_aion-2_daevanion_assassin.html | sort -u | head -60 >> ../mb_log.txt
+          for u in $(for c in assassin chanter cleric gladiator ranger sorcerer spiritmaster templar brawler; do echo en/aion-2/daevanion/$c; done); do f=$(echo $u|tr / _).html; curl -sS -A "$UA" -o $f -w "$u %{http_code} %{size_download}\n" "https://metabot.gg/$u" >> ../mb_log.txt; done
       - if: always()
         run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
