@@ -1,5 +1,5 @@
 # © 2026 BenzoDaeskiSumi — Aion 2 Market. Tutti i diritti riservati / All rights reserved.
-# One-off check (18 Dec 2026): did the Pi apply the Marchutan board?
+# One-off (18 Dec 2026): names of the unnamed Heroic artworks (MetaBot.GG item pages, NCSOFT dictionary).
 name: Probe new items
 on:
   push:
@@ -12,15 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          T=$(date +%s)
-          python3 - <<PY > check.txt 2>&1
-          import json, urllib.request
-          def g(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'aion-market probe'}), timeout=60).read().decode()
-          s = json.loads(g('https://aion2italia.com/pi-status.json?x=$T')); print('status', s.get('time'), s.get('result'), s.get('patches'), s.get('detail')); print(s.get('recent', [])[:2])
-          d = g('https://aion2italia.com/js/fyd-data.js?x=$T'); print('marchutan in data', d.count('"Marchutan"'))
-          print('page', 'sette le board' in g('https://aion2italia.com/daevanion?x=$T'))
-          PY
+          mkdir -p art; cd art; UA='Mozilla/5.0 (aion2italia.com; +https://aion2italia.com)'
+          for id in 514310109 514310198 514310199 514310200 514310201 514310202 514310203 514310122 602460007 602460008 503700137 534200023; do
+            curl -sSL -A "$UA" -o mb_$id.html -w "mb $id %{http_code} %{url_effective}\n" "https://metabot.gg/en/aion-2/items/$id" >> ../art_log.txt
+            echo "$id title: $(grep -o '<title>[^<]*' mb_$id.html | head -1)" >> ../art_log.txt
+          done
+          curl -sS -A "$UA" -o dict.json -w "dict %{http_code}\n" "https://tw.ncsoft.com/aion2_tw/v2.0/dict/search/item?locale=en-US&keyword=Artwork&page=1&size=100&grades=Epic" >> ../art_log.txt
+          python3 -c "import json;d=json.load(open('dict.json'));print(json.dumps(d)[:1500])" >> ../art_log.txt 2>&1
       - if: always()
         run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
-          git add -f check.txt; git commit -qm "probe check" && git push origin HEAD:probe-items
+          git add -f art_log.txt art; git commit -qm "probe artworks" && git push origin HEAD:probe-items
