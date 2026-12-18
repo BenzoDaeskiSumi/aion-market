@@ -1,5 +1,5 @@
 # © 2026 BenzoDaeskiSumi — Aion 2 Market. Tutti i diritti riservati / All rights reserved.
-# One-off (18 Dec 2026): Marchutan prices of the still-unnamed items, so the user can match them in game.
+# One-off (18 Dec 2026): is aion2.exchange still fresh, and can the official gameconst/item endpoint name the unnamed items?
 name: Probe new items
 on:
   push:
@@ -12,15 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          python3 - > unnamed.txt 2>&1 <<'PY'
-          import json, urllib.request, time
-          def g(u): return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'aion-market probe (+https://aion2italia.com)'}), timeout=60))
-          s = g('https://data.aion2italia.com/data/s/12305/summary.json?x=%d' % time.time())
-          items = s.get('items', s) if isinstance(s, dict) else s
-          for k, v in (items.items() if isinstance(items, dict) else []):
-              if '#' in k: print(k, json.dumps({x: v.get(x) for x in ('c', 'g', 'p', 'n', 'a7')}))
-          PY
+          git clone -q --depth 1 https://github.com/LusitanoScripts/aion-helper /tmp/ah 2>&1 | tail -1
+          grep -rn "gameconst" /tmp/ah --include=*.js --include=*.ts --include=*.mjs | grep -v node_modules | cut -c1-300 | head -12 > gc.txt
+          curl -sS -A 'aion-market probe (+https://aion2italia.com)' https://aion2.exchange/api/health >> gc.txt; echo >> gc.txt
+          for id in 514310198 514310122; do for u in "https://aion2.plaync.com/en-us/api/gameconst/item?id=$id&lang=en-US" "https://aion2.plaync.com/en-us/api/gameconst/item?itemId=$id&lang=en-US"; do
+            echo "== $u $(curl -sS -A 'Mozilla/5.0' -o r.json -w '%{http_code}' "$u")" >> gc.txt; head -c 700 r.json >> gc.txt; echo >> gc.txt; done; done
       - if: always()
         run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
-          git add -f unnamed.txt; git commit -qm "probe unnamed" && git push origin HEAD:probe-items
+          git add -f gc.txt; git commit -qm "probe gameconst" && git push origin HEAD:probe-items
