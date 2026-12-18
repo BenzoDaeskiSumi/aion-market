@@ -1,5 +1,51 @@
-Traceback (most recent call last):
-  File "/home/runner/work/aion-market/aion-market/probe.py", line 39, in <module>
-    res['new'] = sorted(seen_new.values(), key=lambda d: (d['cat'] or '', d['name'] or ''))
-                 ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-TypeError: '<' not supported between instances of 'dict' and 'dict'
+snapshot 2026-12-18T08:41:27.748000Z
+old catalog 1434
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110930002	server 19	in vendita 18	mediana 1600000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110930003	server 12	in vendita 8	mediana 1450000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110930011	server 36	in vendita 32	mediana 1500000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110930013	server 6	in vendita 3	mediana 36666666
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110940004	server 4	in vendita 3	mediana 249990
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110940012	server 12	in vendita 9	mediana 4000000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110940013	server 7	in vendita 7	mediana 250000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110950014	server 8	in vendita 7	mediana 360000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110950015	server 7	in vendita 5	mediana 99999
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110960018	server 8	in vendita 4	mediana 111111
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #503700137	server 41	in vendita 28	mediana 15699999
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #534200023	server 20	in vendita 12	mediana 19000000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110930006	server 21	in vendita 16	mediana 1800000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110930007	server 21	in vendita 16	mediana 1500000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110930014	server 14	in vendita 9	mediana 38999999
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110940008	server 8	in vendita 5	mediana 200000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110940011	server 9	in vendita 5	mediana 150000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110940014	server 18	in vendita 15	mediana 3500000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110940015	server 16	in vendita 11	mediana 900000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110940039	server 7	in vendita 3	mediana 124999
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110950016	server 16	in vendita 12	mediana 500000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110950017	server 13	in vendita 12	mediana 149999
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110960024	server 13	in vendita 10	mediana 40000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110960023	server 6	in vendita 5	mediana 25000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110950013	server 4	in vendita 4	mediana 200000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110940038	server 3	in vendita 1	mediana 150000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110950004	server 1	in vendita 1	mediana 179999
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110930019	server 5	in vendita 5	mediana 140000000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110930015	server 2	in vendita 1	mediana 80000000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110960017	server 1	in vendita 1	mediana 349998
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110950009	server 3	in vendita 2	mediana 200000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110940040	server 2	in vendita 1	mediana 700000
+{'id': 0, 'name': 'Other', 'section_id': 'other', 'section_name': 'Other'}	(senza nome) #110960025	server 1	in vendita 1	mediana 99000
+{'id': 46, 'name': 'Amplify stones', 'section_id': 'materials', 'section_name': 'Materials'}	Amplify Stone (Heroic)	server 43	in vendita 38	mediana 434888
+{'id': 52, 'name': 'Artwork', 'section_id': 'consumables', 'section_name': 'Consumables & collectibles'}	(senza nome) #514310109	server 45	in vendita 30	mediana 18800000
+{'id': 52, 'name': 'Artwork', 'section_id': 'consumables', 'section_name': 'Consumables & collectibles'}	(senza nome) #514310122	server 46	in vendita 40	mediana 1222222
+{'id': 52, 'name': 'Artwork', 'section_id': 'consumables', 'section_name': 'Consumables & collectibles'}	(senza nome) #514310198	server 46	in vendita 22	mediana 18888888
+{'id': 52, 'name': 'Artwork', 'section_id': 'consumables', 'section_name': 'Consumables & collectibles'}	(senza nome) #514310199	server 46	in vendita 23	mediana 21999900
+{'id': 52, 'name': 'Artwork', 'section_id': 'consumables', 'section_name': 'Consumables & collectibles'}	(senza nome) #514310200	server 46	in vendita 19	mediana 14800000
+{'id': 52, 'name': 'Artwork', 'section_id': 'consumables', 'section_name': 'Consumables & collectibles'}	(senza nome) #514310201	server 46	in vendita 10	mediana 24900000
+{'id': 52, 'name': 'Artwork', 'section_id': 'consumables', 'section_name': 'Consumables & collectibles'}	(senza nome) #514310202	server 46	in vendita 17	mediana 24999999
+{'id': 52, 'name': 'Artwork', 'section_id': 'consumables', 'section_name': 'Consumables & collectibles'}	(senza nome) #514310203	server 46	in vendita 25	mediana 14000000
+{'id': 54, 'name': 'Crafting materials', 'section_id': 'materials', 'section_name': 'Materials'}	Enhanced Robust Balaur Scale	server 38	in vendita 37	mediana 190000
+{'id': 54, 'name': 'Crafting materials', 'section_id': 'materials', 'section_name': 'Materials'}	Fine Robust Balaur Horn	server 31	in vendita 29	mediana 180000
+{'id': 54, 'name': 'Crafting materials', 'section_id': 'materials', 'section_name': 'Materials'}	Maddened Wrathful Curse	server 46	in vendita 45	mediana 11999999
+{'id': 54, 'name': 'Crafting materials', 'section_id': 'materials', 'section_name': 'Materials'}	Rampaging Fearsome Mind	server 10	in vendita 8	mediana 55555555
+{'id': 54, 'name': 'Crafting materials', 'section_id': 'materials', 'section_name': 'Materials'}	Tanned Robust Balaur Leather	server 10	in vendita 7	mediana 222222
+{'id': 55, 'name': 'Sealed wings', 'section_id': 'materials', 'section_name': 'Materials'}	(senza nome) #602460007	server 45	in vendita 32	mediana 65000000
+{'id': 55, 'name': 'Sealed wings', 'section_id': 'materials', 'section_name': 'Materials'}	(senza nome) #602460008	server 46	in vendita 44	mediana 1600000

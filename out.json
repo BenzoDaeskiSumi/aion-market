@@ -1,1 +1,1679 @@
-{}
+{
+ "health": {
+  "status": "ok",
+  "latest_snapshot_at": "2026-12-18T08:41:27.748000Z",
+  "snapshot_age_seconds": 2092,
+  "last_run_kind": "ok",
+  "last_run_at": "2026-12-18T08:44:32.799672Z"
+ },
+ "servers": {
+  "Siel Elyos": {
+   "n": 1004,
+   "noname": 22,
+   "new": 4
+  },
+  "Israphel Asmodian": {
+   "n": 1044,
+   "noname": 24,
+   "new": 5
+  },
+  "Nezekan Elyos": {
+   "n": 1025,
+   "noname": 21,
+   "new": 4
+  },
+  "Zikel Asmodian": {
+   "n": 1044,
+   "noname": 23,
+   "new": 5
+  },
+  "Vaizel Elyos": {
+   "n": 1010,
+   "noname": 21,
+   "new": 4
+  },
+  "Triniel Asmodian": {
+   "n": 1085,
+   "noname": 24,
+   "new": 6
+  },
+  "Kaisinel Elyos": {
+   "n": 1052,
+   "noname": 26,
+   "new": 6
+  },
+  "Lumiel Asmodian": {
+   "n": 1107,
+   "noname": 24,
+   "new": 5
+  },
+  "Yustiel Elyos": {
+   "n": 954,
+   "noname": 17,
+   "new": 4
+  },
+  "Marchutan Asmodian": {
+   "n": 1049,
+   "noname": 19,
+   "new": 5
+  },
+  "Ariel Elyos": {
+   "n": 951,
+   "noname": 16,
+   "new": 4
+  },
+  "Azphel Asmodian": {
+   "n": 1037,
+   "noname": 18,
+   "new": 6
+  },
+  "Fregion Elyos": {
+   "n": 923,
+   "noname": 13,
+   "new": 3
+  },
+  "Ereshkigal Asmodian": {
+   "n": 1067,
+   "noname": 15,
+   "new": 4
+  },
+  "Meslamtaeda Elyos": {
+   "n": 888,
+   "noname": 13,
+   "new": 3
+  },
+  "Beritra Asmodian": {
+   "n": 1007,
+   "noname": 20,
+   "new": 5
+  },
+  "Hithanya Elyos": {
+   "n": 883,
+   "noname": 14,
+   "new": 3
+  },
+  "Nemon Asmodian": {
+   "n": 1023,
+   "noname": 20,
+   "new": 5
+  },
+  "Nania Elyos": {
+   "n": 972,
+   "noname": 19,
+   "new": 5
+  },
+  "Hadala Asmodian": {
+   "n": 961,
+   "noname": 20,
+   "new": 5
+  },
+  "Tahavatha Elyos": {
+   "n": 885,
+   "noname": 15,
+   "new": 4
+  },
+  "Ludra Asmodian": {
+   "n": 1051,
+   "noname": 26,
+   "new": 5
+  },
+  "Luteros Elyos": {
+   "n": 816,
+   "noname": 12,
+   "new": 2
+  },
+  "Ulgorn Asmodian": {
+   "n": 967,
+   "noname": 18,
+   "new": 4
+  },
+  "Phernos Elyos": {
+   "n": 949,
+   "noname": 17,
+   "new": 3
+  },
+  "Munin Asmodian": {
+   "n": 933,
+   "noname": 19,
+   "new": 4
+  },
+  "Daminu Elyos": {
+   "n": 779,
+   "noname": 11,
+   "new": 3
+  },
+  "Odar Asmodian": {
+   "n": 977,
+   "noname": 22,
+   "new": 5
+  },
+  "Kasaka Elyos": {
+   "n": 805,
+   "noname": 14,
+   "new": 2
+  },
+  "Zemurru Asmodian": {
+   "n": 988,
+   "noname": 21,
+   "new": 5
+  },
+  "Bakarma Elyos": {
+   "n": 992,
+   "noname": 23,
+   "new": 5
+  },
+  "Kromede Asmodian": {
+   "n": 994,
+   "noname": 22,
+   "new": 5
+  },
+  "Tsenka Elyos": {
+   "n": 804,
+   "noname": 10,
+   "new": 2
+  },
+  "Quai Asmodian": {
+   "n": 932,
+   "noname": 16,
+   "new": 4
+  },
+  "Kochi Elyos": {
+   "n": 839,
+   "noname": 12,
+   "new": 2
+  },
+  "Baba Asmodian": {
+   "n": 997,
+   "noname": 21,
+   "new": 4
+  },
+  "Ishtar Elyos": {
+   "n": 797,
+   "noname": 12,
+   "new": 2
+  },
+  "Fafnir Asmodian": {
+   "n": 1022,
+   "noname": 20,
+   "new": 4
+  },
+  "Tiamat Elyos": {
+   "n": 952,
+   "noname": 22,
+   "new": 4
+  },
+  "Indnath Asmodian": {
+   "n": 883,
+   "noname": 14,
+   "new": 4
+  },
+  "Gauss Elyos": {
+   "n": 820,
+   "noname": 14,
+   "new": 2
+  },
+  "Agnita Asmodian": {
+   "n": 955,
+   "noname": 14,
+   "new": 4
+  },
+  "Lamuatan Elyos": {
+   "n": 737,
+   "noname": 16,
+   "new": 1
+  },
+  "Atiel Asmodian": {
+   "n": 957,
+   "noname": 18,
+   "new": 3
+  },
+  "Nathara Elyos": {
+   "n": 743,
+   "noname": 10,
+   "new": 2
+  },
+  "Tassin Asmodian": {
+   "n": 854,
+   "noname": 14,
+   "new": 2
+  }
+ },
+ "sample": [
+  {
+   "item_key": 210650067,
+   "name": "Aed Boots",
+   "category": {
+    "id": 15,
+    "name": "Boots",
+    "section_id": "armor",
+    "section_name": "Armor"
+   },
+   "group": null,
+   "price": 499999.0,
+   "listings": 1,
+   "captured_at": "2026-12-18T08:43:33.027000Z",
+   "listed": true,
+   "last_seen_at": "2026-12-18T08:43:33.027000Z",
+   "last_price": 499999.0,
+   "change_pct": 0.0,
+   "change_basis_seconds": 68399,
+   "units_sold": null,
+   "sold_avg_price": null,
+   "sold_min_price": null,
+   "sold_max_price": null,
+   "stats_registered": null,
+   "stats_fetched_at": null
+  },
+  {
+   "item_key": 210150067,
+   "name": "Aed Breastplate",
+   "category": {
+    "id": 9,
+    "name": "Breastplates",
+    "section_id": "armor",
+    "section_name": "Armor"
+   },
+   "group": null,
+   "price": null,
+   "listings": 0,
+   "captured_at": "2026-12-06T09:43:34.226000Z",
+   "listed": false,
+   "last_seen_at": "2026-12-06T09:43:34.226000Z",
+   "last_price": 20000009.0,
+   "change_pct": null,
+   "change_basis_seconds": null,
+   "units_sold": null,
+   "sold_avg_price": null,
+   "sold_min_price": null,
+   "sold_max_price": null,
+   "stats_registered": null,
+   "stats_fetched_at": null
+  }
+ ],
+ "new": [
+  {
+   "name": null,
+   "key": 110930002,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 19,
+   "listed": 18,
+   "prices": [
+    1499000,
+    1190000,
+    1199999,
+    1250000,
+    1500000,
+    1799999,
+    1789999,
+    1400000,
+    1700000,
+    3000000,
+    1980000,
+    1999999,
+    1200000,
+    2999999,
+    1300000,
+    2000000,
+    1499999,
+    1600000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110930003,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 12,
+   "listed": 8,
+   "prices": [
+    1599999,
+    1288886,
+    1299999,
+    2997997,
+    1900000,
+    1450000,
+    1399999,
+    1390000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110930011,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 36,
+   "listed": 32,
+   "prices": [
+    1299998,
+    1799999,
+    1555555,
+    1450000,
+    1399998,
+    1450000,
+    1499999,
+    1500000,
+    1500000,
+    1200000,
+    1599976,
+    1299999,
+    2100000,
+    2200000,
+    1600000,
+    1488888,
+    1850000,
+    1499999,
+    2250000,
+    1410000,
+    1950000,
+    1400000,
+    1500000,
+    2199996,
+    1390000,
+    1555550,
+    1500000,
+    1800000,
+    1550000,
+    1390000,
+    2222221,
+    1800000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110930013,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 6,
+   "listed": 3,
+   "prices": [
+    36666666,
+    36800000,
+    34000000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110940004,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 4,
+   "listed": 3,
+   "prices": [
+    358887,
+    249990,
+    199000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110940012,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 12,
+   "listed": 9,
+   "prices": [
+    5000000,
+    3500000,
+    4000000,
+    4444444,
+    3888888,
+    5500000,
+    4000000,
+    5099999,
+    2500000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110940013,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 7,
+   "listed": 7,
+   "prices": [
+    1999998,
+    249998,
+    255546,
+    230000,
+    250000,
+    250000,
+    245444
+   ]
+  },
+  {
+   "name": null,
+   "key": 110950014,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 8,
+   "listed": 7,
+   "prices": [
+    360000,
+    400000,
+    350000,
+    500000,
+    400000,
+    355000,
+    100000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110950015,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 7,
+   "listed": 5,
+   "prices": [
+    99999,
+    2000000,
+    95000,
+    288000,
+    94998
+   ]
+  },
+  {
+   "name": null,
+   "key": 110960018,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 8,
+   "listed": 4,
+   "prices": [
+    150000,
+    100000,
+    44444,
+    111111
+   ]
+  },
+  {
+   "name": null,
+   "key": 503700137,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 41,
+   "listed": 28,
+   "prices": [
+    14000000,
+    14700000,
+    17399999,
+    13600000,
+    19000000,
+    23500000,
+    14800000,
+    9890000,
+    19999999,
+    16000000,
+    14000000,
+    14888888,
+    14000000,
+    15990000,
+    14266665,
+    17555555,
+    19999999,
+    15699999,
+    12000000,
+    17000000,
+    14000000,
+    16450000,
+    17500000,
+    13999999,
+    19000000,
+    14444444,
+    25000000,
+    15400000
+   ]
+  },
+  {
+   "name": null,
+   "key": 534200023,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 20,
+   "listed": 12,
+   "prices": [
+    14000000,
+    18000000,
+    19000000,
+    19800000,
+    24999999,
+    17000000,
+    18750000,
+    12500000,
+    14000000,
+    30000000,
+    22222222,
+    30000000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110930006,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 21,
+   "listed": 16,
+   "prices": [
+    1450000,
+    1899998,
+    1499999,
+    1798991,
+    1500000,
+    1669999,
+    1888887,
+    1500000,
+    2500000,
+    1950000,
+    3333333,
+    1800000,
+    1500000,
+    2777777,
+    2000000,
+    1666666
+   ]
+  },
+  {
+   "name": null,
+   "key": 110930007,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 21,
+   "listed": 16,
+   "prices": [
+    1349998,
+    1333330,
+    1444443,
+    1450000,
+    1399999,
+    1422222,
+    1478885,
+    2000000,
+    1566666,
+    1499998,
+    2000000,
+    1664998,
+    1550000,
+    3000000,
+    1500000,
+    1999999
+   ]
+  },
+  {
+   "name": null,
+   "key": 110930014,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 14,
+   "listed": 9,
+   "prices": [
+    37999995,
+    40000000,
+    38999999,
+    40000000,
+    40000000,
+    33333333,
+    39500000,
+    36790000,
+    35999999
+   ]
+  },
+  {
+   "name": null,
+   "key": 110940008,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 8,
+   "listed": 5,
+   "prices": [
+    100000,
+    430000,
+    129999,
+    200000,
+    800000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110940011,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 9,
+   "listed": 5,
+   "prices": [
+    99999,
+    10000879,
+    5000,
+    150000,
+    300000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110940014,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 18,
+   "listed": 15,
+   "prices": [
+    3299998,
+    3999985,
+    4499999,
+    3500000,
+    3500000,
+    3800000,
+    3499999,
+    3699999,
+    3897321,
+    3450000,
+    3300000,
+    2900000,
+    3200000,
+    3999999,
+    4000000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110940015,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 16,
+   "listed": 11,
+   "prices": [
+    1400000,
+    722222,
+    699999,
+    999998,
+    749998,
+    999999,
+    1599999,
+    350000,
+    699999,
+    900000,
+    1900000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110940039,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 7,
+   "listed": 3,
+   "prices": [
+    124999,
+    122221,
+    499999
+   ]
+  },
+  {
+   "name": null,
+   "key": 110950016,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 16,
+   "listed": 12,
+   "prices": [
+    249999,
+    449999,
+    399999,
+    499999,
+    500000,
+    390000,
+    150000,
+    500000,
+    10020657,
+    500000,
+    658888,
+    2222222
+   ]
+  },
+  {
+   "name": null,
+   "key": 110950017,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 13,
+   "listed": 12,
+   "prices": [
+    139999,
+    149999,
+    99999,
+    200000,
+    190000,
+    250000,
+    199999,
+    60000,
+    100000,
+    150000,
+    69999,
+    100000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110960024,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 13,
+   "listed": 10,
+   "prices": [
+    10000,
+    40000,
+    30000,
+    20000,
+    1000,
+    568969,
+    1000,
+    40000,
+    40000,
+    44444
+   ]
+  },
+  {
+   "name": null,
+   "key": 110960023,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 6,
+   "listed": 5,
+   "prices": [
+    30000,
+    25000,
+    20000,
+    1000,
+    40000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110950013,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 4,
+   "listed": 4,
+   "prices": [
+    200000,
+    750000,
+    120000,
+    2000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110940038,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 3,
+   "listed": 1,
+   "prices": [
+    150000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110950004,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 1,
+   "listed": 1,
+   "prices": [
+    179999
+   ]
+  },
+  {
+   "name": null,
+   "key": 110930019,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 5,
+   "listed": 5,
+   "prices": [
+    89999999,
+    140000000,
+    155555555,
+    125000000,
+    140000000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110930015,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 2,
+   "listed": 1,
+   "prices": [
+    80000000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110960017,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 1,
+   "listed": 1,
+   "prices": [
+    349998
+   ]
+  },
+  {
+   "name": null,
+   "key": 110950009,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 3,
+   "listed": 2,
+   "prices": [
+    10000,
+    200000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110940040,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 2,
+   "listed": 1,
+   "prices": [
+    700000
+   ]
+  },
+  {
+   "name": null,
+   "key": 110960025,
+   "cat": {
+    "id": 0,
+    "name": "Other",
+    "section_id": "other",
+    "section_name": "Other"
+   },
+   "servers": 1,
+   "listed": 1,
+   "prices": [
+    99000
+   ]
+  },
+  {
+   "name": "Amplify Stone (Heroic)",
+   "key": 516520001,
+   "cat": {
+    "id": 46,
+    "name": "Amplify stones",
+    "section_id": "materials",
+    "section_name": "Materials"
+   },
+   "servers": 43,
+   "listed": 38,
+   "prices": [
+    549900,
+    445000,
+    449995,
+    405000,
+    389000,
+    428866,
+    416000,
+    435000,
+    379998,
+    430000,
+    455666,
+    459000,
+    419927,
+    434888,
+    376000,
+    448887,
+    427777,
+    399999,
+    479989,
+    400000,
+    384999,
+    420000,
+    490000,
+    400000,
+    1000000,
+    699999,
+    394980,
+    380000,
+    399977,
+    490000,
+    469494,
+    443454,
+    455000,
+    429999,
+    445999,
+    650000,
+    500000,
+    400000
+   ]
+  },
+  {
+   "name": null,
+   "key": 514310109,
+   "cat": {
+    "id": 52,
+    "name": "Artwork",
+    "section_id": "consumables",
+    "section_name": "Consumables & collectibles"
+   },
+   "servers": 45,
+   "listed": 30,
+   "prices": [
+    17888888,
+    17700000,
+    22900000,
+    18888887,
+    18499999,
+    17399990,
+    18999999,
+    18999999,
+    19100000,
+    18666666,
+    18499995,
+    18500000,
+    18800000,
+    19499994,
+    19000000,
+    18000000,
+    16666666,
+    19000000,
+    19200000,
+    18500000,
+    18500000,
+    17499991,
+    18111111,
+    18950000,
+    18300000,
+    18999990,
+    19000000,
+    18000000,
+    24999999,
+    19000000
+   ]
+  },
+  {
+   "name": null,
+   "key": 514310122,
+   "cat": {
+    "id": 52,
+    "name": "Artwork",
+    "section_id": "consumables",
+    "section_name": "Consumables & collectibles"
+   },
+   "servers": 46,
+   "listed": 40,
+   "prices": [
+    1499990,
+    850000,
+    1000000,
+    900000,
+    1249999,
+    999999,
+    890000,
+    899994,
+    1899998,
+    1000000,
+    1400000,
+    1300000,
+    1699999,
+    999999,
+    1499990,
+    1049986,
+    5000000,
+    997777,
+    1699996,
+    1500000,
+    1499999,
+    900000,
+    974000,
+    1350000,
+    899999,
+    2400000,
+    1499800,
+    800000,
+    1222222,
+    1300000,
+    999998,
+    1750000,
+    950000,
+    1430991,
+    1200000,
+    950000,
+    1088888,
+    2000000,
+    1696969,
+    1150000
+   ]
+  },
+  {
+   "name": null,
+   "key": 514310198,
+   "cat": {
+    "id": 52,
+    "name": "Artwork",
+    "section_id": "consumables",
+    "section_name": "Consumables & collectibles"
+   },
+   "servers": 46,
+   "listed": 22,
+   "prices": [
+    18000000,
+    20000000,
+    18699999,
+    19500000,
+    15555528,
+    18888888,
+    18499998,
+    19999990,
+    17700000,
+    19486998,
+    19999999,
+    18999999,
+    18000000,
+    17999995,
+    18000000,
+    20000000,
+    18000000,
+    20199999,
+    18999998,
+    18400000,
+    17990000,
+    18999000
+   ]
+  },
+  {
+   "name": null,
+   "key": 514310199,
+   "cat": {
+    "id": 52,
+    "name": "Artwork",
+    "section_id": "consumables",
+    "section_name": "Consumables & collectibles"
+   },
+   "servers": 46,
+   "listed": 23,
+   "prices": [
+    19777000,
+    21999995,
+    24300000,
+    22111111,
+    19800000,
+    22800000,
+    24199999,
+    22499999,
+    21499998,
+    20999999,
+    21111111,
+    18000000,
+    21000000,
+    22999999,
+    20900000,
+    18299999,
+    23000000,
+    23990000,
+    22500000,
+    23000000,
+    19500000,
+    15500000,
+    21999900
+   ]
+  },
+  {
+   "name": null,
+   "key": 514310200,
+   "cat": {
+    "id": 52,
+    "name": "Artwork",
+    "section_id": "consumables",
+    "section_name": "Consumables & collectibles"
+   },
+   "servers": 46,
+   "listed": 19,
+   "prices": [
+    17000000,
+    13800000,
+    15998825,
+    14000000,
+    13998999,
+    15998888,
+    15111111,
+    12426999,
+    15990000,
+    15500000,
+    15800000,
+    14999999,
+    15400000,
+    14100000,
+    14800000,
+    12900000,
+    13999999,
+    13900000,
+    13500000
+   ]
+  },
+  {
+   "name": null,
+   "key": 514310201,
+   "cat": {
+    "id": 52,
+    "name": "Artwork",
+    "section_id": "consumables",
+    "section_name": "Consumables & collectibles"
+   },
+   "servers": 46,
+   "listed": 10,
+   "prices": [
+    24444444,
+    27000000,
+    24499998,
+    21999999,
+    21899000,
+    28000000,
+    35000000,
+    24444444,
+    24900000,
+    24999999
+   ]
+  },
+  {
+   "name": null,
+   "key": 514310202,
+   "cat": {
+    "id": 52,
+    "name": "Artwork",
+    "section_id": "consumables",
+    "section_name": "Consumables & collectibles"
+   },
+   "servers": 46,
+   "listed": 17,
+   "prices": [
+    22000000,
+    26222222,
+    26000000,
+    23000000,
+    28888886,
+    24999999,
+    26000000,
+    25999990,
+    25000000,
+    20000000,
+    26000000,
+    23500000,
+    24500000,
+    20222222,
+    23899989,
+    24750000,
+    26000000
+   ]
+  },
+  {
+   "name": null,
+   "key": 514310203,
+   "cat": {
+    "id": 52,
+    "name": "Artwork",
+    "section_id": "consumables",
+    "section_name": "Consumables & collectibles"
+   },
+   "servers": 46,
+   "listed": 25,
+   "prices": [
+    13700000,
+    14000000,
+    12999900,
+    13999998,
+    14000000,
+    14000000,
+    14800000,
+    15100000,
+    13000000,
+    13555555,
+    18543198,
+    14888888,
+    14000000,
+    13999999,
+    14000000,
+    15000000,
+    14499999,
+    14000000,
+    13333333,
+    13200000,
+    15700000,
+    12999999,
+    16499999,
+    14000000,
+    15000000
+   ]
+  },
+  {
+   "name": "Enhanced Robust Balaur Scale",
+   "key": 610730025,
+   "cat": {
+    "id": 54,
+    "name": "Crafting materials",
+    "section_id": "materials",
+    "section_name": "Materials"
+   },
+   "servers": 38,
+   "listed": 37,
+   "prices": [
+    219999,
+    150000,
+    208999,
+    135997,
+    300000,
+    179999,
+    130000,
+    119994,
+    165000,
+    150000,
+    150000,
+    195000,
+    239000,
+    250000,
+    127999,
+    399999,
+    155555,
+    159999,
+    190000,
+    164444,
+    180000,
+    228888,
+    171999,
+    198999,
+    400000,
+    120000,
+    290000,
+    298998,
+    189000,
+    200000,
+    500000,
+    399999,
+    222222,
+    150000,
+    199994,
+    180000,
+    260000
+   ]
+  },
+  {
+   "name": "Fine Robust Balaur Horn",
+   "key": 610710012,
+   "cat": {
+    "id": 54,
+    "name": "Crafting materials",
+    "section_id": "materials",
+    "section_name": "Materials"
+   },
+   "servers": 31,
+   "listed": 29,
+   "prices": [
+    129500,
+    175000,
+    207000,
+    125000,
+    179000,
+    199984,
+    148888,
+    179899,
+    199999,
+    222222,
+    184999,
+    199999,
+    199999,
+    145000,
+    160000,
+    150000,
+    179999,
+    250000,
+    219999,
+    125000,
+    350000,
+    194900,
+    200000,
+    180000,
+    150000,
+    164499,
+    210000,
+    180000,
+    185000
+   ]
+  },
+  {
+   "name": "Maddened Wrathful Curse",
+   "key": 610511019,
+   "cat": {
+    "id": 54,
+    "name": "Crafting materials",
+    "section_id": "materials",
+    "section_name": "Materials"
+   },
+   "servers": 46,
+   "listed": 45,
+   "prices": [
+    11999999,
+    13249989,
+    12499997,
+    13799998,
+    11121111,
+    13900000,
+    12322222,
+    13000000,
+    11900000,
+    11900000,
+    11388870,
+    12999666,
+    13300000,
+    10869999,
+    12399999,
+    11999999,
+    12500000,
+    12999888,
+    10999998,
+    14999999,
+    11999985,
+    13899999,
+    10999999,
+    12000000,
+    11199976,
+    11999999,
+    11799999,
+    10500000,
+    11889990,
+    10489981,
+    13200000,
+    12800000,
+    12999999,
+    12499988,
+    11000000,
+    10199599,
+    11111111,
+    12499999,
+    11950000,
+    11000000,
+    10499996,
+    11000000,
+    12499995,
+    11999999,
+    10499999
+   ]
+  },
+  {
+   "name": "Rampaging Fearsome Mind",
+   "key": 610511037,
+   "cat": {
+    "id": 54,
+    "name": "Crafting materials",
+    "section_id": "materials",
+    "section_name": "Materials"
+   },
+   "servers": 10,
+   "listed": 8,
+   "prices": [
+    44900000,
+    74999999,
+    124999999,
+    43999999,
+    50000000,
+    128000000,
+    39000000,
+    55555555
+   ]
+  },
+  {
+   "name": "Tanned Robust Balaur Leather",
+   "key": 610710013,
+   "cat": {
+    "id": 54,
+    "name": "Crafting materials",
+    "section_id": "materials",
+    "section_name": "Materials"
+   },
+   "servers": 10,
+   "listed": 7,
+   "prices": [
+    258885,
+    195000,
+    229999,
+    100000,
+    219900,
+    222222,
+    999999
+   ]
+  },
+  {
+   "name": null,
+   "key": 602460007,
+   "cat": {
+    "id": 55,
+    "name": "Sealed wings",
+    "section_id": "materials",
+    "section_name": "Materials"
+   },
+   "servers": 45,
+   "listed": 32,
+   "prices": [
+    64999999,
+    59991100,
+    60000000,
+    66000000,
+    61000000,
+    59499997,
+    62676766,
+    65000000,
+    69998888,
+    60888888,
+    69500000,
+    61800000,
+    68000000,
+    66000000,
+    62222222,
+    71000000,
+    60000000,
+    63999999,
+    64999995,
+    62999988,
+    66999987,
+    63500000,
+    69000000,
+    75000000,
+    61999999,
+    71000000,
+    62999999,
+    65655555,
+    65499999,
+    65000000,
+    66000000,
+    65000000
+   ]
+  },
+  {
+   "name": null,
+   "key": 602460008,
+   "cat": {
+    "id": 55,
+    "name": "Sealed wings",
+    "section_id": "materials",
+    "section_name": "Materials"
+   },
+   "servers": 46,
+   "listed": 44,
+   "prices": [
+    1499990,
+    1249997,
+    1889990,
+    999999,
+    1499999,
+    1049999,
+    1500000,
+    1100000,
+    1699999,
+    1288888,
+    2049996,
+    1470000,
+    1980000,
+    1474995,
+    2000000,
+    999999,
+    2111111,
+    1299999,
+    2488888,
+    1689999,
+    1999980,
+    1349979,
+    1489999,
+    1499999,
+    1775555,
+    1200000,
+    1900000,
+    1400000,
+    3500000,
+    1199998,
+    1850000,
+    1350000,
+    1999999,
+    1200000,
+    2499999,
+    1199997,
+    2200000,
+    1600000,
+    2199994,
+    2099933,
+    1000000,
+    3250000,
+    1999999,
+    1999999
+   ]
+  }
+ ]
+}
