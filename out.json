@@ -1,0 +1,11 @@
+{
+ "health": {
+  "status": "ok",
+  "latest_snapshot_at": "2026-12-18T08:41:27.748000Z",
+  "snapshot_age_seconds": 922,
+  "last_run_kind": "ok",
+  "last_run_at": "2026-12-18T08:44:32.799672Z"
+ },
+ "servers": {},
+ "new": []
+}
