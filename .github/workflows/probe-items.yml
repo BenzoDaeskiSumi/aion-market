@@ -1,0 +1,10 @@
+# © 2026 BenzoDaeskiSumi — Aion 2 Market. Tutti i diritti riservati / All rights reserved.
+# Idle: one-off probes are written here when needed.
+name: Probe new items
+on:
+  workflow_dispatch:
+jobs:
+  idle:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo idle
