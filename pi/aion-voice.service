@@ -1,0 +1,18 @@
+# © 2026 BenzoDaeskiSumi — Aion 2 Market Italia (aion2italia.com). Tutti i diritti riservati / All rights reserved.
+# Gettulio's 'join to create' voice rooms (ita/voice/voice.mjs in the main repo). Change User and the paths if needed.
+[Unit]
+Description=Gettulio voice rooms (join to create) for the Italian Aion 2 Discord
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=nicola
+WorkingDirectory=/home/nicola/MAIN-REPO/ita/voice
+# DISCORD_TOKEN=<Gettulio's bot token>, written there from the Pi's own secrets file: never pasted in a chat
+EnvironmentFile=/home/nicola/.aion-voice/env
+ExecStart=/usr/bin/env node voice.mjs
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
